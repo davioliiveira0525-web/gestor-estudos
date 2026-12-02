@@ -8510,10 +8510,13 @@
         ultimaAvaliacao: ''
       };
 
+      const ehPrimeiroContato = !(Number(atual.vezesRealizado) > 0);
       atual.vezesRealizado += 1;
       if (acertou) atual.acertos += 1;
       else atual.erros += 1;
-      atual.ultimoTempoSeg = Math.max(1, Math.round(segsGastos || 5));
+      atual.ultimoTempoSeg = Math.min(FC_TEMPO_MAX_CARD_SEG, Math.max(1, Math.round(segsGastos || 5)));
+      /* tempo do 1º contato com o cartão: base para estimar os inéditos do mesmo bloco */
+      if (ehPrimeiroContato && atual.primeiroTempoSeg == null) atual.primeiroTempoSeg = atual.ultimoTempoSeg;
       atual.segundosAcumulados = (atual.segundosAcumulados || 0) + atual.ultimoTempoSeg;
       atual.ultimaDataEstudo = ESTADO ? ESTADO.hojeYMD : formatarDataYMD_(new Date());
       atual.ultimaAvaliacao = avaliacao;
@@ -8824,6 +8827,106 @@
       }
       localStorage.setItem('GR_FC_SPEED_GLOBAL', limpo.toFixed(1));
     }
+
+    /* ==========================================================================
+     * TEMPO REAL POR BLOCO (individualizado)
+     *   - Cada resposta grava o tempo exato gasto naquele cartão (cronômetro pausa
+     *     quando o app sai da tela; teto de 15 min por cartão contra esquecimentos).
+     *   - A média mostrada no player é a do PRÓPRIO BLOCO: último tempo registrado de
+     *     cada cartão do bloco que ainda NÃO foi dominado. Cartões dominados não entram
+     *     (não distorcem a média com o que você já sabe).
+     *   - Inéditos sem histórico são estimados pelo tempo de 1º contato dos cartões do
+     *     mesmo bloco; só sem nenhum histórico no bloco recorre ao tópico (estimativa).
+     *   - Nada é zerado ao abrir/fechar o bloco: a média vem do histórico gravado.
+     * ========================================================================== */
+    const FC_TEMPO_MAX_CARD_SEG = 900;
+
+    function fcSegundosNoCardAtual_() {
+      const S = FC_SESSAO;
+      if (!S) return 1;
+      const base = S.inicioCardTimestamp || Date.now();
+      const pausa = S.__pausaDesde ? (Date.now() - S.__pausaDesde) : 0;
+      const seg = Math.round((Date.now() - base - pausa) / 1000);
+      return Math.min(FC_TEMPO_MAX_CARD_SEG, Math.max(1, seg));
+    }
+
+    function fcTempoRegistradoCard_(tel) {
+      if (!tel || !(Number(tel.vezesRealizado) > 0)) return null;
+      const v = Number(tel.ultimoTempoSeg);
+      return v > 0 ? Math.min(FC_TEMPO_MAX_CARD_SEG, v) : null;
+    }
+    function fcTempoPrimeiroContatoCard_(tel) {
+      const v = Number(tel && tel.primeiroTempoSeg);
+      return v > 0 ? Math.min(FC_TEMPO_MAX_CARD_SEG, v) : null;
+    }
+    const fcMediaLista_ = (arr) => (arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null);
+
+    /* k = contarSituacaoBlocoFC_() (traz os ids de cada situação) */
+    function calcularTemposBlocoFC_(k) {
+      const S = FC_SESSAO;
+      const mapa = obterMapaTelemetriaLocalCartoes_();
+      const tel = (id) => mapa[id];
+      const pendentes = (k.idsIneditos || []).concat(k.idsDificuldade || []);
+      const todos = k.idsTodos || pendentes;
+
+      const temposPend = pendentes.map(id => fcTempoRegistradoCard_(tel(id))).filter(v => v != null);
+      const mediaPendentes = fcMediaLista_(temposPend);
+
+      /* 1º contato dentro do próprio bloco → base para quem nunca foi visto */
+      let velInedito = fcMediaLista_(todos.map(id => fcTempoPrimeiroContatoCard_(tel(id))).filter(v => v != null));
+      let fonte = 'BLOCO';
+      if (velInedito == null) velInedito = mediaPendentes;
+      if (velInedito == null) {
+        /* bloco ainda sem histórico: 1º contato dos cartões do mesmo tópico (não a média dos já dominados) */
+        const idTop = S && S.idTopicoAlvo;
+        const doTopico = idTop && Array.isArray(FC_DECK)
+          ? FC_DECK.filter(c => c.idTopico === idTop).map(c => fcTempoPrimeiroContatoCard_(tel(c.id))).filter(v => v != null)
+          : [];
+        velInedito = fcMediaLista_(doTopico);
+        fonte = 'ESTIMATIVA';
+      }
+      if (velInedito == null) { velInedito = (S && S.velocidadeHistoricaSeg) || 20; fonte = 'ESTIMATIVA'; }
+
+      const tempoDe = (id) => { const t = fcTempoRegistradoCard_(tel(id)); return t != null ? t : velInedito; };
+      const soma = (ids) => ids.reduce((a, id) => a + tempoDe(id), 0);
+
+      const media = mediaPendentes != null ? mediaPendentes : velInedito;
+      if (mediaPendentes == null && fonte === 'BLOCO' && !temposPend.length) fonte = 'BLOCO_INEDITOS';
+      return {
+        media,
+        fonte,
+        comHistorico: temposPend.length,
+        segIneditos: soma(k.idsIneditos || []),
+        segPendentes: soma(pendentes)
+      };
+    }
+
+    /* recalcula só quando algo muda (nova resposta, novo cartão), não a cada tique do relógio */
+    function temposBlocoAtualFC_(k) {
+      const S = FC_SESSAO;
+      if (!S) return null;
+      const sit = k || contarSituacaoBlocoFC_();
+      const chave = [S.respostasComputadas, S.cardAtual && S.cardAtual.id, sit.ineditos, sit.dificuldade, sit.dominados].join('|');
+      if (S.__tempoBloco && S.__tempoBloco.chave === chave) return S.__tempoBloco.v;
+      const v = calcularTemposBlocoFC_(sit);
+      S.__tempoBloco = { chave, v };
+      return v;
+    }
+
+    /* cronômetro pausa enquanto o app está fora da tela (outra aba, celular bloqueado) */
+    document.addEventListener('visibilitychange', () => {
+      const S = FC_SESSAO;
+      if (!S) return;
+      if (document.hidden) { if (!S.__pausaDesde) S.__pausaDesde = Date.now(); return; }
+      const ini = S.__pausaDesde;
+      S.__pausaDesde = null;
+      if (!ini) return;
+      const d = Date.now() - ini;
+      if (d > 0) {
+        if (S.inicioCardTimestamp) S.inicioCardTimestamp += d;
+        if (S.inicioTimestamp) S.inicioTimestamp += d;
+      }
+    });
 
     function obterEstatisticasDiariasDecoreba_() {
       const hojeYMD = ESTADO ? ESTADO.hojeYMD : formatarDataYMD_(new Date());
@@ -9789,6 +9892,7 @@
         ultimaAvaliacaoPorCard: {},
         loopsProvocados: 0,
         respostasComputadas: 0,
+        segundosEmCartoes: 0,
         inicioTimestamp: Date.now(),
         segundosDecorridos: 0
       };
@@ -9821,14 +9925,20 @@
       if (FC_TIMER_INTERVAL) clearInterval(FC_TIMER_INTERVAL);
       FC_TIMER_INTERVAL = setInterval(() => {
         if (!FC_SESSAO) return;
+        if (FC_SESSAO.__pausaDesde) return; /* app fora da tela: relógio parado */
         FC_SESSAO.segundosDecorridos = Math.max(1, Math.floor((Date.now() - FC_SESSAO.inicioTimestamp) / 1000));
         const min = String(Math.floor(FC_SESSAO.segundosDecorridos / 60)).padStart(2, '0');
         const seg = String(FC_SESSAO.segundosDecorridos % 60).padStart(2, '0');
         document.getElementById('fcTimerSessao').textContent = `${min}:${seg}`;
-        const media = FC_SESSAO.respostasComputadas > 0
-          ? (FC_SESSAO.segundosDecorridos / FC_SESSAO.respostasComputadas)
-          : (FC_SESSAO.velocidadeHistoricaSeg || 0);
-        document.getElementById('fcTempoMedioCard').textContent = `${Math.round(media)}s`;
+        /* média do PRÓPRIO bloco (histórico real dos cartões não dominados) */
+        const tb = temposBlocoAtualFC_();
+        const elMedia = document.getElementById('fcTempoMedioCard');
+        if (elMedia && tb) {
+          elMedia.textContent = `${Math.round(tb.media)}s${tb.fonte === 'ESTIMATIVA' ? '*' : ''}`;
+          elMedia.title = tb.fonte === 'ESTIMATIVA'
+            ? 'Estimativa: este bloco ainda não tem tempo registrado'
+            : `Média deste bloco: último tempo real de ${tb.comHistorico} cartão(ões) ainda não dominado(s)`;
+        }
         /* cronômetro do cartão atual (zera a cada cartão) */
         const elCard = document.getElementById('fcTimerCardAtual');
         if (elCard) {
@@ -9854,15 +9964,16 @@
       }
       const domSessao = new Set((S.dominadosNaSessao || []).map(x => String(x && x.id != null ? x.id : x)));
       let dominados = 0, dificuldade = 0, ineditos = 0;
+      const idsIneditos = [], idsDificuldade = [];
       ids.forEach(id => {
         const dom = (B && B.dominadosSet && B.dominadosSet[id]) || domSessao.has(id);
         const visto = (B && B.respondidosSet && B.respondidosSet[id]) || (I.vistos && I.vistos[id]);
         if (dom) dominados++;
-        else if (visto) dificuldade++;
-        else ineditos++;
+        else if (visto) { dificuldade++; idsDificuldade.push(id); }
+        else { ineditos++; idsIneditos.push(id); }
       });
       const total = ids.length || Math.max(0, S.totalCardsUnicos || 0);
-      return { total, ineditos, dificuldade, dominados, vistos: total - ineditos };
+      return { total, ineditos, dificuldade, dominados, vistos: total - ineditos, idsTodos: ids, idsIneditos, idsDificuldade };
     }
 
     function atualizarBarraProgressoETempoPreditivoFC_() {
@@ -9889,7 +10000,8 @@
       const txtSoma = document.getElementById('fcPercentualBarra');
       if (txtSoma) txtSoma.textContent = `Inéditos ${k.ineditos} + Dificuldade ${k.dificuldade} + Dominados ${k.dominados} = ${k.total}`;
 
-      const segsRestantes = Math.max(0, Math.round((k.ineditos + k.dificuldade) * velocidadeEtapaFC_()));
+      const tbR = temposBlocoAtualFC_(k);
+      const segsRestantes = Math.max(0, Math.round(tbR ? tbR.segPendentes : (k.ineditos + k.dificuldade) * velocidadeEtapaFC_()));
       const minRestantes = Math.max(1, Math.ceil(segsRestantes / 60));
 
       const elTempoEst = document.getElementById('fcTempoRestanteEstimado');
@@ -9908,26 +10020,25 @@
       const h = Math.floor(min / 60), m = min % 60;
       return `${h}h${m ? String(m).padStart(2, '0') : ''}`;
     }
+    /* média por cartão = a do próprio bloco (ver calcularTemposBlocoFC_) */
     function velocidadeEtapaFC_() {
-      const S = FC_SESSAO;
-      const E = S.etapa || { segInicio: 0, respostasInicio: 0 };
-      const resp = S.respostasComputadas - E.respostasInicio;
-      if (resp >= 2) return (S.segundosDecorridos - E.segInicio) / resp;
-      if (S.respostasComputadas >= 2) return S.segundosDecorridos / S.respostasComputadas;
-      return S.velocidadeHistoricaSeg || 20;
+      const tb = temposBlocoAtualFC_();
+      return tb ? tb.media : ((FC_SESSAO && FC_SESSAO.velocidadeHistoricaSeg) || 20);
     }
     function calcularContagemEtapaFC_(sit) {
       const S = FC_SESSAO;
       if (!S || !S.etapa) return null;
       const k = sit || contarSituacaoBlocoFC_();
-      const vel = velocidadeEtapaFC_();
+      const tb = temposBlocoAtualFC_(k);
       const faltam = k.ineditos + k.dificuldade;
+      const rotuloFonte = tb.fonte === 'ESTIMATIVA' ? ' (estimativa — bloco sem histórico)'
+        : (tb.fonte === 'BLOCO_INEDITOS' ? ' (1º contato neste bloco)' : ' (deste bloco, sem os dominados)');
       return {
         nome: S.etapa.nome,
         total: k.total,
-        media: `${Math.round(vel)}s por cartão`,
-        tempoIneditos: `${formatarTempoEstimadoFC_(Math.round(k.ineditos * vel))} (${k.ineditos} cartões)`,
-        tempo: `${formatarTempoEstimadoFC_(Math.round(faltam * vel))} (${faltam} cartões)`
+        media: `${Math.round(tb.media)}s por cartão${rotuloFonte}`,
+        tempoIneditos: `${formatarTempoEstimadoFC_(Math.round(tb.segIneditos))} (${k.ineditos} cartões)`,
+        tempo: `${formatarTempoEstimadoFC_(Math.round(tb.segPendentes))} (${faltam} cartões)`
       };
     }
     function renderizarContagemEtapaFC_(sit) {
@@ -10748,9 +10859,10 @@
       if (['ERREI', 'DIFICIL', 'FACIL'].indexOf(avaliacao) < 0) return;
       if (FC_SESSAO.modoBlocoNovo) return avaliarCardBlocoNovoFC_(avaliacao);
       const c = FC_SESSAO.cardAtual;
-      const segsNoCard = Math.max(1, Math.round((Date.now() - FC_SESSAO.inicioCardTimestamp) / 1000));
+      const segsNoCard = fcSegundosNoCardAtual_();
 
       FC_SESSAO.respostasComputadas += 1;
+      FC_SESSAO.segundosEmCartoes = (FC_SESSAO.segundosEmCartoes || 0) + segsNoCard;
       FC_SESSAO.ultimaAvaliacaoPorCard[c.id] = avaliacao;
 
       if (FC_SESSAO.refBlocoEstado) {
@@ -10847,8 +10959,9 @@
       if (!B.statusPorCard) B.statusPorCard = {};
       if (['ERREI', 'DIFICIL', 'FACIL'].indexOf(avaliacao) < 0) return;
 
-      const segsNoCard = Math.max(1, Math.round((Date.now() - S.inicioCardTimestamp) / 1000));
+      const segsNoCard = fcSegundosNoCardAtual_();
       S.respostasComputadas += 1;
+      S.segundosEmCartoes = (S.segundosEmCartoes || 0) + segsNoCard;
       S.ultimaAvaliacaoPorCard[c.id] = avaliacao;
       B.respondidosSet[c.id] = true;
 
@@ -10997,8 +11110,9 @@
       const segs = Math.max(1, FC_SESSAO.segundosDecorridos);
       const min = String(Math.floor(segs / 60)).padStart(2, '0');
       const sRest = String(segs % 60).padStart(2, '0');
+      /* média real: soma dos tempos gastos em cada cartão ÷ respostas (sem pausas e intervalos) */
       const mediaSegNum = FC_SESSAO.respostasComputadas > 0
-        ? (segs / FC_SESSAO.respostasComputadas)
+        ? ((FC_SESSAO.segundosEmCartoes || segs) / FC_SESSAO.respostasComputadas)
         : FC_SESSAO.velocidadeHistoricaSeg;
 
       salvarVelocidadeMediaTopicoSeg_(FC_SESSAO.idTopicoAlvo, mediaSegNum);
@@ -21695,7 +21809,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
     const a = legado[aval] || aval;
     if (!S || !c || ['ERREI', 'DIFICIL', 'FACIL'].indexOf(a) < 0) return orig(aval);
     const id = String(c.id);
-    const segs = Math.max(1, Math.round((Date.now() - (S.inicioCardTimestamp || Date.now())) / 1000));
+    const segs = (typeof fcSegundosNoCardAtual_ === 'function') ? fcSegundosNoCardAtual_() : Math.max(1, Math.round((Date.now() - (S.inicioCardTimestamp || Date.now())) / 1000));
     const acertou = (typeof fcEhTipoEstudo_ === 'function' && fcEhTipoEstudo_(c.tipo))
       ? (S.escolhaUsuarioCE === c.gabaritoCE && a !== 'ERREI') : (a === 'FACIL');
     registrarHist(id, a);
