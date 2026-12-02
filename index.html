@@ -59,6 +59,18 @@
     .fc-ref60 { height: 2px; margin-top: 2px; border-radius: 2px; background: rgba(148, 163, 184, 0.15); overflow: hidden; }
     .fc-ref60 > i { display: block; height: 100%; width: 0; border-radius: 2px; background: rgba(148, 163, 184, 0.55); transition: width .5s linear, background-color .8s linear; }
     #fcTimerCardAtual, #fcBoxTempoCartao { transition: color .8s linear, border-color .8s linear; }
+    /* relógio do cartão no cantinho (quando você sai do player para ler o conteúdo) */
+    .fc-relogio-canto { position: fixed; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 70;
+      display: inline-flex; align-items: center; gap: 5px; padding: 5px 9px 7px; border-radius: 10px;
+      background: rgba(2, 6, 23, 0.88); border: 1px solid #334155; color: #e2e8f0; cursor: pointer;
+      font: 800 12px ui-monospace, SFMono-Regular, Menlo, monospace; box-shadow: 0 4px 14px rgba(0, 0, 0, .35);
+      transition: color .8s linear, border-color .8s linear; }
+    .fc-relogio-canto[hidden] { display: none; }
+    .fc-relogio-canto-ico { font-size: 11px; opacity: .7; }
+    .fc-relogio-canto-linha { position: absolute; left: 8px; right: 8px; bottom: 3px; height: 2px; border-radius: 2px; background: rgba(148, 163, 184, .15); overflow: hidden; }
+    .fc-relogio-canto-linha > i { display: block; height: 100%; width: 0; background: rgba(148, 163, 184, .55); transition: width .5s linear, background-color .8s linear; }
+    .fc-relogio-canto.alerta { color: #f43f5e; border-color: rgba(244, 63, 94, .55); }
+    .fc-relogio-canto.alerta .fc-relogio-canto-linha > i { background: #f43f5e; }
 </style>
   <script>
   (function () {
@@ -1719,6 +1731,10 @@
 </head>
 
 <body class="min-h-screen flex flex-col bg-slate-950 text-slate-100" onclick="fecharSubmenuFora(event)">
+          <button type="button" id="fcRelogioCanto" class="fc-relogio-canto" hidden onclick="voltarAoCartaoFC()" title="Tempo no cartão aberto — toque para voltar a ele">
+            <span class="fc-relogio-canto-ico" aria-hidden="true">⏱</span><span id="fcRelogioCantoTxt">0s</span>
+            <span class="fc-relogio-canto-linha" aria-hidden="true"><i id="fcRelogioCantoFill"></i></span>
+          </button>
 
   <!-- ==========================================================================
        HEADER GLOBAL COMPACTO (COM ABA AUTÔNOMA DE AGENDA EM TELA CHEIA)
@@ -3820,7 +3836,7 @@
                     <div id="fcTempoRestanteEstimado" class="text-[11px] font-extrabold text-indigo-200">~1 min</div>
                   </div>
 
-                  <div id="fcBoxTempoCartao" class="text-right bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-800" title="Tempo neste cartão. A linha enche em 60s (referência). Depois disso o relógio vai ficando vermelho aos poucos — é só um sinal, não há limite de tempo.">
+                  <div id="fcBoxTempoCartao" class="text-right bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-800" title="Tempo neste cartão. A linha enche em 60s (referência); a partir daí o relógio fica vermelho. É só um sinal: não há limite de tempo.">
                     <div class="text-[9px] font-bold uppercase text-slate-400">Neste cartão</div>
                     <div id="fcTimerCardAtual" class="text-sm font-mono font-extrabold text-white leading-tight">0s</div>
                     <div class="fc-ref60" aria-hidden="true"><i id="fcRef60Fill"></i></div>
@@ -8835,8 +8851,8 @@
 
     /* ==========================================================================
      * TEMPO REAL POR BLOCO (individualizado)
-     *   - Cada resposta grava o tempo exato gasto naquele cartão (cronômetro pausa
-     *     quando o app sai da tela; teto de 15 min por cartão contra esquecimentos).
+     *   - Cada resposta grava o tempo exato gasto naquele cartão. O relógio NÃO pausa
+     *     (ler o conteúdo em outra parte conta); teto de 30 min por cartão só para a média.
      *   - A média mostrada no player é a do PRÓPRIO BLOCO: último tempo registrado de
      *     cada cartão do bloco que ainda NÃO foi dominado. Cartões dominados não entram
      *     (não distorcem a média com o que você já sabe).
@@ -8844,14 +8860,13 @@
      *     mesmo bloco; só sem nenhum histórico no bloco recorre ao tópico (estimativa).
      *   - Nada é zerado ao abrir/fechar o bloco: a média vem do histórico gravado.
      * ========================================================================== */
-    const FC_TEMPO_MAX_CARD_SEG = 900;
+    const FC_TEMPO_MAX_CARD_SEG = 1800; /* teto só para a média (ex.: cartão esquecido aberto até o dia seguinte) */
 
     function fcSegundosNoCardAtual_() {
       const S = FC_SESSAO;
       if (!S) return 1;
       const base = S.inicioCardTimestamp || Date.now();
-      const pausa = S.__pausaDesde ? (Date.now() - S.__pausaDesde) : 0;
-      const seg = Math.round((Date.now() - base - pausa) / 1000);
+      const seg = Math.round((Date.now() - base) / 1000);
       return Math.min(FC_TEMPO_MAX_CARD_SEG, Math.max(1, seg));
     }
 
@@ -8934,20 +8949,6 @@
       return v;
     }
 
-    /* cronômetro pausa enquanto o app está fora da tela (outra aba, celular bloqueado) */
-    document.addEventListener('visibilitychange', () => {
-      const S = FC_SESSAO;
-      if (!S) return;
-      if (document.hidden) { if (!S.__pausaDesde) S.__pausaDesde = Date.now(); return; }
-      const ini = S.__pausaDesde;
-      S.__pausaDesde = null;
-      if (!ini) return;
-      const d = Date.now() - ini;
-      if (d > 0) {
-        if (S.inicioCardTimestamp) S.inicioCardTimestamp += d;
-        if (S.inicioTimestamp) S.inicioTimestamp += d;
-      }
-    });
 
     function obterEstatisticasDiariasDecoreba_() {
       const hojeYMD = ESTADO ? ESTADO.hojeYMD : formatarDataYMD_(new Date());
@@ -9947,28 +9948,50 @@
       carregarProximoCardSessaoFC_();
     }
 
-    /* Sinal visual (não limita nada): até 60s aparência normal; a linha fina enche como referência.
-       Passados 60s, o relógio avermelha gradualmente e chega ao vermelho pleno aos 3 min. */
+    /* Sinal visual (não limita nada): até 60s aparência normal e a linha fina enche como referência.
+       Ao chegar a 60s o relógio fica vermelho e permanece vermelho até trocar de cartão. */
     function aplicarAlertaTempoCartaoFC_(sc) {
-      const t = Math.max(0, Math.min(1, (sc - 60) / 120));
-      const mix = (a, b) => Math.round(a + (b - a) * t);
-      const cor = sc > 60 ? `rgb(${mix(226, 244)}, ${mix(232, 63)}, ${mix(240, 94)})` : '';
+      const alerta = sc >= 60;
       const elCard = document.getElementById('fcTimerCardAtual');
-      if (elCard) elCard.style.color = cor;
+      if (elCard) elCard.style.color = alerta ? '#f43f5e' : '';
       const fill = document.getElementById('fcRef60Fill');
       if (fill) {
         fill.style.width = `${Math.min(100, (sc / 60) * 100)}%`;
-        fill.style.backgroundColor = sc > 60 ? `rgba(244, 63, 94, ${(0.45 + 0.5 * t).toFixed(2)})` : '';
+        fill.style.backgroundColor = alerta ? '#f43f5e' : '';
       }
       const box = document.getElementById('fcBoxTempoCartao');
-      if (box) box.style.borderColor = sc > 60 ? `rgba(244, 63, 94, ${(0.15 + 0.45 * t).toFixed(2)})` : '';
+      if (box) box.style.borderColor = alerta ? 'rgba(244, 63, 94, 0.55)' : '';
+    }
+
+    /* Relógio no cantinho: aparece quando há cartão aberto mas você está em outra parte do app
+       (lendo o conteúdo, por exemplo). O tempo continua; toque nele para voltar ao cartão. */
+    function atualizarRelogioCantoFC_() {
+      const el = document.getElementById('fcRelogioCanto');
+      const player = document.getElementById('fcSessaoPlayer');
+      if (!el || !player) return;
+      const ativo = FC_SESSAO && FC_SESSAO.cardAtual && !player.classList.contains('hidden');
+      const naTela = player.getClientRects().length > 0 && !(player.parentElement && player.parentElement.closest('.hidden'));
+      if (!ativo || naTela) { el.hidden = true; return; }
+      const sc = Math.max(0, Math.floor((Date.now() - (FC_SESSAO.inicioCardTimestamp || Date.now())) / 1000));
+      const txt = sc < 60 ? `${sc}s` : (sc < 3600 ? `${Math.floor(sc / 60)}:${String(sc % 60).padStart(2, '0')}`
+        : `${Math.floor(sc / 3600)}h${String(Math.floor((sc % 3600) / 60)).padStart(2, '0')}`);
+      document.getElementById('fcRelogioCantoTxt').textContent = txt;
+      document.getElementById('fcRelogioCantoFill').style.width = `${Math.min(100, (sc / 60) * 100)}%`;
+      el.classList.toggle('alerta', sc >= 60);
+      el.hidden = false;
+    }
+    setInterval(atualizarRelogioCantoFC_, 500);
+    function voltarAoCartaoFC() {
+      try { irParaAreaPrincipal('cartoes'); } catch (e) { /* ignora */ }
+      try { irParaSubAbaCartoes('aquecimento'); } catch (e) { /* ignora */ }
+      try { document.getElementById('fcSessaoPlayer').scrollIntoView({ block: 'start' }); } catch (e) { /* ignora */ }
+      atualizarRelogioCantoFC_();
     }
 
     function iniciarCronometroSessaoFC_() {
       if (FC_TIMER_INTERVAL) clearInterval(FC_TIMER_INTERVAL);
       FC_TIMER_INTERVAL = setInterval(() => {
         if (!FC_SESSAO) return;
-        if (FC_SESSAO.__pausaDesde) return; /* app fora da tela: relógio parado */
         FC_SESSAO.segundosDecorridos = Math.max(1, Math.floor((Date.now() - FC_SESSAO.inicioTimestamp) / 1000));
         const min = String(Math.floor(FC_SESSAO.segundosDecorridos / 60)).padStart(2, '0');
         const seg = String(FC_SESSAO.segundosDecorridos % 60).padStart(2, '0');
@@ -9986,7 +10009,8 @@
         const elCard = document.getElementById('fcTimerCardAtual');
         if (elCard) {
           const sc = Math.max(0, Math.floor((Date.now() - (FC_SESSAO.inicioCardTimestamp || Date.now())) / 1000));
-          elCard.textContent = sc < 60 ? `${sc}s` : `${Math.floor(sc / 60)}:${String(sc % 60).padStart(2, '0')}`;
+          elCard.textContent = sc < 60 ? `${sc}s` : (sc < 3600 ? `${Math.floor(sc / 60)}:${String(sc % 60).padStart(2, '0')}`
+            : `${Math.floor(sc / 3600)}h${String(Math.floor((sc % 3600) / 60)).padStart(2, '0')}`);
           aplicarAlertaTempoCartaoFC_(sc);
         }
         atualizarBarraProgressoETempoPreditivoFC_();
