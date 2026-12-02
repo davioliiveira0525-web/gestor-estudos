@@ -55,7 +55,11 @@
     #grSyncPainel button.pri{background:#4f46e5;border-color:#4f46e5;color:#fff}
     #grSyncPainel button.dan{background:#4c0519;border-color:#9f1239;color:#fecdd3}
     #grSyncPainel pre{max-height:140px;overflow:auto;background:#020617;border-radius:8px;padding:8px;font-size:10px;white-space:pre-wrap;word-break:break-all}
-  </style>
+      /* referência de 60s do cronômetro do cartão: linha fina que enche; depois avermelha aos poucos */
+    .fc-ref60 { height: 2px; margin-top: 2px; border-radius: 2px; background: rgba(148, 163, 184, 0.15); overflow: hidden; }
+    .fc-ref60 > i { display: block; height: 100%; width: 0; border-radius: 2px; background: rgba(148, 163, 184, 0.55); transition: width .5s linear, background-color .8s linear; }
+    #fcTimerCardAtual, #fcBoxTempoCartao { transition: color .8s linear, border-color .8s linear; }
+</style>
   <script>
   (function () {
     'use strict';
@@ -3816,9 +3820,10 @@
                     <div id="fcTempoRestanteEstimado" class="text-[11px] font-extrabold text-indigo-200">~1 min</div>
                   </div>
 
-                  <div id="fcBoxTempoCartao" class="text-right bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-800" title="Cronômetro do cartão atual (zera a cada novo cartão). Fica amarelo aos 30s e vermelho aos 60s.">
+                  <div id="fcBoxTempoCartao" class="text-right bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-800" title="Tempo neste cartão. A linha enche em 60s (referência). Depois disso o relógio vai ficando vermelho aos poucos — é só um sinal, não há limite de tempo.">
                     <div class="text-[9px] font-bold uppercase text-slate-400">Neste cartão</div>
                     <div id="fcTimerCardAtual" class="text-sm font-mono font-extrabold text-white leading-tight">0s</div>
+                    <div class="fc-ref60" aria-hidden="true"><i id="fcRef60Fill"></i></div>
                     <div class="text-[9px] font-semibold text-slate-400">média: <span id="fcTempoMedioCard" class="text-indigo-400 font-bold">0s</span>/cartão</div>
                     <span id="fcTimerSessao" class="hidden">00:00</span><span class="hidden"></span>
                   </div>
@@ -8901,6 +8906,22 @@
       };
     }
 
+    /* estimativa de um bloco fora do player (painel de blocos) — mesma regra do player */
+    function estimarSegundosBlocoFC_(bloco, velFallback) {
+      const mapa = obterMapaTelemetriaLocalCartoes_();
+      const dom = bloco.dominadosSet || {};
+      const cards = bloco.cardsOriginais || [];
+      const pend = cards.filter(c => !dom[c.id]);
+      const tempos = pend.map(c => fcTempoRegistradoCard_(mapa[c.id])).filter(v => v != null);
+      let velIned = fcMediaLista_(cards.map(c => fcTempoPrimeiroContatoCard_(mapa[c.id])).filter(v => v != null));
+      if (velIned == null) velIned = fcMediaLista_(tempos);
+      const estimativa = velIned == null;
+      if (velIned == null) velIned = velFallback || 20;
+      const seg = pend.reduce((a, c) => { const t = fcTempoRegistradoCard_(mapa[c.id]); return a + (t != null ? t : velIned); }, 0);
+      const media = fcMediaLista_(tempos);
+      return { seg, media: media != null ? media : velIned, estimativa };
+    }
+
     /* recalcula só quando algo muda (nova resposta, novo cartão), não a cada tique do relógio */
     function temposBlocoAtualFC_(k) {
       const S = FC_SESSAO;
@@ -9589,10 +9610,15 @@
       }
 
       const velMedia = obterVelocidadeMediaTopicoSeg_(idTop || 'GLOBAL');
-      const minPorBloco = mediaPorBloco > 0 ? Math.max(1, Math.ceil((mediaPorBloco * velMedia) / 60)) : 0;
       const elEst = document.getElementById('fcEstimativaPreviaDeck');
       if (elEst) {
-        elEst.textContent = `Tempo estimado por bloco: ~${minPorBloco} min | Retorno de erro: +${FC_INTERVALO_RETORNO} cards`;
+        /* estimativa do PRÓXIMO bloco a partir do histórico real dos seus próprios cartões (sem os dominados) */
+        const blocoAlvo = blocos.find(b => !b.concluido) || blocos[0];
+        const est = blocoAlvo ? estimarSegundosBlocoFC_(blocoAlvo, velMedia) : null;
+        const minBloco = est && est.seg > 0 ? Math.max(1, Math.ceil(est.seg / 60)) : 0;
+        elEst.textContent = blocoAlvo
+          ? `Bloco ${blocoAlvo.numeroBloco}: ~${minBloco} min${est.estimativa ? ' (estimativa)' : ''} • média ${Math.round(est.media)}s/cartão | Retorno de erro: +${FC_INTERVALO_RETORNO} cards`
+          : `Retorno de erro: +${FC_INTERVALO_RETORNO} cards`;
       }
 
       const gridBlocos = document.getElementById('fcGridBlocosAquecimento');
@@ -9921,6 +9947,23 @@
       carregarProximoCardSessaoFC_();
     }
 
+    /* Sinal visual (não limita nada): até 60s aparência normal; a linha fina enche como referência.
+       Passados 60s, o relógio avermelha gradualmente e chega ao vermelho pleno aos 3 min. */
+    function aplicarAlertaTempoCartaoFC_(sc) {
+      const t = Math.max(0, Math.min(1, (sc - 60) / 120));
+      const mix = (a, b) => Math.round(a + (b - a) * t);
+      const cor = sc > 60 ? `rgb(${mix(226, 244)}, ${mix(232, 63)}, ${mix(240, 94)})` : '';
+      const elCard = document.getElementById('fcTimerCardAtual');
+      if (elCard) elCard.style.color = cor;
+      const fill = document.getElementById('fcRef60Fill');
+      if (fill) {
+        fill.style.width = `${Math.min(100, (sc / 60) * 100)}%`;
+        fill.style.backgroundColor = sc > 60 ? `rgba(244, 63, 94, ${(0.45 + 0.5 * t).toFixed(2)})` : '';
+      }
+      const box = document.getElementById('fcBoxTempoCartao');
+      if (box) box.style.borderColor = sc > 60 ? `rgba(244, 63, 94, ${(0.15 + 0.45 * t).toFixed(2)})` : '';
+    }
+
     function iniciarCronometroSessaoFC_() {
       if (FC_TIMER_INTERVAL) clearInterval(FC_TIMER_INTERVAL);
       FC_TIMER_INTERVAL = setInterval(() => {
@@ -9944,7 +9987,7 @@
         if (elCard) {
           const sc = Math.max(0, Math.floor((Date.now() - (FC_SESSAO.inicioCardTimestamp || Date.now())) / 1000));
           elCard.textContent = sc < 60 ? `${sc}s` : `${Math.floor(sc / 60)}:${String(sc % 60).padStart(2, '0')}`;
-          elCard.style.color = sc >= 60 ? '#f43f5e' : (sc >= 30 ? '#f59e0b' : '');
+          aplicarAlertaTempoCartaoFC_(sc);
         }
         atualizarBarraProgressoETempoPreditivoFC_();
       }, 500);
@@ -22137,7 +22180,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
     .fc-mob-timer { display: flex; align-items: baseline; gap: 0.35rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 800; color: #e2e8f0; }
     .fc-mob-timer-ico { font-size: 0.85rem; opacity: 0.7; }
     #fcMobTimerSessao { font-size: 1.05rem; letter-spacing: 0.02em; }
-    .fc-mob-timer-card { font-size: 0.72rem; color: #94a3b8; }
+    .fc-mob-timer-card { font-size: 0.72rem; color: #94a3b8; transition: color .8s linear; }
     .fc-mob-btn-stats {
       margin-left: auto; display: inline-flex; align-items: center; gap: 0.3rem;
       padding: 0.35rem 0.6rem; border-radius: 999px; border: 1px solid rgba(100,116,139,.45);
