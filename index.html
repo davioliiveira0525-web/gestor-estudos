@@ -24584,7 +24584,7 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
 
 <div id="l2Atalhos" aria-live="polite">
   <div class="l2-at-lista" id="l2AtalhosLista" hidden aria-label="Atalhos do teclado">
-    <span><kbd>+</kbd> Certo</span><span><kbd>−</kbd> Errado</span><span><kbd>1</kbd> Repetir</span><span><kbd>2</kbd> Dificuldade</span><span><kbd>3</kbd> Dominado</span><span><kbd>4</kbd> Verso completo</span><span><kbd>F</kbd> Tela cheia</span><span><kbd>Ctrl Z</kbd> Desfazer</span>
+    <span><kbd>+</kbd> Certo</span><span><kbd>−</kbd> Errado</span><span><kbd>1</kbd> Repetir</span><span><kbd>2</kbd> Dificuldade</span><span><kbd>3</kbd> Dominado</span><span><kbd>4</kbd> Verso completo</span><span><kbd>← →</kbd> Abas do verso</span><span><kbd>F</kbd> Tela cheia</span><span><kbd>Ctrl Z</kbd> Desfazer</span>
   </div>
   <button type="button" class="l2-at-btn" id="l2AtalhosBtn" aria-expanded="false" aria-controls="l2AtalhosLista">
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>
@@ -24753,8 +24753,11 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
   let freqMes = null, freqSel = null;
   function semanaAtualTxt(m) { return m ? 'Semana ' + String(m.numeroSemana).padStart(2, '0') + ' de 50' : ''; }
   function dataLonga() { const t = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }); return 'Hoje, ' + t; }
+  /* (2026-12-03) frequência começa do zero: só conta a partir desta data (dias anteriores ficam em branco) */
+  const FREQ_INICIO = (() => { try { return localStorage.getItem('L2_FREQ_INICIO') || '2026-12-04'; } catch (e) { return '2026-12-04'; } })();
+  const desdeInicio = (o) => { const out = {}; Object.keys(o || {}).forEach((d) => { if (d >= FREQ_INICIO) out[d] = o[d]; }); return out; };
   function sequencia() {
-    const hc = histCartoes(), qd = questoesPorDia(), ld = leiturasPorDia();
+    const hc = desdeInicio(histCartoes()), qd = desdeInicio(questoesPorDia()), ld = desdeInicio(leiturasPorDia());
     const ativo = (d) => !!((hc[d] && hc[d].r) || (qd[d] && qd[d].q) || (ld[d] && ld[d].length));
     let atual = 0, d = hoje();
     if (!ativo(d)) d = addDias(d, -1);
@@ -25020,6 +25023,15 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
 
   /* ================= DESEMPENHO ================= */
   let abaDes = 'questoes', matSel = null;
+  let perDes = 'tudo';
+  const PERIODOS = [['hoje', 'Hoje'], ['3', '3 dias'], ['7', '7 dias'], ['15', '15 dias'], ['30', '30 dias'], ['tudo', 'Tudo']];
+  function faixaDes(desloc) {
+    if (perDes === 'tudo') return null;
+    const n = perDes === 'hoje' ? 1 : Number(perDes);
+    const fim = addDias(hoje(), -n * (desloc || 0)), ini = addDias(fim, -(n - 1));
+    return { ini, fim, n, rot: perDes === 'hoje' ? 'hoje' : 'últimos ' + n + ' dias' };
+  }
+  function sesNa(F) { return sessoes().filter((x) => { const d = String(x.dataSessao || '').slice(0, 10); return Number(x.resolvidas) > 0 && d >= F.ini && d <= F.fim; }); }
   function prepararDesempenho() {
     const area = $('area-desempenho'); if (!area) return;
     if (!$('l2DesTopo')) {
@@ -25030,7 +25042,9 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
     }
     const topo = $('l2DesTopo');
     topo.innerHTML = '<div class="l2-topo" style="margin-bottom:4px"><div><h1 class="l2-titulo">Desempenho</h1></div></div>' +
-      '<div class="l2-abas" role="tablist"><button type="button" role="tab" data-abades="questoes" class="' + (abaDes === 'questoes' ? 'on' : '') + '">Análise de questões</button><button type="button" role="tab" data-abades="cartoes" class="' + (abaDes === 'cartoes' ? 'on' : '') + '">Análise de cartões</button></div>';
+      '<div style="display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;border-bottom:1px solid var(--lu-borda);margin-bottom:16px"><div class="l2-abas" role="tablist" style="border-bottom:0;margin-bottom:-1px"><button type="button" role="tab" data-abades="questoes" class="' + (abaDes === 'questoes' ? 'on' : '') + '">Análise de questões</button><button type="button" role="tab" data-abades="cartoes" class="' + (abaDes === 'cartoes' ? 'on' : '') + '">Análise de cartões</button></div>' +
+      '<div role="group" aria-label="Período da análise" style="display:inline-flex;gap:2px;padding:4px;border-radius:10px;background:var(--lu-sup2);margin-bottom:8px">' + PERIODOS.map(([v, r]) => '<button type="button" data-perdes="' + v + '" aria-pressed="' + (perDes === v) + '" style="height:32px;padding:0 12px;border:0;border-radius:8px;font-size:13px;font-weight:' + (perDes === v ? '700' : '500') + ';cursor:pointer;background:' + (perDes === v ? 'var(--lu-sup)' : 'transparent') + ';color:' + (perDes === v ? 'var(--lu-txt)' : 'var(--lu-txt2)') + ';box-shadow:' + (perDes === v ? '0 1px 3px rgba(0,0,0,.12)' : 'none') + '">' + r + '</button>').join('') + '</div></div>';
+    topo.querySelectorAll('[data-perdes]').forEach((b) => b.addEventListener('click', () => { perDes = b.getAttribute('data-perdes'); prepararDesempenho(); }));
     topo.querySelectorAll('[data-abades]').forEach((b) => b.addEventListener('click', () => { abaDes = b.getAttribute('data-abades'); area.classList.remove('l2-ver-antigo'); prepararDesempenho(); }));
     area.classList.add('l2-ativo');
     area.classList.toggle('l2-aba-questoes', abaDes === 'questoes');
@@ -25065,6 +25079,10 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
     let acT = 0, erT = 0; Object.values(tel).forEach((c) => { acT += Number((c && c.acertos) || 0); erT += Number((c && c.erros) || 0); });
     const recorr = deck.filter((c) => Number(c.totalErros || 0) >= 3).length;
     const pW0 = pct(w0.a, w0.a + w0.e), pW1 = pct(w1.a, w1.a + w1.e);
+    const F = faixaDes(0), Fant = faixaDes(1);
+    const pp = F ? somaPeriodo(F.ini, F.fim) : null, pa = F ? somaPeriodo(Fant.ini, Fant.fim) : null;
+    const pPer = pp ? pct(pp.a, pp.a + pp.e) : null, pAntC = pa ? pct(pa.a, pa.a + pa.e) : null;
+    if (F) { acT = pp.a; erT = pp.e; }
     /* semanas */
     const sem = semanasRotulos(8).map((w) => { const o = somaPeriodo(w.ini, w.fim); return { ...w, r: o.r, p: pct(o.a, o.a + o.e) }; });
     const colunas = sem.map((w) => '<div class="c"><b>' + (w.p == null ? '' : w.p + '%') + '</b><i style="height:' + (w.p == null ? 2 : Math.max(4, Math.round(w.p * 1.6))) + 'px;background:' + (w.p == null ? 'var(--lu-borda)' : (w.p >= 80 ? 'var(--l2-ok)' : 'var(--l2-erforte)')) + '" title="' + w.r + ' respostas"></i></div>').join('');
@@ -25087,18 +25105,21 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
     const linhasTop = tm.map((o) => '<tr><td><b>' + esc(o.t.topico) + '</b></td><td>' + num(o.n) + '</td><td style="color:var(--lu-txt2)">' + num(o.v) + '</td><td class="l2-ok">' + num(o.d) + '</td><td>' + pill(o.p) + '</td><td>' + seg(o.r ? o.s / o.r : 0) + '</td><td style="color:var(--lu-txt2)">' + (o.s ? dur(o.s) : '—') + '</td></tr>').join('') || '<tr><td colspan="7"><div class="l2-vazio">Sem cartões nesta matéria.</div></td></tr>';
     box.innerHTML =
       '<div class="l2-grid l2-g4" style="margin-bottom:14px">' +
-      '<div class="l2-kpi"><span>Cartões hoje</span><b>' + num(hj.n) + '</b><em>' + num(hj.r) + (hj.r === 1 ? ' resposta' : ' respostas') + '</em></div>' +
-      '<div class="l2-kpi"><span>Acerto da semana</span><b class="' + corTxt(pW0) + '">' + (pW0 == null ? '—' : pW0 + '%') + '</b><em>' + (pW1 == null ? 'últimos 7 dias' : 'semana passada: ' + pW1 + '%') + '</em></div>' +
-      '<div class="l2-kpi"><span>Tempo na semana</span><b>' + (w0.s ? dur(w0.s) : '—') + '</b><em>' + (w0.r ? Math.round(w0.s / w0.r) + 's por cartão' : 'sem respostas') + '</em></div>' +
+      (F ? '<div class="l2-kpi"><span>Respostas no período</span><b>' + num(pp.r) + '</b><em>' + F.rot + '</em></div>' +
+        '<div class="l2-kpi"><span>Acerto no período</span><b class="' + corTxt(pPer) + '">' + (pPer == null ? '—' : pPer + '%') + '</b><em>' + (pAntC == null ? 'sem período anterior' : 'período anterior: ' + pAntC + '%') + '</em></div>' +
+        '<div class="l2-kpi"><span>Tempo no período</span><b>' + (pp.s ? dur(pp.s) : '—') + '</b><em>' + (pp.r ? Math.round(pp.s / pp.r) + 's por cartão' : 'sem respostas') + '</em></div>'
+      : '<div class="l2-kpi"><span>Respostas</span><b>' + num(acT + erT) + '</b><em>desde o início</em></div>' +
+        '<div class="l2-kpi"><span>Acerto da semana</span><b class="' + corTxt(pW0) + '">' + (pW0 == null ? '—' : pW0 + '%') + '</b><em>' + (pW1 == null ? 'últimos 7 dias' : 'semana passada: ' + pW1 + '%') + '</em></div>' +
+        '<div class="l2-kpi"><span>Tempo na semana</span><b>' + (w0.s ? dur(w0.s) : '—') + '</b><em>' + (w0.r ? Math.round(w0.s / w0.r) + 's por cartão' : 'sem respostas') + '</em></div>') +
       '<div class="l2-kpi"><span>Erros recorrentes</span><b>' + num(recorr) + '</b><em>cartões com 3+ erros</em></div></div>' +
-      donutHtml('Acertos e erros nos cartões', acT, erT, 'Todas as respostas de cartões registradas neste aparelho e na nuvem.') +
+      donutHtml('Acertos e erros nos cartões', acT, erT, F ? 'Respostas de cartões · ' + F.rot + '.' : 'Todas as respostas de cartões registradas neste aparelho e na nuvem.') +
       '<section class="l2-card" style="margin-bottom:14px;display:flex;flex-direction:column;gap:12px"><h2 class="l2-h2">Acerto por semana nos cartões</h2>' +
       '<div class="l2-colunas"><div class="l2-ref" style="bottom:128px"></div><span class="l2-ref-rot" style="bottom:132px">80%</span>' + colunas + '</div><div class="l2-rot-col">' + rot + '</div></section>' +
       '<section class="l2-card" style="margin-bottom:14px"><h2 class="l2-h2" style="margin-bottom:6px">Por matéria</h2><div class="l2-scroll"><table class="l2-tab" style="min-width:600px"><thead><tr><th>Matéria</th><th>Cartões</th><th>Vistos</th><th>Acerto</th></tr></thead><tbody>' + linhasMat + '</tbody></table></div></section>' +
       '<section class="l2-card" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px"><h2 class="l2-h2">Análise de tópicos por matéria</h2>' +
       '<label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--lu-txt2)">Matéria <select id="l2MatSelC" style="height:40px;border-radius:10px;padding:0 10px;font-size:14px">' + mats.map((mt) => '<option' + (mt === matSelC ? ' selected' : '') + '>' + esc(mt) + '</option>').join('') + '</select></label></div>' +
       '<div class="l2-scroll"><table class="l2-tab" style="min-width:860px"><thead><tr><th>Tópico</th><th>Cartões</th><th>Vistos</th><th>Dominados</th><th>Acerto</th><th>Tempo médio</th><th>Tempo total</th></tr></thead><tbody>' + linhasTop + '</tbody></table></div>' +
-      '<p class="l2-sub" style="font-size:12px;margin:10px 0 0">Piores primeiro.</p></section>' +
+      '<p class="l2-sub" style="font-size:12px;margin:10px 0 0">Piores primeiro.' + (F ? ' As tabelas de cartões mostram o acumulado desde o início.' : '') + '</p></section>' +
       '<div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap"><button type="button" class="l2-btn l2-btn-sm" id="l2DesPorCartao">Análise detalhada por cartão</button><button type="button" class="l2-btn l2-btn-sm" id="l2DesAntigo">' + (area && area.classList.contains('l2-ver-antigo') ? 'Esconder evolução diária e histórico' : 'Ver evolução diária e histórico (tela antiga)') + '</button></div>';
     const sel = $('l2MatSelC'); if (sel) sel.onchange = () => { matSelC = sel.value; renderDesCartoes(); };
     const pc = $('l2DesPorCartao'); if (pc) pc.onclick = () => { tentar(() => { window.irParaAreaPrincipal('cartoes'); window.irParaSubAbaCartoes('desempenho'); }); };
@@ -25119,7 +25140,15 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
     const s0 = aprovSemana(0), s1 = aprovSemana(7);
     const atv = atividadesQ(); const prevHoje = atv.filter((a) => a.situacao !== 'Realizada').reduce((s, a) => s + Number(a.questoesPlanejadas || 0), 0);
     const feitasHoje = (questoesPorDia()[hoje()] || { q: 0 }).q;
-    const pG = pct(acT, acT + erT);
+    const pG = pct(acT, acT + erT), resG = resT;
+    const F = faixaDes(0), Fant = faixaDes(1);
+    let nBatP = 0, pAnt = null;
+    if (F) {
+      acT = 0; erT = 0; resT = 0;
+      sesNa(F).forEach((x) => { const r = Number(x.resolvidas), a = Number(x.acertos || 0); resT += r; acT += a; erT += Math.max(0, r - a); nBatP++; });
+      let qa = 0, aa = 0; sesNa(Fant).forEach((x) => { qa += Number(x.resolvidas); aa += Number(x.acertos || 0); }); pAnt = pct(aa, qa);
+    }
+    const pP = pct(acT, acT + erT);
     /* semanas */
     const sem = semanasRotulos(8).map((w) => { let q = 0, a = 0; sessoes().forEach((x) => { const d = String(x.dataSessao || '').slice(0, 10); if (d >= w.ini && d <= w.fim && Number(x.resolvidas) > 0) { q += Number(x.resolvidas); a += Number(x.acertos || 0); } }); return { ...w, q, p: pct(a, q) }; });
     const colunas = sem.map((w) => '<div class="c"><b>' + (w.p == null ? '' : w.p + '%') + '</b><i style="height:' + (w.p == null ? 2 : Math.max(4, Math.round(w.p * 1.6))) + 'px;background:' + (w.p == null ? 'var(--lu-borda)' : (w.p >= 80 ? 'var(--l2-ok)' : 'var(--l2-erforte)')) + '" title="' + w.q + ' questões"></i></div>').join('');
@@ -25130,14 +25159,19 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
     const semIni = addDias(hoje(), -6);
     const semMat = {};
     sessoes().forEach((x) => { const d = String(x.dataSessao || '').slice(0, 10); if (d >= semIni && Number(x.resolvidas) > 0) { const o = semMat[x.materia] || (semMat[x.materia] = { q: 0, a: 0 }); o.q += Number(x.resolvidas); o.a += Number(x.acertos || 0); } });
-    const linhasMat = Object.keys(porMat).sort().map((mt) => { const o = porMat[mt], w = semMat[mt]; return '<tr><td><b>' + esc(mt) + '</b></td><td>' + num(o.q) + '</td><td>' + (w ? pill(pct(w.a, w.q)) : '<span class="l2-sub">—</span>') + '</td><td>' + (o.a + o.e ? pill(pct(o.a, o.a + o.e)) : pill(null)) + '</td></tr>'; }).join('');
+    const perMat = {};
+    if (F) sesNa(F).forEach((x) => { const o = perMat[x.materia] || (perMat[x.materia] = { q: 0, a: 0 }); o.q += Number(x.resolvidas); o.a += Number(x.acertos || 0); });
+    const linhasMat = Object.keys(porMat).sort().map((mt) => { const o = porMat[mt], w = F ? perMat[mt] : semMat[mt]; return '<tr><td><b>' + esc(mt) + '</b></td><td>' + num(F ? (w ? w.q : 0) : o.q) + '</td><td>' + (w && w.q ? pill(pct(w.a, w.q)) : '<span class="l2-sub">—</span>') + '</td><td>' + (o.a + o.e ? pill(pct(o.a, o.a + o.e)) : pill(null)) + '</td></tr>'; }).join('');
+    const perTop = {};
+    if (F) sesNa(F).forEach((x) => { const o = perTop[x.idTopico] || (perTop[x.idTopico] = { q: 0, a: 0 }); o.q += Number(x.resolvidas); o.a += Number(x.acertos || 0); });
     /* tópicos da matéria escolhida */
     const mats = Object.keys(porMat).sort();
     if (!matSel || mats.indexOf(matSel) < 0) matSel = mats[0] || null;
     const nBat = {};
     sessoes().forEach((x) => { if (Number(x.resolvidas) > 0) nBat[x.idTopico] = (nBat[x.idTopico] || 0) + 1; });
     const tm = tops.filter((t) => t.materia === matSel).map((t) => {
-      const res = Number(t.resolvidasTotal || 0), ac = Number(t.acertosTotal || 0), er = Number(t.errosTotal || 0);
+      const pt = perTop[t.id] || { q: 0, a: 0 };
+      const res = F ? pt.q : Number(t.resolvidasTotal || 0), ac = F ? pt.a : Number(t.acertosTotal || 0), er = F ? Math.max(0, pt.q - pt.a) : Number(t.errosTotal || 0);
       const g = pct(ac, ac + er);
       const uq = Number(t.ultimaSessaoResolvidas || 0), ua = Number(t.ultimaSessaoAcertos || 0);
       const u = uq > 0 ? pct(ua, uq) : null;
@@ -25154,17 +25188,20 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
     }).join('') : '<tr><td colspan="8"><div class="l2-vazio">Sem tópicos nesta matéria.</div></td></tr>';
     box.innerHTML =
       '<div class="l2-grid l2-g4" style="margin-bottom:14px">' +
-      '<div class="l2-kpi"><span>Questões hoje</span><b>' + num(feitasHoje) + '<small>/ ' + num(prevHoje + feitasHoje) + '</small></b><em>feitas / previstas</em></div>' +
-      '<div class="l2-kpi"><span>Aproveitamento da semana</span><b class="' + corTxt(s0.p) + '">' + (s0.p == null ? '—' : s0.p + '%') + '</b><em>' + (s1.p == null ? '—' : 'semana passada: ' + s1.p + '%') + '</em></div>' +
-      '<div class="l2-kpi"><span>Questões na semana</span><b>' + num(s0.q) + '</b><em>últimos 7 dias</em></div>' +
-      '<div class="l2-kpi"><span>Aproveitamento geral</span><b class="' + corTxt(pG) + '">' + (pG == null ? '—' : pG + '%') + '</b><em>desde o início · ' + num(resT) + ' questões</em></div></div>' +
-      donutHtml('Acertos e erros nas questões', acT, erT, 'Baterias registradas no Lumen (TEC Concursos), somando os tópicos ativos.') +
+      (F ? '<div class="l2-kpi"><span>Questões no período</span><b>' + num(resT) + '</b><em>' + F.rot + '</em></div>' +
+        '<div class="l2-kpi"><span>Aproveitamento no período</span><b class="' + corTxt(pP) + '">' + (pP == null ? '—' : pP + '%') + '</b><em>' + (pAnt == null ? 'sem período anterior' : 'período anterior: ' + pAnt + '%') + '</em></div>' +
+        '<div class="l2-kpi"><span>Baterias no período</span><b>' + num(nBatP) + '</b><em>' + F.rot + '</em></div>'
+      : '<div class="l2-kpi"><span>Questões feitas</span><b>' + num(resG) + '</b><em>desde o início</em></div>' +
+        '<div class="l2-kpi"><span>Aproveitamento da semana</span><b class="' + corTxt(s0.p) + '">' + (s0.p == null ? '—' : s0.p + '%') + '</b><em>' + (s1.p == null ? '—' : 'semana passada: ' + s1.p + '%') + '</em></div>' +
+        '<div class="l2-kpi"><span>Questões na semana</span><b>' + num(s0.q) + '</b><em>últimos 7 dias</em></div>') +
+      '<div class="l2-kpi"><span>Aproveitamento geral</span><b class="' + corTxt(pG) + '">' + (pG == null ? '—' : pG + '%') + '</b><em>desde o início · ' + num(resG) + ' questões</em></div></div>' +
+      donutHtml('Acertos e erros nas questões', acT, erT, F ? 'Baterias registradas no Lumen (TEC Concursos) · ' + F.rot + '.' : 'Baterias registradas no Lumen (TEC Concursos), somando os tópicos ativos.') +
       '<section class="l2-card" style="margin-bottom:14px;display:flex;flex-direction:column;gap:12px"><h2 class="l2-h2">Aproveitamento por semana nas questões</h2>' +
       '<div class="l2-colunas"><div class="l2-ref" style="bottom:128px"></div><span class="l2-ref-rot" style="bottom:132px">80%</span>' + colunas + '</div><div class="l2-rot-col">' + rot + '</div></section>' +
-      '<section class="l2-card" style="margin-bottom:14px"><h2 class="l2-h2" style="margin-bottom:6px">Por matéria</h2><div class="l2-scroll"><table class="l2-tab" style="min-width:600px"><thead><tr><th>Matéria</th><th>Questões</th><th>Esta semana</th><th>Acumulado</th></tr></thead><tbody>' + linhasMat + '</tbody></table></div></section>' +
+      '<section class="l2-card" style="margin-bottom:14px"><h2 class="l2-h2" style="margin-bottom:6px">Por matéria</h2><div class="l2-scroll"><table class="l2-tab" style="min-width:600px"><thead><tr><th>Matéria</th><th>' + (F ? 'Questões no período' : 'Questões') + '</th><th>' + (F ? 'Período' : 'Esta semana') + '</th><th>Acumulado</th></tr></thead><tbody>' + linhasMat + '</tbody></table></div></section>' +
       '<section class="l2-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px"><h2 class="l2-h2">Análise de tópicos por matéria</h2>' +
       '<label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--lu-txt2)">Matéria <select id="l2MatSel" style="height:40px;border:1px solid var(--lu-borda);border-radius:10px;padding:0 10px;background:var(--lu-sup);color:var(--lu-txt);font-size:14px">' + mats.map((mt) => '<option' + (mt === matSel ? ' selected' : '') + '>' + esc(mt) + '</option>').join('') + '</select></label></div>' +
-      '<div class="l2-scroll"><table class="l2-tab" style="min-width:860px"><thead><tr><th>Tópico</th><th>Banco</th><th>Feitas</th><th>Acertos</th><th>Erros</th><th>Revisões</th><th>Geral</th><th>Última bateria</th></tr></thead><tbody>' + linhasTop + '</tbody></table></div>' +
+      '<div class="l2-scroll"><table class="l2-tab" style="min-width:860px"><thead><tr><th>Tópico</th><th>Banco</th><th>Feitas</th><th>Acertos</th><th>Erros</th><th>Revisões</th><th>' + (F ? 'Período' : 'Geral') + '</th><th>Última bateria</th></tr></thead><tbody>' + linhasTop + '</tbody></table></div>' +
       '<p class="l2-sub" style="font-size:12px;margin:10px 0 0">Piores primeiro. Passe o mouse na última bateria para ver data, questões e acertos.</p></section>';
     const sel = $('l2MatSel'); if (sel) sel.onchange = () => { matSel = sel.value; renderDesQuestoes(); };
   }
@@ -25591,6 +25628,10 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
     body.l2-ses-on #fcBarraAvaliacaoCard button:nth-child(2) { background: var(--l2-erbg) !important; color: var(--l2-er) !important; }
     body.l2-ses-on #fcBarraAvaliacaoCard button:nth-child(3) { background: var(--l2-okbg) !important; color: var(--l2-ok) !important; }
     body.l2-ses-on #fcBarraAvaliacaoCard button span[id^="lblSub"] { display: none !important; }
+    #fcBoxFeedbackEstruturado.bg-emerald-950\/60 { background: #1a7f37 !important; border-color: #1a7f37 !important; color: #fff !important; }
+    #fcBoxFeedbackEstruturado.bg-rose-950\/60 { background: #b42318 !important; border-color: #b42318 !important; color: #fff !important; }
+    #fcBoxFeedbackEstruturado.bg-emerald-950\/60 *, #fcBoxFeedbackEstruturado.bg-rose-950\/60 * { color: #fff !important; }
+    #fcBoxFeedbackEstruturado.bg-emerald-950\/60 > span:last-child, #fcBoxFeedbackEstruturado.bg-rose-950\/60 > span:last-child { background: #fff !important; color: #1f1f1d !important; }
     body.l2-ses-on #fcBarraVirarCard button { background: var(--lu-sup2) !important; color: var(--lu-txt) !important; font-weight: 600 !important; border-radius: 12px !important; }
   }
 </style>
@@ -25737,7 +25778,7 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
       const pct = tot ? Math.round(dom * 100 / tot) : 0;
       return '<div class="l2k-bloco' + (b.concluido ? ' feito' : '') + '"><b style="font-size:14px">Bloco ' + (i + 1) + '</b>' +
         '<div style="min-width:0"><span style="font-size:13px;font-variant-numeric:tabular-nums">Cartões ' + de + ' a ' + ate + '</span><div style="display:flex;align-items:center;gap:8px;margin-top:4px"><span class="l2-barra" style="flex:1;height:6px"><i style="width:' + pct + '%"></i></span><span style="font-size:12px;color:var(--lu-txt2);font-variant-numeric:tabular-nums">' + dom + ' de ' + tot + ' dominados</span></div></div>' +
-        '<span style="font-size:13px;color:var(--lu-txt2);font-variant-numeric:tabular-nums">' + (b.concluido ? 'concluído' : minutos((faltam || tot) * mg) + ' — ' + Math.round(mg) + 's MG') + '</span>' +
+        '<span style="font-size:13px;color:var(--lu-txt2);font-variant-numeric:tabular-nums">' + (b.concluido ? 'concluído' : minutos((faltam || tot) * mg) + ' — ' + Math.round(mg) + 's') + '</span>' +
         '<button type="button" class="l2-btn l2-btn-sm" data-bloco="' + i + '">' + (b.concluido ? 'Refazer' : dom ? 'Retomar' : 'Iniciar') + '</button></div>';
     }).join('');
     const kpi = (r, v, s) => '<div style="padding:12px 14px;border-radius:12px;background:var(--lu-sup2)"><span style="display:block;font-size:12px;color:var(--lu-txt2)">' + r + '</span><b style="font-size:20px;font-variant-numeric:tabular-nums">' + v + '</b>' + (s ? '<span style="display:block;font-size:12px;color:var(--lu-txt3)">' + s + '</span>' : '') + '</div>';
@@ -25745,11 +25786,11 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
       '<div class="l2-grid" style="grid-template-columns:repeat(5,minmax(0,1fr));margin-top:10px">' +
       kpi('Cartões', d.cards.length, 'PDF-Base, Erros e Lei seca') + kpi('Hoje', d.feitos + ' de ' + d.cards.length, d.cards.length ? Math.round(d.feitos * 100 / d.cards.length) + '% feito' : '') +
       kpi('Acerto', d.nunca ? '—' : d.pct + '%', d.ac + ' certos · ' + d.er + ' erros') + kpi('Erros recorrentes', d.recorrentes, 'errados 2 vezes ou mais') + kpi('Dominados', domB + ' de ' + d.cards.length, 'nos blocos de hoje') + '</div></section>' +
-      '<section class="l2-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px"><div><h2 class="l2-h2">Dividir o dia em blocos</h2><span class="l2-sub">Tempo previsto pela sua média geral (MG) por cartão</span></div>' +
+      '<section class="l2-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px"><div><h2 class="l2-h2">Dividir o dia em blocos</h2><span class="l2-sub">Tempo previsto pela sua média por cartão</span></div>' +
       '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--lu-txt2)">Blocos <input type="number" id="l2kQtd" min="1" max="' + Math.max(1, d.cards.length) + '" value="' + qtd + '" style="width:70px;height:40px;border:1px solid var(--lu-borda);border-radius:10px;text-align:center;font-size:14px;font-weight:600"></label>' +
       '<button type="button" class="l2-btn l2-btn-pri" id="l2kExec"' + (d.cards.length ? '' : ' disabled') + '>Estudar este tópico</button></div></div>' +
       '<div style="border:1px solid var(--lu-borda);border-radius:12px;overflow:hidden">' + (linhas || '<div class="l2-vazio">Este tópico ainda não tem cartões de PDF-Base, Caderno de Erros ou Lei seca.</div>') + '</div>' +
-      '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap"><span class="l2-sub">Total previsto: ' + minutos(prevB * mg) + ' — ' + Math.round(mg) + 's MG</span>' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap"><span class="l2-sub">Total previsto: ' + minutos(prevB * mg) + ' — ' + Math.round(mg) + 's por cartão</span>' +
       '<div style="display:flex;gap:8px"><button type="button" class="l2-btn l2-btn-sm" id="l2kQuestoes">Registrar questões</button><button type="button" class="l2-btn l2-btn-sm" id="l2kZerar" title="Zera o progresso desta divisão em blocos">Zerar blocos</button></div></div></section>';
   }
 
@@ -25855,6 +25896,23 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
     set('l2sMed', (txt('fcTempoMedioCard') || '—'));
   }
   setInterval(() => tentar(atualizarSessao), 250);
+  /* setas ← → percorrem as abas do verso (Destrinchar, Exemplo, Atenção em prova, Aulão); → no verso rápido abre o detalhado */
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'ArrowRight' && ev.key !== 'ArrowLeft') return;
+    if (ev.ctrlKey || ev.altKey || ev.metaKey) return;
+    const alvo = ev.target; if (alvo && (alvo.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(alvo.tagName))) return;
+    const pl = $('fcSessaoPlayer'); if (!pl || pl.classList.contains('hidden')) return;
+    const back = $('fcBackLessonContainer'); if (!back || back.classList.contains('hidden')) return;
+    const det = $('fcFaceDetalhada'), rap = $('fcFaceRapida');
+    if (!det) return;
+    const detAberto = !det.classList.contains('hidden');
+    const abas = Array.from(det.querySelectorAll('.fc4-tab'));
+    ev.preventDefault(); ev.stopPropagation();
+    if (!detAberto) { if (ev.key === 'ArrowRight') { tentar(() => alternarVersoCompletoFC(true)); const a0 = det.querySelector('.fc4-tab'); if (a0) a0.click(); } return; }
+    const i = abas.findIndex((b) => b.classList.contains('on'));
+    if (ev.key === 'ArrowRight' && i < abas.length - 1) abas[i + 1].click();
+    else if (ev.key === 'ArrowLeft') { if (i > 0) abas[i - 1].click(); else if (rap) tentar(() => alternarVersoCompletoFC(false)); }
+  }, true);
   window.L2Cart = { preparar, render };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(instalar, 300)); else setTimeout(instalar, 300);
 })();
