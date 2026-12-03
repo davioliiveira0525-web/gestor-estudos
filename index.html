@@ -24459,6 +24459,7 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
   /* ===== (2026-12-03) cor com propósito: cada matéria tem sua cor; títulos com marca; quadros de destaque com acento ===== */
   .l2 { --m1: #1f1f1d; --m2: #8a5a0b; --m3: #f5b942; --m4: #c9c6bc; --m2bg: #f6efe2; }
   html.dark .l2 { --m1: #e8e6df; --m2: #d6a355; --m3: #f5b942; --m4: #4a4944; --m2bg: rgba(214,163,85,.10); }
+  .l2-rot-qtd { display: block; font-style: normal; font-size: 12px; font-weight: 700; color: var(--lu-txt); margin-top: 2px; font-variant-numeric: tabular-nums; }
   .l2-h2::before { content: ''; display: inline-block; width: 4px; height: 15px; border-radius: 2px; background: var(--m3); margin-right: 10px; vertical-align: -2px; }
   .l2-row-mat td:first-child { box-shadow: inset 4px 0 0 var(--mc); padding-left: 16px !important; }
   .l2-item-mat { box-shadow: inset 4px 0 0 var(--mc); padding-left: 14px !important; }
@@ -25110,9 +25111,9 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
     const pPer = pp ? pct(pp.a, pp.a + pp.e) : null, pAntC = pa ? pct(pa.a, pa.a + pa.e) : null;
     if (F) { acT = pp.a; erT = pp.e; }
     /* semanas */
-    const sem = semanasRotulos(8).map((w) => { const o = somaPeriodo(w.ini, w.fim); return { ...w, r: o.r, p: pct(o.a, o.a + o.e) }; });
+    const sem = semanasRotulos(8).map((w) => { const o = somaPeriodo(w.ini, w.fim); return { ...w, r: o.r, n: o.n, p: pct(o.a, o.a + o.e) }; });
     const colunas = sem.map((w) => '<div class="c"><b>' + (w.p == null ? '' : w.p + '%') + '</b><i style="height:' + (w.p == null ? 2 : Math.max(4, Math.round(w.p * 1.6))) + 'px;background:' + (w.p == null ? 'var(--lu-borda)' : (w.p >= 80 ? 'var(--l2-ok)' : 'var(--l2-erforte)')) + '" title="' + w.r + ' respostas"></i></div>').join('');
-    const rot = sem.map((w) => '<span><b>Semana</b>' + ddmm(w.ini) + ' a ' + (w.atual ? 'hoje' : ddmm(w.fim)) + '</span>').join('');
+    const rot = sem.map((w) => '<span><b>Semana</b>' + ddmm(w.ini) + ' a ' + (w.atual ? 'hoje' : ddmm(w.fim)) + '<em class="l2-rot-qtd">' + (w.n ? num(w.n) + (w.n === 1 ? ' cartão' : ' cartões') : '—') + '</em></span>').join('');
     /* por matéria e por tópico (a partir dos próprios cartões) */
     const porMat = {}, porTop = {};
     deck.forEach((c) => {
@@ -25178,7 +25179,7 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
     /* semanas */
     const sem = semanasRotulos(8).map((w) => { let q = 0, a = 0; sessoes().forEach((x) => { const d = String(x.dataSessao || '').slice(0, 10); if (d >= w.ini && d <= w.fim && Number(x.resolvidas) > 0) { q += Number(x.resolvidas); a += Number(x.acertos || 0); } }); return { ...w, q, p: pct(a, q) }; });
     const colunas = sem.map((w) => '<div class="c"><b>' + (w.p == null ? '' : w.p + '%') + '</b><i style="height:' + (w.p == null ? 2 : Math.max(4, Math.round(w.p * 1.6))) + 'px;background:' + (w.p == null ? 'var(--lu-borda)' : (w.p >= 80 ? 'var(--l2-ok)' : 'var(--l2-erforte)')) + '" title="' + w.q + ' questões"></i></div>').join('');
-    const rot = sem.map((w) => '<span><b>Semana</b>' + ddmm(w.ini) + ' a ' + (w.atual ? 'hoje' : ddmm(w.fim)) + '</span>').join('');
+    const rot = sem.map((w) => '<span><b>Semana</b>' + ddmm(w.ini) + ' a ' + (w.atual ? 'hoje' : ddmm(w.fim)) + '<em class="l2-rot-qtd">' + (w.q ? num(w.q) + (w.q === 1 ? ' questão' : ' questões') : '—') + '</em></span>').join('');
     /* por matéria */
     const porMat = {};
     tops.forEach((t) => { const o = porMat[t.materia] || (porMat[t.materia] = { q: 0, a: 0, e: 0 }); o.q += Number(t.resolvidasTotal || 0); o.a += Number(t.acertosTotal || 0); o.e += Number(t.errosTotal || 0); });
