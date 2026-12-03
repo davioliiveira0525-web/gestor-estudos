@@ -24439,7 +24439,9 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
   .l2 { color: var(--lu-txt); }
   .l2 * { box-sizing: border-box; }
   .l2 [hidden] { display: none !important; }
-  .l2 select { color-scheme: light dark; background-color: var(--lu-sup) !important; color: var(--lu-txt) !important; border: 1px solid var(--lu-borda) !important; }
+  html .l2 select, html.dark .l2 select, html .l2 input[type=number], html.dark .l2 input[type=number] { color-scheme: light dark; background-color: var(--lu-sup) !important; color: var(--lu-txt) !important; }
+  html .l2 select, html.dark .l2 select { border: 1px solid var(--lu-borda) !important; }
+  html .l2 .l2c-ajuste input, html.dark .l2 .l2c-ajuste input { border: 2px solid #f5b942 !important; }
   .l2-topo { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px; margin-bottom: 16px; }
   .l2-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--lu-txt3); }
   .l2-titulo { margin: 2px 0 0; font-size: 26px; font-weight: 700; letter-spacing: -.02em; color: var(--lu-txt); }
@@ -25333,7 +25335,7 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;background:var(--lu-sup2)"><span style="font-size:13px;font-weight:600;color:var(--lu-txt2)">Total da leitura de hoje</span><b style="font-size:16px;font-variant-numeric:tabular-nums">' + totalHoje + ' páginas</b></div></div>' +
         (leiSeca && !itens.some(({ st }) => st.categoria === 'LEI_SECA') ? '<div style="padding:10px 12px;border-radius:10px;background:var(--lu-sup2)"><span style="display:block;font-size:12px;color:var(--lu-txt2)">Lei seca do dia</span><b style="font-size:14px">' + esc(leiSeca) + '</b></div>' : '') +
         '<div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;align-items:center">' +
-        (editando ? '<span class="l2-sub" style="flex:1">Leu mais ou menos hoje? As próximas partes se ajustam sozinhas.</span><button type="button" class="l2-btn" id="l2cCancelar">Cancelar</button><button type="button" class="l2-btn" style="background:#1f1f1d;color:#f5b942;border-color:#1f1f1d" id="l2cSalvar">Salvar páginas</button>'
+        (editando ? '<span class="l2-sub" style="flex:1">Leu mais ou menos hoje? As próximas partes se ajustam sozinhas.</span><button type="button" class="l2-btn" id="l2cCancelar">Cancelar</button><button type="button" class="l2-btn l2-btn-pri" id="l2cSalvar">Salvar páginas</button>'
           : '<button type="button" class="l2-btn" id="l2cAjustar">Ajustar páginas</button>' + (parteFeita(m, p) ? '<span class="l2-pill ok" style="width:auto;padding:6px 12px">✓ Leitura de hoje concluída</span>' : '<button type="button" class="l2-btn l2-btn-pri" id="l2cConcluirTudo">Concluir leitura de hoje · ' + totalHoje + ' páginas</button>')) +
         '</div></div></div></section>';
     } else {
