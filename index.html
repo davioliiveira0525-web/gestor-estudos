@@ -25734,7 +25734,7 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
       '<span class="l2k-conc">Conclusão <b>' + feitos + ' de ' + total + '</b><span class="l2-barra"><i style="width:' + pct + '%"></i></span></span></div></div>' + (acao || '') + '</div>' + (corpo || '') + '</section>';
   }
   function linhaTopico(d, etiqueta) {
-    return '<div class="l2k-top l2-item-mat" style="--mc:' + window.L2Cor(d.top.materia) + '" role="button" tabindex="0" data-top="' + esc(d.id) + '">' + pill(d.pct, d.nunca) +
+    return '<div class="l2k-top" role="button" tabindex="0" data-top="' + esc(d.id) + '">' + pill(d.pct, d.nunca) +
       '<div style="min-width:0"><span class="l2-eyebrow l2-matnome">' + esc(etiqueta || d.top.materia || '') + '</span><b style="display:block;font-size:14px">' + esc(d.top.topico || '') + '</b></div>' +
       '<span style="font-size:13px;color:var(--lu-txt2);font-variant-numeric:tabular-nums">' + d.feitos + ' de ' + d.cards.length + ' hoje</span><span style="color:var(--lu-txt3)">›</span></div>';
   }
