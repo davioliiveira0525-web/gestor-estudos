@@ -24562,12 +24562,7 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
   /* ---------- sessão de cartões ---------- */
   #fcBarraSuperiorPlayer { position: sticky; top: 0; z-index: 30; }
   #fcCardShell.l2-passou { outline: 3px solid var(--l2-erforte) !important; outline-offset: 0; box-shadow: 0 0 0 7px rgba(214,69,50,.15) !important; }
-  #fcBarraCertoErradoPdfBase button[onclick*="'CERTO'"] { background: var(--l2-okbg) !important; color: var(--l2-ok) !important; box-shadow: none !important; font-size: 14px !important; letter-spacing: .04em; }
-  #fcBarraCertoErradoPdfBase button[onclick*="'ERRADO'"] { background: var(--l2-erbg) !important; color: var(--l2-er) !important; box-shadow: none !important; font-size: 14px !important; letter-spacing: .04em; }
   #fcBarraCertoErradoPdfBase button > span.font-mono { display: none !important; }
-  #fcBarraAvaliacaoCard button[onclick*="ERREI"] { background: var(--lu-sup2) !important; color: var(--lu-txt) !important; }
-  #fcBarraAvaliacaoCard button[onclick*="DIFICIL"] { background: var(--l2-erbg) !important; color: var(--l2-er) !important; }
-  #fcBarraAvaliacaoCard button[onclick*="FACIL"] { background: var(--l2-okbg) !important; color: var(--l2-ok) !important; }
   #fcFrontBodyWrapper, #fcBackLessonContainer { zoom: var(--l2-zoom, 1); }
   .l2-zoom { display: inline-flex; gap: 2px; }
   .l2-zoom button { width: 28px; height: 28px; border: 0; border-radius: 99px; background: transparent; color: #8a8982; cursor: pointer; font-weight: 600; }
@@ -25624,15 +25619,7 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
     .l2s-faixa .tr { height: 8px; background: var(--lu-borda); border-radius: 99px; overflow: hidden; } .l2s-faixa .tr i { display: block; height: 100%; border-radius: 99px; }
     .l2s-faixa em { font-style: normal; color: var(--lu-txt2); font-variant-numeric: tabular-nums; }
     /* botões do verso: suaves, sem legendas */
-    body.l2-ses-on #fcBarraAvaliacaoCard button { background: var(--lu-sup2) !important; color: var(--lu-txt) !important; border: 0 !important; font-weight: 600 !important; font-size: 15px !important; height: 50px; border-radius: 12px !important; }
-    body.l2-ses-on #fcBarraAvaliacaoCard button:nth-child(2) { background: var(--l2-erbg) !important; color: var(--l2-er) !important; }
-    body.l2-ses-on #fcBarraAvaliacaoCard button:nth-child(3) { background: var(--l2-okbg) !important; color: var(--l2-ok) !important; }
     body.l2-ses-on #fcBarraAvaliacaoCard button span[id^="lblSub"] { display: none !important; }
-    #fcBoxFeedbackEstruturado.bg-emerald-950\/60 { background: #1a7f37 !important; border-color: #1a7f37 !important; color: #fff !important; }
-    #fcBoxFeedbackEstruturado.bg-rose-950\/60 { background: #b42318 !important; border-color: #b42318 !important; color: #fff !important; }
-    #fcBoxFeedbackEstruturado.bg-emerald-950\/60 *, #fcBoxFeedbackEstruturado.bg-rose-950\/60 * { color: #fff !important; }
-    #fcBoxFeedbackEstruturado.bg-emerald-950\/60 > span:last-child, #fcBoxFeedbackEstruturado.bg-rose-950\/60 > span:last-child { background: #fff !important; color: #1f1f1d !important; }
-    body.l2-ses-on #fcBarraVirarCard button { background: var(--lu-sup2) !important; color: var(--lu-txt) !important; font-weight: 600 !important; border-radius: 12px !important; }
   }
 </style>
 <script>
