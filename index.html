@@ -25486,10 +25486,10 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
 <!-- LUMEN 2 — CARTÕES NO VISUAL NOVO (Estudar hoje: Decoreba → Matéria de hoje → Aquecimento; aba própria de cada tópico).
      A tela antiga continua inteira: menu "⋯" › "Tela completa antiga". -->
 <style id="lumen2Cart">
-  #area-cartoes.l2-modo-novo:not(:has(#fcSessaoPlayer:not(.hidden))) > :not(#l2Cart) { display: none !important; }
-  #area-cartoes.l2-modo-novo:has(#fcSessaoPlayer:not(.hidden)) > #l2Cart,
-  #area-cartoes.l2-modo-novo:has(#fcSessaoPlayer:not(.hidden)) > div:has(#subnav-fc-aquecimento),
-  #area-cartoes.l2-modo-novo:has(#fcSessaoPlayer:not(.hidden)) #fcxAbasAq { display: none !important; }
+  #area-cartoes.l2-modo-novo:not(:has(#fcSessaoPlayer:not(.hidden), #fcPainelDiagnosticoFinal:not(.hidden))) > :not(#l2Cart) { display: none !important; }
+  #area-cartoes.l2-modo-novo:has(#fcSessaoPlayer:not(.hidden), #fcPainelDiagnosticoFinal:not(.hidden)) > #l2Cart,
+  #area-cartoes.l2-modo-novo:has(#fcSessaoPlayer:not(.hidden), #fcPainelDiagnosticoFinal:not(.hidden)) > div:has(#subnav-fc-aquecimento),
+  #area-cartoes.l2-modo-novo:has(#fcSessaoPlayer:not(.hidden), #fcPainelDiagnosticoFinal:not(.hidden)) #fcxAbasAq { display: none !important; }
   #area-cartoes:not(.l2-modo-novo) #l2CartCorpo { display: none; }
   .l2k-secao { border: 1px solid var(--lu-borda); border-radius: 14px; background: var(--lu-sup); overflow: hidden; margin-bottom: 12px; }
   .l2k-cab { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 16px 18px; }
@@ -25499,9 +25499,9 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
   .l2k-meta b { color: var(--lu-txt); font-variant-numeric: tabular-nums; }
   .l2k-conc { display: flex; align-items: center; gap: 10px; min-width: 200px; }
   .l2k-conc .l2-barra { flex: 1; height: 6px; }
-  .l2k-top { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto auto; gap: 14px; align-items: center; padding: 11px 18px; border-top: 1px solid var(--lu-borda); cursor: pointer; }
+  .l2k-top { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto auto; gap: 14px; align-items: center; padding: 11px 18px; border-top: 1px solid var(--lu-borda); cursor: pointer; }
   .l2k-top:hover { background: var(--lu-sup2); }
-  .l2k-pill { font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 99px; text-align: center; font-variant-numeric: tabular-nums; }
+  .l2k-pill { white-space: nowrap; justify-self: start; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 99px; text-align: center; font-variant-numeric: tabular-nums; }
   .l2k-pill.ok { background: var(--l2-okbg); color: var(--l2-ok); }
   .l2k-pill.er { background: var(--l2-erbg); color: var(--l2-er); }
   .l2k-pill.nv { background: var(--lu-sup2); color: var(--lu-txt3); font-weight: 600; font-size: 11px; }
@@ -25623,7 +25623,7 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
       const cM = dm.reduce((a, d) => a + d.cards.length, 0), fM = dm.reduce((a, d) => a + d.feitos, 0);
       const corpoM = dm.map((d) => linhaTopico(d, md.per ? 'Meta ' + md.per.meta.numeroMeta + ' · ' + (d.top.materia || '') : '')).join('') +
         (md.per && md.per.naoLigados.length ? '<div class="l2-sub" style="padding:10px 18px;border-top:1px solid var(--lu-borda)">Sem cartões ligados: ' + esc(md.per.naoLigados.join(', ')) + '</div>' : '') +
-        (!dm.length ? '<div class="l2-vazio" style="border-top:1px solid var(--lu-borda)">Nenhuma meta do cronograma em curso.</div>' : '');
+        (!md.per ? '<div class="l2-vazio" style="border-top:1px solid var(--lu-borda)">Nenhuma meta do cronograma em curso.</div>' : '');
       h += secao(2, 'Matéria de hoje', md.per ? esc(md.per.meta.materia) + ' · dia ' + md.per.dia + ' de ' + md.per.dias : '', fM < cM, dm.length, cM, fM, cM, corpoM);
 
       /* 3. Aquecimento — tópicos das revisões de questões de hoje */
@@ -25642,7 +25642,8 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
     const mg = mediaGeral();
     const qtd = Math.max(1, Math.min(Math.max(1, d.cards.length), Number((tentar(() => window.fcxCfgRev(id)) || {}).qtd) || 1));
     const lista = d.cards.length ? (tentar(() => window.fcxBlocosDoTopico(id, qtd)) || []) : [];
-    let ini = 1;
+    let ini = 1, domB = 0, prevB = 0;
+    lista.forEach((b) => { const tot = b.totalBloco || (b.cardsOriginais || []).length; const dm = Object.keys(b.dominadosSet || {}).filter((k) => b.dominadosSet[k]).length; domB += dm; if (!b.concluido) prevB += Math.max(0, tot - dm); });
     const linhas = lista.map((b, i) => {
       const tot = b.totalBloco || (b.cardsOriginais || []).length;
       const dom = Object.keys(b.dominadosSet || {}).filter((k) => b.dominadosSet[k]).length;
@@ -25658,12 +25659,12 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
     return '<section class="l2-card" style="margin-bottom:14px"><span class="l2-eyebrow">' + esc(d.top.materia || '') + '</span>' +
       '<div class="l2-grid" style="grid-template-columns:repeat(5,minmax(0,1fr));margin-top:10px">' +
       kpi('Cartões', d.cards.length, 'PDF-Base, Erros e Lei seca') + kpi('Hoje', d.feitos + ' de ' + d.cards.length, d.cards.length ? Math.round(d.feitos * 100 / d.cards.length) + '% feito' : '') +
-      kpi('Acerto', d.nunca ? '—' : d.pct + '%', d.ac + ' certos · ' + d.er + ' erros') + kpi('Erros recorrentes', d.recorrentes, 'errados 2 vezes ou mais') + kpi('Dominados', d.dominados + ' de ' + d.cards.length, '') + '</div></section>' +
+      kpi('Acerto', d.nunca ? '—' : d.pct + '%', d.ac + ' certos · ' + d.er + ' erros') + kpi('Erros recorrentes', d.recorrentes, 'errados 2 vezes ou mais') + kpi('Dominados', domB + ' de ' + d.cards.length, 'nos blocos de hoje') + '</div></section>' +
       '<section class="l2-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px"><div><h2 class="l2-h2">Dividir o dia em blocos</h2><span class="l2-sub">Tempo previsto pela sua média geral (MG) por cartão</span></div>' +
       '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--lu-txt2)">Blocos <input type="number" id="l2kQtd" min="1" max="' + Math.max(1, d.cards.length) + '" value="' + qtd + '" style="width:70px;height:40px;border:1px solid var(--lu-borda);border-radius:10px;text-align:center;font-size:14px;font-weight:600"></label>' +
       '<button type="button" class="l2-btn l2-btn-pri" id="l2kExec"' + (d.cards.length ? '' : ' disabled') + '>Estudar este tópico</button></div></div>' +
       '<div style="border:1px solid var(--lu-borda);border-radius:12px;overflow:hidden">' + (linhas || '<div class="l2-vazio">Este tópico ainda não tem cartões de PDF-Base, Caderno de Erros ou Lei seca.</div>') + '</div>' +
-      '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap"><span class="l2-sub">Total previsto: ' + minutos(Math.max(0, d.cards.length - d.dominados) * mg) + ' — ' + Math.round(mg) + 's MG</span>' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap"><span class="l2-sub">Total previsto: ' + minutos(prevB * mg) + ' — ' + Math.round(mg) + 's MG</span>' +
       '<div style="display:flex;gap:8px"><button type="button" class="l2-btn l2-btn-sm" id="l2kQuestoes">Registrar questões</button><button type="button" class="l2-btn l2-btn-sm" id="l2kZerar" title="Zera o progresso desta divisão em blocos">Zerar blocos</button></div></div></section>';
   }
 
@@ -25714,7 +25715,7 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
       const a = $('area-cartoes'); if (!a || a.classList.contains('hidden') || !$('l2Cart')) return;
       if (document.activeElement && document.activeElement.closest && document.activeElement.closest('#l2Cart select, #l2Cart input')) return;
       const t = tel();
-      const sig = [deck().length, deck().reduce((s, c) => s + (c.totalRevisoes || 0), 0), Object.keys(t).length, a.classList.contains('l2-modo-novo'), !!($('fcSessaoPlayer') && !$('fcSessaoPlayer').classList.contains('hidden'))].join('|');
+      const sig = [deck().length, deck().reduce((s, c) => s + (c.totalRevisoes || 0), 0), Object.keys(t).length, a.classList.contains('l2-modo-novo'), !!($('fcSessaoPlayer') && !$('fcSessaoPlayer').classList.contains('hidden')), !!($('fcPainelDiagnosticoFinal') && !$('fcPainelDiagnosticoFinal').classList.contains('hidden'))].join('|');
       if (sig !== assin) { assin = sig; tentar(render); }
     }, 1500);
   }
