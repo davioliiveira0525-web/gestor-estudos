@@ -24457,22 +24457,23 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
   .l2-btn-ico { width: 42px; padding: 0; justify-content: center; font-weight: 700; }
   .l2-card { background: var(--lu-sup); border: 1px solid var(--lu-borda); border-radius: 16px; padding: 18px 20px; }
   /* ===== (2026-12-03) cor com propósito: cada matéria tem sua cor; títulos com marca; quadros de destaque com acento ===== */
-  .l2-h2::before { content: ''; display: inline-block; width: 4px; height: 15px; border-radius: 2px; background: #f5b942; margin-right: 10px; vertical-align: -2px; }
+  .l2 { --m1: #1f1f1d; --m2: #8a5a0b; --m3: #f5b942; --m4: #c9c6bc; --m2bg: #f6efe2; }
+  html.dark .l2 { --m1: #e8e6df; --m2: #d6a355; --m3: #f5b942; --m4: #4a4944; --m2bg: rgba(214,163,85,.10); }
+  .l2-h2::before { content: ''; display: inline-block; width: 4px; height: 15px; border-radius: 2px; background: var(--m3); margin-right: 10px; vertical-align: -2px; }
   .l2-row-mat td:first-child { box-shadow: inset 4px 0 0 var(--mc); padding-left: 16px !important; }
-  .l2-row-mat td:first-child > b { color: var(--mc); }
   .l2-item-mat { box-shadow: inset 4px 0 0 var(--mc); padding-left: 14px !important; }
-  .l2-item-mat b:first-child, .l2-item-mat .l2-matnome { color: var(--mc); }
-  .l2-matchip { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 3px 8px; border-radius: 6px; color: var(--mc); background: color-mix(in srgb, var(--mc) 12%, transparent); }
+  .l2-matchip { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 3px 8px; border-radius: 6px; color: var(--lu-txt2); background: var(--lu-sup2); }
   .l2-grid > .l2-kpi { border-top: 3px solid var(--ka, var(--lu-borda)); }
-  .l2-grid > .l2-kpi:nth-child(4n+1) { --ka: #f5b942; } .l2-grid > .l2-kpi:nth-child(4n+2) { --ka: #2563eb; }
-  .l2-grid > .l2-kpi:nth-child(4n+3) { --ka: #7c3aed; } .l2-grid > .l2-kpi:nth-child(4n+4) { --ka: #0d9488; }
+  .l2-grid > .l2-kpi:nth-child(4n+1) { --ka: var(--m3); } .l2-grid > .l2-kpi:nth-child(4n+2) { --ka: var(--m2); }
+  .l2-grid > .l2-kpi:nth-child(4n+3) { --ka: var(--m4); } .l2-grid > .l2-kpi:nth-child(4n+4) { --ka: var(--m1); }
   .l2-cab-cor { margin: -18px -20px 12px; padding: 14px 20px; border-radius: 16px 16px 0 0; background: #fff8e8; border-bottom: 1px solid #f3e2b8; }
   html.dark .l2-cab-cor { background: rgba(245,185,66,.08); border-bottom-color: rgba(245,185,66,.22); }
   .l2-tile { padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb, var(--tc) 9%, var(--lu-sup)); border: 1px solid color-mix(in srgb, var(--tc) 25%, transparent); }
-  .l2-tile > span:first-child { display: block; font-size: 12px; font-weight: 700; letter-spacing: .03em; color: var(--tc); }
+  .l2-tile > span:first-child { display: block; font-size: 12px; font-weight: 600; letter-spacing: .03em; color: var(--lu-txt2); }
+  .l2-tile.escuro { background: #1f1f1d; border-color: #1f1f1d; } .l2-tile.escuro > span:first-child { color: #f5b942; } .l2-tile.escuro > b { color: #f2f1ec; } .l2-tile.escuro > span:last-child { color: #b5b4ad; }
+  html.dark .l2-tile.escuro { background: #2b2a26; border-color: #3a3934; }
   .l2-tile > b { font-size: 16px; color: var(--lu-txt); }
   .l2-tile > span:last-child { display: block; font-size: 12px; color: var(--lu-txt2); }
-  html.dark .l2-tile > span:first-child { filter: brightness(1.5); }
 
   .l2-card-escuro { background: #1f1f1d; color: #f2f1ec; border-radius: 16px; padding: 22px 24px; }
   html.dark .l2-card-escuro { background: #0f0f0e; border: 1px solid #2f2f2b; }
@@ -24627,7 +24628,8 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
   /* cor fixa por matéria (não usa verde nem vermelho, que são do desempenho) */
   const CORES_MAT = [['processual penal', '#7c3aed'], ['penal', '#c2410c'], ['constitucional', '#2563eb'], ['administrativo', '#0891b2'], ['extravagante', '#a16207'], ['legisla', '#a16207'], ['criminolog', '#db2777'], ['revis', '#57534e'], ['portugu', '#4f46e5'], ['racioc', '#0d9488'], ['inform', '#9333ea'], ['civil', '#0369a1'], ['humanos', '#be185d'], ['eleitoral', '#4d7c0f']];
   const RESERVA = ['#4f46e5', '#0d9488', '#9333ea', '#0369a1', '#be185d', '#b45309'];
-  window.L2Cor = function (nome) {
+  window.L2Cor = function () { return 'var(--m4)'; };
+  window.L2CorMateria = function (nome) {
     const t = String(nome || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
     for (const [k, c] of CORES_MAT) if (t.indexOf(k.normalize('NFD').replace(/[̀-ͯ]/g, '')) >= 0) return c;
     let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) >>> 0;
@@ -25425,7 +25427,7 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
       '<div class="l2-barra" style="height:8px"><i style="width:' + (tot ? Math.round(conc * 100 / tot) : 0) + '%"></i></div>' +
       '<div class="l2-grid" style="grid-template-columns:repeat(5,minmax(0,1fr))">' +
       [[m ? 'Meta atual' : 'Próxima meta', mRef ? 'Meta ' + mRef.numeroMeta + ' · S' + String(mRef.numeroSemana).padStart(2, '0') : '—', mRef ? mRef.materia + (m ? '' : ' · ' + ddmm(dataParte(mRef, 0))) : ''], ['Semana atual', String(semanaAtual).padStart(2, '0') + ' de 50', ultimaData(semanaAtual) ? 'até ' + ddmm(ultimaData(semanaAtual)) : ''], ['Próx. revisão', 'Semana ' + String(proxRev).padStart(2, '0'), ddmmaa(ultimaData(proxRev))], ['Metade · S25', ddmmaa(ultimaData(25)), 'previsão'], ['Fim · S50', ddmmaa(ultimaData(50)), 'previsão']]
-        .map(([r, v, sb], k) => '<div class="l2-tile" style="--tc:' + ['#b7791f', '#2563eb', '#7c3aed', '#0d9488', '#57534e'][k] + '"><span>' + r + '</span><b>' + esc(v) + '</b><span>' + esc(sb) + '</span></div>').join('') + '</div></section>';
+        .map(([r, v, sb], k) => '<div class="l2-tile' + (k === 0 ? ' escuro' : '') + '" style="--tc:' + ['#1f1f1d', '#8a5a0b', '#8a5a0b', '#a8a69d', '#a8a69d'][k] + '"><span>' + r + '</span><b>' + esc(v) + '</b><span>' + esc(sb) + '</span></div>').join('') + '</div></section>';
 
     /* ===== estudo do dia ===== */
     if (m) {
@@ -25483,7 +25485,7 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
       const linhas = (mt.subtopicos || []).filter((st) => exigida(st, n, j)).map((st) => { const q = cota(st, n, j); const a0 = ini(st, n, j); const lei = st.categoria === 'LEI_SECA';
         return '<div style="display:flex;justify-content:space-between;gap:10px;' + (lei ? 'font-size:12px;color:var(--lu-txt2)' : '') + '"><span style="min-width:0">' + (lei ? 'Lei seca · ' : '') + esc(st.nome) + '</span>' + (q > 0 ? '<b style="white-space:nowrap;font-variant-numeric:tabular-nums">Pág. ' + a0 + ' a ' + (a0 + q - 1) + '</b>' : '') + '</div>'; });
       const tot = (mt.subtopicos || []).reduce((a, st) => a + (exigida(st, n, j) ? cota(st, n, j) : 0), 0);
-      cartoes.push({ ord: d || '9999', html: '<div class="l2c-dia' + (ehHoje ? ' hoje' : '') + (feita ? ' feita' : '') + '" style="--mc:' + window.L2Cor(mt.materia) + '"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><span class="l2-chip" style="background:' + (ehHoje ? '#f5b942;color:#1f1f1d' : 'var(--lu-sup2);color:var(--lu-txt)') + ';font-size:11px">META ' + esc(mt.numeroMeta) + ' — PARTE ' + (j + 1) + '</span><span style="font-size:12px;font-weight:600;color:var(--lu-txt2)">' + (ehHoje ? 'Hoje · ' : '') + (d ? semNome(d) + ' ' + ddmm(d) : '') + (feita ? ' · feita' : '') + '</span></div>' +
+      cartoes.push({ ord: d || '9999', html: '<div class="l2c-dia' + (ehHoje ? ' hoje' : '') + (feita ? ' feita' : '') + '" style="--mc:' + (Number(mt.numeroMeta) % 2 ? 'var(--m1)' : 'var(--m4)') + '"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><span class="l2-chip" style="background:' + (ehHoje ? '#f5b942;color:#1f1f1d' : 'var(--lu-sup2);color:var(--lu-txt)') + ';font-size:11px">META ' + esc(mt.numeroMeta) + ' — PARTE ' + (j + 1) + '</span><span style="font-size:12px;font-weight:600;color:var(--lu-txt2)">' + (ehHoje ? 'Hoje · ' : '') + (d ? semNome(d) + ' ' + ddmm(d) : '') + (feita ? ' · feita' : '') + '</span></div>' +
         '<span class="l2matchip-w"><span class="l2-matchip">' + esc(mt.materia) + '</span></span>' +
         '<div style="display:flex;flex-direction:column;gap:4px;font-size:13px;line-height:1.45;color:var(--lu-txt)">' + linhas.join('') + '</div>' +
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:8px;border-top:1px solid var(--lu-borda);font-size:12px"><b>' + tot + ' páginas</b>' +
@@ -25615,8 +25617,9 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
   .l2k-num { width: 34px; height: 34px; border-radius: 99px; display: grid; place-items: center; font-weight: 700; font-size: 14px; background: var(--lu-sup2); color: var(--lu-txt); }
   .l2k-secao { border-left: 4px solid var(--sc, var(--lu-borda)); }
   .l2k-num { background: color-mix(in srgb, var(--sc) 14%, transparent) !important; color: var(--sc) !important; }
-  .l2k-secao.ativa .l2k-num { background: var(--sc) !important; color: #fff !important; }
-  .l2k-cab { background: color-mix(in srgb, var(--sc) 5%, transparent); }
+  .l2k-secao.ativa .l2k-num { background: var(--sc) !important; color: var(--lu-sup) !important; }
+  .l2k-secao[style*="--m3"].ativa .l2k-num { color: #1f1f1d !important; }
+  .l2k-cab { background: var(--lu-sup2); }
   .l2k-meta { display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; color: var(--lu-txt2); margin-top: 4px; }
   .l2k-meta b { color: var(--lu-txt); font-variant-numeric: tabular-nums; }
   .l2k-conc { display: flex; align-items: center; gap: 10px; min-width: 200px; }
@@ -25726,7 +25729,7 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
 
   function secao(n, titulo, sub, ativa, nTop, nCards, feitos, total, corpo, acao) {
     const pct = total ? Math.round(feitos * 100 / total) : 0;
-    return '<section class="l2k-secao' + (ativa ? ' ativa' : '') + '" style="--sc:' + ['', '#7c3aed', '#2563eb', '#b7791f'][n] + '"><div class="l2k-cab"><span class="l2k-num">' + n + '</span><div style="min-width:0"><b style="font-size:16px">' + titulo + '</b>' + (sub ? '<span class="l2-sub" style="margin-left:8px">' + sub + '</span>' : '') +
+    return '<section class="l2k-secao' + (ativa ? ' ativa' : '') + '" style="--sc:' + ['', 'var(--m1)', 'var(--m2)', 'var(--m3)'][n] + '"><div class="l2k-cab"><span class="l2k-num">' + n + '</span><div style="min-width:0"><b style="font-size:16px">' + titulo + '</b>' + (sub ? '<span class="l2-sub" style="margin-left:8px">' + sub + '</span>' : '') +
       '<div class="l2k-meta">' + (nTop != null ? '<span><b>' + nTop + '</b> ' + (nTop === 1 ? 'tópico' : 'tópicos') + '</span>' : '') + '<span><b>' + nCards + '</b> cartões</span>' +
       '<span class="l2k-conc">Conclusão <b>' + feitos + ' de ' + total + '</b><span class="l2-barra"><i style="width:' + pct + '%"></i></span></span></div></div>' + (acao || '') + '</div>' + (corpo || '') + '</section>';
   }
