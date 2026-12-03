@@ -24543,8 +24543,8 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
   .l2-menu-box button:hover { background: var(--lu-sup2); }
 
   /* Desempenho: aba de cartões usa o conteúdo que já existia */
-  #area-desempenho.l2-aba-questoes > :not(#l2DesTopo):not(#l2DesQuestoes) { display: none !important; }
-  #area-desempenho:not(.l2-aba-questoes) #l2DesQuestoes { display: none !important; }
+  #area-desempenho.l2-ativo:not(.l2-ver-antigo) > :not(#l2DesTopo):not(#l2DesQuestoes) { display: none !important; }
+  #area-desempenho.l2-ativo.l2-ver-antigo > #l2DesDonutC { display: none !important; }
   #area-desempenho.l2-ativo .lu-h { display: none; }
   #area-desempenho.l2-ativo > .lu-card:has(#luDesKpisQ) { display: none !important; }
 
@@ -25031,10 +25031,10 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
     const topo = $('l2DesTopo');
     topo.innerHTML = '<div class="l2-topo" style="margin-bottom:4px"><div><h1 class="l2-titulo">Desempenho</h1></div></div>' +
       '<div class="l2-abas" role="tablist"><button type="button" role="tab" data-abades="questoes" class="' + (abaDes === 'questoes' ? 'on' : '') + '">Análise de questões</button><button type="button" role="tab" data-abades="cartoes" class="' + (abaDes === 'cartoes' ? 'on' : '') + '">Análise de cartões</button></div>';
-    topo.querySelectorAll('[data-abades]').forEach((b) => b.addEventListener('click', () => { abaDes = b.getAttribute('data-abades'); prepararDesempenho(); }));
+    topo.querySelectorAll('[data-abades]').forEach((b) => b.addEventListener('click', () => { abaDes = b.getAttribute('data-abades'); area.classList.remove('l2-ver-antigo'); prepararDesempenho(); }));
     area.classList.add('l2-ativo');
     area.classList.toggle('l2-aba-questoes', abaDes === 'questoes');
-    if (abaDes === 'questoes') renderDesQuestoes(); else renderDonutCartoes();
+    if (abaDes === 'questoes') renderDesQuestoes(); else renderDesCartoes();
   }
   function donutHtml(titulo, ac, er, fonte) {
     const t = ac + er, p = t ? Math.round(ac * 100 / t) : 0;
@@ -25053,6 +25053,58 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
     let a = 0, e = 0; Object.values(tel).forEach((c) => { a += Number((c && c.acertos) || 0); e += Number((c && c.erros) || 0); });
     box.innerHTML = donutHtml('Acertos e erros nos cartões', a, e, 'Todas as respostas de cartões registradas neste aparelho e na nuvem.');
   }
+  function renderDesCartoes() {
+    const box = $('l2DesQuestoes'); if (!box) return;
+    const area = $('area-desempenho');
+    let deck = []; try { deck = (typeof FC_DECK !== 'undefined' && FC_DECK) || []; } catch (e) { deck = []; }
+    const tops = topicosAtivos(), topPorId = {}; ((est() && est().topicos) || []).forEach((t) => { topPorId[t.id] = t; });
+    const H = histCartoes();
+    const somaPeriodo = (ini, fim) => { const o = { r: 0, a: 0, e: 0, s: 0, n: 0 }; Object.keys(H).forEach((d) => { if (d >= ini && d <= fim) Object.keys(o).forEach((f) => { o[f] += Number(H[d][f] || 0); }); }); return o; };
+    const h0 = hoje(), w0 = somaPeriodo(addDias(h0, -6), h0), w1 = somaPeriodo(addDias(h0, -13), addDias(h0, -7)), hj = H[h0] || { r: 0, a: 0, e: 0, s: 0, n: 0 };
+    const tel = lerJ('GR_FC_TELEMETRIA_V2', {}) || {};
+    let acT = 0, erT = 0; Object.values(tel).forEach((c) => { acT += Number((c && c.acertos) || 0); erT += Number((c && c.erros) || 0); });
+    const recorr = deck.filter((c) => Number(c.totalErros || 0) >= 3).length;
+    const pW0 = pct(w0.a, w0.a + w0.e), pW1 = pct(w1.a, w1.a + w1.e);
+    /* semanas */
+    const sem = semanasRotulos(8).map((w) => { const o = somaPeriodo(w.ini, w.fim); return { ...w, r: o.r, p: pct(o.a, o.a + o.e) }; });
+    const colunas = sem.map((w) => '<div class="c"><b>' + (w.p == null ? '' : w.p + '%') + '</b><i style="height:' + (w.p == null ? 2 : Math.max(4, Math.round(w.p * 1.6))) + 'px;background:' + (w.p == null ? 'var(--lu-borda)' : (w.p >= 80 ? 'var(--l2-ok)' : 'var(--l2-erforte)')) + '" title="' + w.r + ' respostas"></i></div>').join('');
+    const rot = sem.map((w) => '<span><b>Semana</b>' + ddmm(w.ini) + ' a ' + (w.atual ? 'hoje' : ddmm(w.fim)) + '</span>').join('');
+    /* por matéria e por tópico (a partir dos próprios cartões) */
+    const porMat = {}, porTop = {};
+    deck.forEach((c) => {
+      const t = topPorId[c.idTopico]; if (!t) return;
+      const ac = Number(c.totalAcertos || 0), er = Number(c.totalErros || 0), rv = Number(c.totalRevisoes || 0), sg = Number(c.segundosAcumulados || 0);
+      const m = porMat[t.materia] || (porMat[t.materia] = { n: 0, v: 0, a: 0, e: 0 });
+      m.n += 1; if (rv > 0) m.v += 1; m.a += ac; m.e += er;
+      const o = porTop[c.idTopico] || (porTop[c.idTopico] = { t, n: 0, v: 0, d: 0, a: 0, e: 0, r: 0, s: 0 });
+      o.n += 1; if (rv > 0) o.v += 1; if (c.isDominado) o.d += 1; o.a += ac; o.e += er; o.r += rv; o.s += sg;
+    });
+    const mats = Object.keys(porMat).sort();
+    const linhasMat = mats.map((mt) => { const o = porMat[mt]; return '<tr><td><b>' + esc(mt) + '</b></td><td>' + num(o.n) + '</td><td style="color:var(--lu-txt2)">' + num(o.v) + '</td><td>' + pill(o.a + o.e ? pct(o.a, o.a + o.e) : null) + '</td></tr>'; }).join('') || '<tr><td colspan="4"><div class="l2-vazio">Nenhum cartão ainda.</div></td></tr>';
+    if (!matSelC || mats.indexOf(matSelC) < 0) matSelC = mats[0] || null;
+    const tm = Object.values(porTop).filter((o) => o.t.materia === matSelC).map((o) => ({ ...o, p: o.a + o.e ? pct(o.a, o.a + o.e) : null })).sort((x, y) => (x.p == null ? 999 : x.p) - (y.p == null ? 999 : y.p));
+    const seg = (x) => x ? Math.round(x) + 's' : '—';
+    const linhasTop = tm.map((o) => '<tr><td><b>' + esc(o.t.topico) + '</b></td><td>' + num(o.n) + '</td><td style="color:var(--lu-txt2)">' + num(o.v) + '</td><td class="l2-ok">' + num(o.d) + '</td><td>' + pill(o.p) + '</td><td>' + seg(o.r ? o.s / o.r : 0) + '</td><td style="color:var(--lu-txt2)">' + (o.s ? dur(o.s) : '—') + '</td></tr>').join('') || '<tr><td colspan="7"><div class="l2-vazio">Sem cartões nesta matéria.</div></td></tr>';
+    box.innerHTML =
+      '<div class="l2-grid l2-g4" style="margin-bottom:14px">' +
+      '<div class="l2-kpi"><span>Cartões hoje</span><b>' + num(hj.n) + '</b><em>' + num(hj.r) + (hj.r === 1 ? ' resposta' : ' respostas') + '</em></div>' +
+      '<div class="l2-kpi"><span>Acerto da semana</span><b class="' + corTxt(pW0) + '">' + (pW0 == null ? '—' : pW0 + '%') + '</b><em>' + (pW1 == null ? 'últimos 7 dias' : 'semana passada: ' + pW1 + '%') + '</em></div>' +
+      '<div class="l2-kpi"><span>Tempo na semana</span><b>' + (w0.s ? dur(w0.s) : '—') + '</b><em>' + (w0.r ? Math.round(w0.s / w0.r) + 's por cartão' : 'sem respostas') + '</em></div>' +
+      '<div class="l2-kpi"><span>Erros recorrentes</span><b>' + num(recorr) + '</b><em>cartões com 3+ erros</em></div></div>' +
+      donutHtml('Acertos e erros nos cartões', acT, erT, 'Todas as respostas de cartões registradas neste aparelho e na nuvem.') +
+      '<section class="l2-card" style="margin-bottom:14px;display:flex;flex-direction:column;gap:12px"><h2 class="l2-h2">Acerto por semana nos cartões</h2>' +
+      '<div class="l2-colunas"><div class="l2-ref" style="bottom:128px"></div><span class="l2-ref-rot" style="bottom:132px">80%</span>' + colunas + '</div><div class="l2-rot-col">' + rot + '</div></section>' +
+      '<section class="l2-card" style="margin-bottom:14px"><h2 class="l2-h2" style="margin-bottom:6px">Por matéria</h2><div class="l2-scroll"><table class="l2-tab" style="min-width:600px"><thead><tr><th>Matéria</th><th>Cartões</th><th>Vistos</th><th>Acerto</th></tr></thead><tbody>' + linhasMat + '</tbody></table></div></section>' +
+      '<section class="l2-card" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px"><h2 class="l2-h2">Análise de tópicos por matéria</h2>' +
+      '<label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--lu-txt2)">Matéria <select id="l2MatSelC" style="height:40px;border-radius:10px;padding:0 10px;font-size:14px">' + mats.map((mt) => '<option' + (mt === matSelC ? ' selected' : '') + '>' + esc(mt) + '</option>').join('') + '</select></label></div>' +
+      '<div class="l2-scroll"><table class="l2-tab" style="min-width:860px"><thead><tr><th>Tópico</th><th>Cartões</th><th>Vistos</th><th>Dominados</th><th>Acerto</th><th>Tempo médio</th><th>Tempo total</th></tr></thead><tbody>' + linhasTop + '</tbody></table></div>' +
+      '<p class="l2-sub" style="font-size:12px;margin:10px 0 0">Piores primeiro.</p></section>' +
+      '<div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap"><button type="button" class="l2-btn l2-btn-sm" id="l2DesPorCartao">Análise detalhada por cartão</button><button type="button" class="l2-btn l2-btn-sm" id="l2DesAntigo">' + (area && area.classList.contains('l2-ver-antigo') ? 'Esconder evolução diária e histórico' : 'Ver evolução diária e histórico (tela antiga)') + '</button></div>';
+    const sel = $('l2MatSelC'); if (sel) sel.onchange = () => { matSelC = sel.value; renderDesCartoes(); };
+    const pc = $('l2DesPorCartao'); if (pc) pc.onclick = () => { tentar(() => { window.irParaAreaPrincipal('cartoes'); window.irParaSubAbaCartoes('desempenho'); }); };
+    const an = $('l2DesAntigo'); if (an) an.onclick = () => { if (area) area.classList.toggle('l2-ver-antigo'); renderDesCartoes(); };
+  }
+  let matSelC = null;
   function semanasRotulos(n) {
     const out = []; const h = new Date(hoje() + 'T12:00:00');
     const seg = new Date(h); seg.setDate(h.getDate() - ((h.getDay() + 6) % 7));
@@ -25118,7 +25170,7 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
   }
 
   /* ================= SESSÃO DE CARTÕES ================= */
-  function playerVisivel() { const pl = $('fcSessaoPlayer'); return !!(pl && !pl.classList.contains('hidden') && pl.offsetParent !== null); }
+  function playerVisivel() { const pl = $('fcSessaoPlayer'); return !!(pl && !pl.classList.contains('hidden') && pl.getClientRects().length > 0); }
   function vigiarCartao() {
     const on = playerVisivel();
     document.body.classList.toggle('l2-player-on', on);
@@ -25508,6 +25560,39 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
   .l2k-bloco { display: grid; grid-template-columns: 90px minmax(0, 1fr) 160px auto; gap: 14px; align-items: center; padding: 12px 16px; border-top: 1px solid var(--lu-borda); }
   .l2k-bloco:first-child { border-top: 0; }
   .l2k-bloco.feito { opacity: .7; }
+  /* ===== sessão de cartões no formato aprovado (PC) ===== */
+  @media (min-width: 768px) {
+    body.l2-ses-on #fcBarraSuperiorPlayer { display: none !important; }
+    #l2Ses { display: none; }
+    body.l2-ses-on #l2Ses { display: block; position: sticky; top: 0; z-index: 30; width: 100%; margin: -12px 0 18px; }
+    #fcSessaoPlayer:fullscreen #l2Ses, #fcSessaoPlayer.fc-tela-cheia #l2Ses { margin-top: 0; }
+    .l2s-barra { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; padding: 12px 24px; background: var(--lu-sup); border-bottom: 1px solid var(--lu-borda); box-shadow: 0 2px 10px rgba(31,31,29,.06); position: relative; }
+    .l2s-sair { height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--lu-borda); background: transparent; color: var(--lu-txt); font-size: 14px; font-weight: 500; cursor: pointer; }
+    .l2s-tit { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1 1 240px; }
+    .l2s-tit span { font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--lu-txt3); }
+    .l2s-tit b { font-size: 15px; color: var(--lu-txt); }
+    .l2s-prog { flex: 1 1 200px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--lu-txt); }
+    .l2s-relogio { display: flex; align-items: stretch; border: 1px solid var(--lu-borda); border-radius: 12px; overflow: hidden; }
+    .l2s-relogio > div { padding: 6px 14px; display: flex; flex-direction: column; justify-content: center; }
+    .l2s-relogio span { font-size: 11px; color: var(--lu-txt3); }
+    .l2s-relogio b { font-variant-numeric: tabular-nums; color: var(--lu-txt); }
+    .l2s-relogio .ses { background: #1f1f1d; } .l2s-relogio .ses span { color: #b5b4ad; } .l2s-relogio .ses b { color: #f2f1ec; font-size: 20px; }
+    .l2s-relogio .car b { font-size: 16px; } .l2s-relogio .car.passou b, .l2s-relogio .car.passou span { color: var(--l2-er); }
+    .l2s-relogio .med { border-left: 1px solid var(--lu-borda); } .l2s-relogio .med b { font-size: 16px; }
+    .l2s-ref { height: 3px; background: var(--lu-sup2); border-radius: 99px; margin-top: 3px; } .l2s-ref i { display: block; height: 100%; border-radius: 99px; background: var(--lu-txt3); }
+    .l2s-relogio .car.passou .l2s-ref i { background: var(--l2-er); }
+    .l2s-icone { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--lu-borda); background: transparent; color: var(--lu-txt2); cursor: pointer; font-size: 16px; }
+    .l2s-faixa { background: var(--lu-sup2); border-bottom: 1px solid var(--lu-borda); padding: 12px 24px; display: flex; justify-content: center; }
+    .l2s-faixa > div { width: 100%; max-width: 780px; display: grid; grid-template-columns: 110px minmax(0, 1fr) 260px; column-gap: 16px; row-gap: 8px; align-items: center; font-size: 13px; color: var(--lu-txt); }
+    .l2s-faixa .tr { height: 8px; background: var(--lu-borda); border-radius: 99px; overflow: hidden; } .l2s-faixa .tr i { display: block; height: 100%; border-radius: 99px; }
+    .l2s-faixa em { font-style: normal; color: var(--lu-txt2); font-variant-numeric: tabular-nums; }
+    /* botões do verso: suaves, sem legendas */
+    body.l2-ses-on #fcBarraAvaliacaoCard button { background: var(--lu-sup2) !important; color: var(--lu-txt) !important; border: 0 !important; font-weight: 600 !important; font-size: 15px !important; height: 50px; border-radius: 12px !important; }
+    body.l2-ses-on #fcBarraAvaliacaoCard button:nth-child(2) { background: var(--l2-erbg) !important; color: var(--l2-er) !important; }
+    body.l2-ses-on #fcBarraAvaliacaoCard button:nth-child(3) { background: var(--l2-okbg) !important; color: var(--l2-ok) !important; }
+    body.l2-ses-on #fcBarraAvaliacaoCard button span[id^="lblSub"] { display: none !important; }
+    body.l2-ses-on #fcBarraVirarCard button { background: var(--lu-sup2) !important; color: var(--lu-txt) !important; font-weight: 600 !important; border-radius: 12px !important; }
+  }
 </style>
 <script>
 (function () {
@@ -25544,7 +25629,7 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
 
   function materiaDeHoje() {
     const per = tentar(() => window.fcxPeriodoAtual && window.fcxPeriodoAtual());
-    if (!per) return { per: null, ids: [] };
+    if (!per || !(per.inicio <= hoje() && hoje() <= per.fim) || !(per.meta && per.meta.status !== 'Concluído')) return { per: null, ids: [] };
     return { per, ids: Array.from(new Set(per.topicos.filter((x) => x.topico).map((x) => x.topico.id))) };
   }
   function aquecimento(excluir) {
@@ -25623,7 +25708,7 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
       const cM = dm.reduce((a, d) => a + d.cards.length, 0), fM = dm.reduce((a, d) => a + d.feitos, 0);
       const corpoM = dm.map((d) => linhaTopico(d, md.per ? 'Meta ' + md.per.meta.numeroMeta + ' · ' + (d.top.materia || '') : '')).join('') +
         (md.per && md.per.naoLigados.length ? '<div class="l2-sub" style="padding:10px 18px;border-top:1px solid var(--lu-borda)">Sem cartões ligados: ' + esc(md.per.naoLigados.join(', ')) + '</div>' : '') +
-        (!md.per ? '<div class="l2-vazio" style="border-top:1px solid var(--lu-borda)">Nenhuma meta do cronograma em curso.</div>' : '');
+        (!md.per ? '<div class="l2-vazio" style="border-top:1px solid var(--lu-borda)">Sem matéria nova hoje.</div>' : '');
       h += secao(2, 'Matéria de hoje', md.per ? esc(md.per.meta.materia) + ' · dia ' + md.per.dia + ' de ' + md.per.dias : '', fM < cM, dm.length, cM, fM, cM, corpoM);
 
       /* 3. Aquecimento — tópicos das revisões de questões de hoje */
@@ -25719,6 +25804,57 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
       if (sig !== assin) { assin = sig; tentar(render); }
     }, 1500);
   }
+
+  /* ===== cabeçalho novo da sessão de cartões: lê os números que o player antigo já calcula ===== */
+  function txt(id) { const el = $(id); return el ? String(el.textContent || '').trim() : ''; }
+  function montarSessao() {
+    const pl = $('fcSessaoPlayer'); if (!pl || $('l2Ses')) return;
+    const d = document.createElement('div'); d.id = 'l2Ses'; d.className = 'l2';
+    d.innerHTML = '<div class="l2s-barra"><button type="button" class="l2s-sair" id="l2sSair">← Sair</button><div class="l2s-tit"><span id="l2sEtapa"></span><b id="l2sTitulo"></b></div>' +
+      '<div class="l2s-prog"><div style="display:flex;justify-content:space-between"><span style="font-weight:600" id="l2sCartao"></span><span style="color:var(--lu-txt2)" id="l2sVistos"></span></div><div class="l2-barra" style="height:6px"><i id="l2sBarra"></i></div></div>' +
+      '<div class="l2s-relogio" role="timer" aria-label="Tempo da sessão e do cartão"><div class="ses"><span>Sessão</span><b id="l2sSessao">00:00</b></div><div class="car" id="l2sCarBox"><span>Este cartão</span><b id="l2sCar">0s</b><div class="l2s-ref"><i id="l2sRef"></i></div></div><div class="med"><span>Média</span><b id="l2sMed">—</b></div></div>' +
+      '<button type="button" class="l2s-icone" id="l2sTela" title="Tela cheia (F)" aria-label="Tela cheia">⤢</button></div>' +
+      '<div class="l2s-faixa"><div>' +
+      '<span style="font-weight:600">Inéditas</span><div class="tr"><i id="l2sBI" style="background:var(--lu-txt3)"></i></div><em id="l2sTI"></em>' +
+      '<span style="font-weight:600;color:var(--l2-er)">Dificuldades</span><div class="tr"><i id="l2sBD" style="background:var(--l2-erforte)"></i></div><em id="l2sTD"></em>' +
+      '<span style="font-weight:600;color:var(--l2-ok)">Dominados</span><div class="tr"><i id="l2sBM" style="background:var(--l2-ok)"></i></div><em id="l2sTM"></em></div></div>';
+    pl.insertBefore(d, pl.firstChild);
+    $('l2sSair').onclick = () => tentar(() => encerrarSessaoFCManual());
+    $('l2sTela').onclick = () => tentar(() => alternarModoTelaCheiaFC());
+  }
+  const paraSeg = (s) => { s = String(s || ''); let t = 0; const h = s.match(/(\d+)\s*h/); const m = s.match(/(\d+)\s*min/); if (h) t += 3600 * Number(h[1]); if (m) t += 60 * Number(m[1]); return t; };
+  function atualizarSessao() {
+    const pl = $('fcSessaoPlayer');
+    const on = !!(pl && !pl.classList.contains('hidden') && pl.getClientRects().length > 0) && window.matchMedia('(min-width: 768px)').matches;
+    document.body.classList.toggle('l2-ses-on', on);
+    if (!on) return;
+    montarSessao();
+    const set = (id, v) => { const el = $(id); if (el && el.textContent !== v) el.textContent = v; };
+    const fase = txt('fcBadgeFaseAtual').replace(/BLOCO\s*(\d+)\s*\/\s*(\d+)/i, 'Bloco $1 de $2');
+    set('l2sEtapa', fase); set('l2sTitulo', txt('fcTituloTopicoSessao'));
+    const m = txt('fcPercentualBarra').match(/In[ée]ditos\s*(\d+)\s*\+\s*Dificuldade\s*(\d+)\s*\+\s*Dominados\s*(\d+)\s*=\s*(\d+)/i);
+    const vis = txt('fcTxtVistos').match(/(\d+)\s*\/\s*(\d+)/);
+    const ined = m ? +m[1] : 0, dif = m ? +m[2] : 0, dom = m ? +m[3] : 0, tot = m ? +m[4] : (vis ? +vis[2] : 0);
+    const vistos = vis ? +vis[1] : tot - ined;
+    set('l2sCartao', 'Cartão ' + Math.min(tot, vistos + 1) + ' de ' + tot);
+    set('l2sVistos', dom + (dom === 1 ? ' dominado' : ' dominados'));
+    const pc = (n) => (tot ? Math.round(n * 100 / tot) : 0) + '%';
+    $('l2sBarra').style.width = pc(vistos);
+    $('l2sBI').style.width = pc(ined); $('l2sBD').style.width = pc(dif); $('l2sBM').style.width = pc(dom);
+    const tIned = txt('fcContagemTempoIneditos'), tTudo = txt('fcContagemTempo');
+    const sI = paraSeg(tIned), sT = paraSeg(tTudo), sD = Math.max(0, sT - sI);
+    const fm = (x) => '± ' + (x >= 3600 ? Math.floor(x / 3600) + 'h' + String(Math.round((x % 3600) / 60)).padStart(2, '0') : Math.max(1, Math.round(x / 60)) + ' min');
+    set('l2sTI', ined + ' de ' + tot + (ined && sI ? ' · ' + fm(sI) + ' restantes' : ''));
+    set('l2sTD', dif + (dif === 1 ? ' cartão' : ' cartões') + (dif && sD ? ' · ' + fm(sD) + ' até dominar' : ''));
+    set('l2sTM', dom + ' de ' + tot + ' cartões');
+    set('l2sSessao', txt('fcTimerSessao') || '00:00');
+    const car = txt('fcTimerCardAtual') || '0s'; set('l2sCar', car);
+    const segCar = (() => { const mm = car.match(/(\d+):(\d+)/); return mm ? +mm[1] * 60 + +mm[2] : parseInt(car, 10) || 0; })();
+    $('l2sRef').style.width = Math.min(100, Math.round(segCar * 100 / 60)) + '%';
+    $('l2sCarBox').classList.toggle('passou', segCar >= 60);
+    set('l2sMed', (txt('fcTempoMedioCard') || '—'));
+  }
+  setInterval(() => tentar(atualizarSessao), 250);
   window.L2Cart = { preparar, render };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(instalar, 300)); else setTimeout(instalar, 300);
 })();
