@@ -24456,6 +24456,24 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
   .l2-btn-sm { height: 34px; padding: 0 12px; font-size: 13px; border-radius: 8px; }
   .l2-btn-ico { width: 42px; padding: 0; justify-content: center; font-weight: 700; }
   .l2-card { background: var(--lu-sup); border: 1px solid var(--lu-borda); border-radius: 16px; padding: 18px 20px; }
+  /* ===== (2026-12-03) cor com propósito: cada matéria tem sua cor; títulos com marca; quadros de destaque com acento ===== */
+  .l2-h2::before { content: ''; display: inline-block; width: 4px; height: 15px; border-radius: 2px; background: #f5b942; margin-right: 10px; vertical-align: -2px; }
+  .l2-row-mat td:first-child { box-shadow: inset 4px 0 0 var(--mc); padding-left: 16px !important; }
+  .l2-row-mat td:first-child > b { color: var(--mc); }
+  .l2-item-mat { box-shadow: inset 4px 0 0 var(--mc); padding-left: 14px !important; }
+  .l2-item-mat b:first-child, .l2-item-mat .l2-matnome { color: var(--mc); }
+  .l2-matchip { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 3px 8px; border-radius: 6px; color: var(--mc); background: color-mix(in srgb, var(--mc) 12%, transparent); }
+  .l2-grid > .l2-kpi { border-top: 3px solid var(--ka, var(--lu-borda)); }
+  .l2-grid > .l2-kpi:nth-child(4n+1) { --ka: #f5b942; } .l2-grid > .l2-kpi:nth-child(4n+2) { --ka: #2563eb; }
+  .l2-grid > .l2-kpi:nth-child(4n+3) { --ka: #7c3aed; } .l2-grid > .l2-kpi:nth-child(4n+4) { --ka: #0d9488; }
+  .l2-cab-cor { margin: -18px -20px 12px; padding: 14px 20px; border-radius: 16px 16px 0 0; background: #fff8e8; border-bottom: 1px solid #f3e2b8; }
+  html.dark .l2-cab-cor { background: rgba(245,185,66,.08); border-bottom-color: rgba(245,185,66,.22); }
+  .l2-tile { padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb, var(--tc) 9%, var(--lu-sup)); border: 1px solid color-mix(in srgb, var(--tc) 25%, transparent); }
+  .l2-tile > span:first-child { display: block; font-size: 12px; font-weight: 700; letter-spacing: .03em; color: var(--tc); }
+  .l2-tile > b { font-size: 16px; color: var(--lu-txt); }
+  .l2-tile > span:last-child { display: block; font-size: 12px; color: var(--lu-txt2); }
+  html.dark .l2-tile > span:first-child { filter: brightness(1.5); }
+
   .l2-card-escuro { background: #1f1f1d; color: #f2f1ec; border-radius: 16px; padding: 22px 24px; }
   html.dark .l2-card-escuro { background: #0f0f0e; border: 1px solid #2f2f2b; }
   .l2-h2 { margin: 0; font-size: 16px; font-weight: 600; color: var(--lu-txt); }
@@ -24606,6 +24624,17 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
   const dur = (s) => { s = Math.round(s || 0); const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60); return h ? h + 'h' + String(m).padStart(2, '0') : (m ? m + ' min' : (s ? s + 's' : '—')); };
   const ehPC = () => window.matchMedia('(min-width: 768px)').matches;
   const tentar = (fn) => { try { return fn(); } catch (e) { console.warn('[Lumen 2]', e); return undefined; } };
+  /* cor fixa por matéria (não usa verde nem vermelho, que são do desempenho) */
+  const CORES_MAT = [['processual penal', '#7c3aed'], ['penal', '#c2410c'], ['constitucional', '#2563eb'], ['administrativo', '#0891b2'], ['extravagante', '#a16207'], ['legisla', '#a16207'], ['criminolog', '#db2777'], ['revis', '#57534e'], ['portugu', '#4f46e5'], ['racioc', '#0d9488'], ['inform', '#9333ea'], ['civil', '#0369a1'], ['humanos', '#be185d'], ['eleitoral', '#4d7c0f']];
+  const RESERVA = ['#4f46e5', '#0d9488', '#9333ea', '#0369a1', '#be185d', '#b45309'];
+  window.L2Cor = function (nome) {
+    const t = String(nome || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+    for (const [k, c] of CORES_MAT) if (t.indexOf(k.normalize('NFD').replace(/[̀-ͯ]/g, '')) >= 0) return c;
+    let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) >>> 0;
+    return RESERVA[h % RESERVA.length];
+  };
+  const mcor = (nome) => window.L2Cor(nome);
+
   const nomeMes = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 
   /* ================= DADOS ================= */
@@ -24804,8 +24833,8 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
 
     const revs = pend.length ? pend.map((a) => {
       const p = Number(a.resolvidasTotal || 0) > 0 ? Math.round(Number(a.aproveitamentoAcumulado || 0)) : null;
-      return '<div class="l2-lista-item">' + pill(p) +
-        '<div style="flex:1;min-width:0"><b style="display:block;font-size:14px">' + esc(a.materia) + (a.situacao === 'Atrasada' ? ' <span class="l2-er" style="font-size:12px;font-weight:600">· atrasada</span>' : '') + '</b><span class="l2-sub">' + esc(a.topico) + '</span></div>' +
+      return '<div class="l2-lista-item l2-item-mat" style="--mc:' + mcor(a.materia) + '">' + pill(p) +
+        '<div style="flex:1;min-width:0"><b class="l2-matnome" style="display:block;font-size:14px">' + esc(a.materia) + (a.situacao === 'Atrasada' ? ' <span class="l2-er" style="font-size:12px;font-weight:600">· atrasada</span>' : '') + '</b><span class="l2-sub">' + esc(a.topico) + '</span></div>' +
         '<span style="font-size:13px;white-space:nowrap">' + num(a.questoesPlanejadas) + ' q.</span>' +
         '<button type="button" class="l2-btn l2-btn-sm" data-reg="' + esc(a.idMateria) + '|' + esc(a.idTopico) + '|' + Number(a.questoesPlanejadas || 0) + '">Registrar</button></div>';
     }).join('') : '<div class="l2-vazio">Nenhuma revisão de questões pendente hoje.</div>';
@@ -24966,7 +24995,7 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
     const linhas = lista.length ? lista.map((i) => {
       const p = Number(i.resolvidasTotal || 0) > 0 ? Math.round(Number(i.aproveitamentoAcumulado || 0)) : null;
       const feita = i.situacao === 'Realizada';
-      return '<tr' + (feita ? ' style="opacity:.55"' : '') + '><td><b>' + esc(i.materia) + '</b><small>' + esc(i.topico) + '</small></td>' +
+      return '<tr class="l2-row-mat" style="--mc:' + mcor(i.materia) + (feita ? ';opacity:.55' : '') + '"><td><b>' + esc(i.materia) + '</b><small>' + esc(i.topico) + '</small></td>' +
         '<td style="color:var(--lu-txt2)">' + esc(i.fluxoNomeCurto || i.etapaLabel || '') + '</td>' +
         '<td>' + (i.situacao === 'Atrasada' ? '<span class="l2-er">' + ddmm(i.dataPlanejada) + '</span>' : (i.dataPlanejada === h ? 'Hoje' : ddmm(i.dataPlanejada))) + '</td>' +
         '<td><b>' + num(i.questoesPlanejadas) + '</b></td><td>' + pill(p) + '</td>' +
@@ -24994,8 +25023,8 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
         : '<div class="l2-kpi"><span>Revisões atrasadas</span><b class="l2-ok" style="font-size:30px">0</b><em>tudo em dia</em></div>') + '</div>' +
       '<div class="l2-seg" role="tablist" style="margin-bottom:14px">' +
       [['hoje', 'Revisões de hoje', deHoje.length], ['amanha', 'Amanhã', deAmanha.length], ['todas', 'Todas programadas', futuros.length]].map(([k, r, n]) => '<button type="button" role="tab" aria-selected="' + (abaQ === k) + '" class="' + (abaQ === k ? 'on' : '') + '" data-abaq="' + k + '">' + r + '<small>' + n + '</small></button>').join('') + '</div>' +
-      '<section class="l2-card" style="padding:8px 16px 6px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;padding:8px 4px"><h2 class="l2-h2">' + titulo + '</h2><span class="l2-sub">' + num(qLista) + ' questões · ' + lista.length + ' tópicos</span></div>' +
-      '<div class="l2-scroll"><table class="l2-tab" style="min-width:760px"><thead><tr><th>Matéria · tópico</th><th>Fluxo</th><th>Data</th><th>Questões</th><th>Acumulado</th><th><span style="position:absolute;left:-9999px">Ação</span></th></tr></thead><tbody>' + linhas + '</tbody></table></div></section></div>';
+      '<section class="l2-card" style="padding:0 0 6px;overflow:hidden"><div class="l2-cab-cor" style="margin:0 0 4px;display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><h2 class="l2-h2">' + titulo + '</h2><span style="font-size:13px;color:var(--lu-txt2)"><b style="color:var(--lu-txt)">' + num(qLista) + ' questões</b> · ' + lista.length + ' tópicos</span></div><div style="padding:0 16px">' +
+      '<div class="l2-scroll"><table class="l2-tab" style="min-width:760px"><thead><tr><th>Matéria · tópico</th><th>Fluxo</th><th>Data</th><th>Questões</th><th>Acumulado</th><th><span style="position:absolute;left:-9999px">Ação</span></th></tr></thead><tbody>' + linhas + '</tbody></table></div></div></section></div>';
     const area = $('area-questoes');
     box.querySelectorAll('[data-abaq]').forEach((b) => b.addEventListener('click', () => { abaQ = b.getAttribute('data-abaq'); renderQuestoes(); }));
     box.querySelectorAll('[data-reg]').forEach((b) => b.addEventListener('click', () => {
@@ -25093,7 +25122,7 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
       o.n += 1; if (rv > 0) o.v += 1; if (c.isDominado) o.d += 1; o.a += ac; o.e += er; o.r += rv; o.s += sg;
     });
     const mats = Object.keys(porMat).sort();
-    const linhasMat = mats.map((mt) => { const o = porMat[mt]; return '<tr><td><b>' + esc(mt) + '</b></td><td>' + num(o.n) + '</td><td style="color:var(--lu-txt2)">' + num(o.v) + '</td><td>' + pill(o.a + o.e ? pct(o.a, o.a + o.e) : null) + '</td></tr>'; }).join('') || '<tr><td colspan="4"><div class="l2-vazio">Nenhum cartão ainda.</div></td></tr>';
+    const linhasMat = mats.map((mt) => { const o = porMat[mt]; return '<tr class="l2-row-mat" style="--mc:' + mcor(mt) + '"><td><b>' + esc(mt) + '</b></td><td>' + num(o.n) + '</td><td style="color:var(--lu-txt2)">' + num(o.v) + '</td><td>' + pill(o.a + o.e ? pct(o.a, o.a + o.e) : null) + '</td></tr>'; }).join('') || '<tr><td colspan="4"><div class="l2-vazio">Nenhum cartão ainda.</div></td></tr>';
     if (!matSelC || mats.indexOf(matSelC) < 0) matSelC = mats[0] || null;
     const tm = Object.values(porTop).filter((o) => o.t.materia === matSelC).map((o) => ({ ...o, p: o.a + o.e ? pct(o.a, o.a + o.e) : null })).sort((x, y) => (x.p == null ? 999 : x.p) - (y.p == null ? 999 : y.p));
     const seg = (x) => x ? Math.round(x) + 's' : '—';
@@ -25156,7 +25185,7 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
     sessoes().forEach((x) => { const d = String(x.dataSessao || '').slice(0, 10); if (d >= semIni && Number(x.resolvidas) > 0) { const o = semMat[x.materia] || (semMat[x.materia] = { q: 0, a: 0 }); o.q += Number(x.resolvidas); o.a += Number(x.acertos || 0); } });
     const perMat = {};
     if (F) sesNa(F).forEach((x) => { const o = perMat[x.materia] || (perMat[x.materia] = { q: 0, a: 0 }); o.q += Number(x.resolvidas); o.a += Number(x.acertos || 0); });
-    const linhasMat = Object.keys(porMat).sort().map((mt) => { const o = porMat[mt], w = F ? perMat[mt] : semMat[mt]; return '<tr><td><b>' + esc(mt) + '</b></td><td>' + num(F ? (w ? w.q : 0) : o.q) + '</td><td>' + (w && w.q ? pill(pct(w.a, w.q)) : '<span class="l2-sub">—</span>') + '</td><td>' + (o.a + o.e ? pill(pct(o.a, o.a + o.e)) : pill(null)) + '</td></tr>'; }).join('');
+    const linhasMat = Object.keys(porMat).sort().map((mt) => { const o = porMat[mt], w = F ? perMat[mt] : semMat[mt]; return '<tr class="l2-row-mat" style="--mc:' + mcor(mt) + '"><td><b>' + esc(mt) + '</b></td><td>' + num(F ? (w ? w.q : 0) : o.q) + '</td><td>' + (w && w.q ? pill(pct(w.a, w.q)) : '<span class="l2-sub">—</span>') + '</td><td>' + (o.a + o.e ? pill(pct(o.a, o.a + o.e)) : pill(null)) + '</td></tr>'; }).join('');
     const perTop = {};
     if (F) sesNa(F).forEach((x) => { const o = perTop[x.idTopico] || (perTop[x.idTopico] = { q: 0, a: 0 }); o.q += Number(x.resolvidas); o.a += Number(x.acertos || 0); });
     /* tópicos da matéria escolhida */
@@ -25285,7 +25314,8 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
   .l2c-parte { font-size: 12px; padding: 5px 9px; border-radius: 8px; border: 1px solid var(--lu-borda); background: var(--lu-sup); font-variant-numeric: tabular-nums; }
   .l2c-parte.hoje { background: #f5b942; border-color: #f5b942; color: #1f1f1d; font-weight: 700; }
   .l2c-parte.feita { background: var(--lu-sup2); color: var(--lu-txt3); border-color: transparent; }
-  .l2c-dia { display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: 12px; border: 1px solid var(--lu-borda); background: var(--lu-sup); }
+  .l2c-dia { display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: 12px; border: 1px solid var(--lu-borda); border-top: 4px solid var(--mc, var(--lu-borda)); background: var(--lu-sup); }
+  .l2c-dia.hoje { border-top-width: 4px !important; box-shadow: 0 6px 18px rgba(245,185,66,.18); }
   .l2c-dia.hoje { border: 2px solid #f5b942; background: #fffbf1; }
   html.dark .l2c-dia.hoje { background: rgba(245,185,66,.07); }
   .l2c-dia.feita { opacity: .75; }
@@ -25394,8 +25424,8 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
       '<span style="font-size:13px"><b>' + conc + '/' + tot + ' metas (' + (tot ? Math.round(conc * 100 / tot) : 0) + '%)</b> · semanas ' + semanasConc + '/50 · ' + num(lidas) + ' pág. lidas</span></div>' +
       '<div class="l2-barra" style="height:8px"><i style="width:' + (tot ? Math.round(conc * 100 / tot) : 0) + '%"></i></div>' +
       '<div class="l2-grid" style="grid-template-columns:repeat(5,minmax(0,1fr))">' +
-      [[m ? 'Meta atual' : 'Próxima meta', mRef ? 'Meta ' + mRef.numeroMeta + ' · S' + String(mRef.numeroSemana).padStart(2, '0') : '—', mRef ? mRef.materia + (m ? '' : ' · ' + ddmm(dataParte(mRef, 0))) : ''], ['Semana atual', String(semanaAtual).padStart(2, '0') + ' de 50', ultimaData(semanaAtual) ? 'até ' + ddmm(ultimaData(semanaAtual)) : ''], ['Próx. revisão', 'Semana ' + String(proxRev).padStart(2, '0'), ddmmaa(ultimaData(proxRev))], ['Metade (S25)', ddmmaa(ultimaData(25)), 'previsão'], ['Fim (50 sem.)', ddmmaa(ultimaData(50)), 'previsão']]
-        .map(([r, v, sb]) => '<div style="padding:10px 12px;border-radius:10px;background:var(--lu-sup2)"><span style="display:block;font-size:12px;color:var(--lu-txt2)">' + r + '</span><b style="font-size:15px">' + esc(v) + '</b><span style="display:block;font-size:12px;color:var(--lu-txt3)">' + esc(sb) + '</span></div>').join('') + '</div></section>';
+      [[m ? 'Meta atual' : 'Próxima meta', mRef ? 'Meta ' + mRef.numeroMeta + ' · S' + String(mRef.numeroSemana).padStart(2, '0') : '—', mRef ? mRef.materia + (m ? '' : ' · ' + ddmm(dataParte(mRef, 0))) : ''], ['Semana atual', String(semanaAtual).padStart(2, '0') + ' de 50', ultimaData(semanaAtual) ? 'até ' + ddmm(ultimaData(semanaAtual)) : ''], ['Próx. revisão', 'Semana ' + String(proxRev).padStart(2, '0'), ddmmaa(ultimaData(proxRev))], ['Metade · S25', ddmmaa(ultimaData(25)), 'previsão'], ['Fim · S50', ddmmaa(ultimaData(50)), 'previsão']]
+        .map(([r, v, sb], k) => '<div class="l2-tile" style="--tc:' + ['#b7791f', '#2563eb', '#7c3aed', '#0d9488', '#57534e'][k] + '"><span>' + r + '</span><b>' + esc(v) + '</b><span>' + esc(sb) + '</span></div>').join('') + '</div></section>';
 
     /* ===== estudo do dia ===== */
     if (m) {
@@ -25453,8 +25483,8 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
       const linhas = (mt.subtopicos || []).filter((st) => exigida(st, n, j)).map((st) => { const q = cota(st, n, j); const a0 = ini(st, n, j); const lei = st.categoria === 'LEI_SECA';
         return '<div style="display:flex;justify-content:space-between;gap:10px;' + (lei ? 'font-size:12px;color:var(--lu-txt2)' : '') + '"><span style="min-width:0">' + (lei ? 'Lei seca · ' : '') + esc(st.nome) + '</span>' + (q > 0 ? '<b style="white-space:nowrap;font-variant-numeric:tabular-nums">Pág. ' + a0 + ' a ' + (a0 + q - 1) + '</b>' : '') + '</div>'; });
       const tot = (mt.subtopicos || []).reduce((a, st) => a + (exigida(st, n, j) ? cota(st, n, j) : 0), 0);
-      cartoes.push({ ord: d || '9999', html: '<div class="l2c-dia' + (ehHoje ? ' hoje' : '') + (feita ? ' feita' : '') + '"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><span class="l2-chip" style="background:' + (ehHoje ? '#f5b942;color:#1f1f1d' : 'var(--lu-sup2);color:var(--lu-txt)') + ';font-size:11px">META ' + esc(mt.numeroMeta) + ' — PARTE ' + (j + 1) + '</span><span style="font-size:12px;font-weight:600;color:var(--lu-txt2)">' + (ehHoje ? 'Hoje · ' : '') + (d ? semNome(d) + ' ' + ddmm(d) : '') + (feita ? ' · feita' : '') + '</span></div>' +
-        '<span style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--lu-acento-txt)">' + esc(mt.materia) + '</span>' +
+      cartoes.push({ ord: d || '9999', html: '<div class="l2c-dia' + (ehHoje ? ' hoje' : '') + (feita ? ' feita' : '') + '" style="--mc:' + window.L2Cor(mt.materia) + '"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><span class="l2-chip" style="background:' + (ehHoje ? '#f5b942;color:#1f1f1d' : 'var(--lu-sup2);color:var(--lu-txt)') + ';font-size:11px">META ' + esc(mt.numeroMeta) + ' — PARTE ' + (j + 1) + '</span><span style="font-size:12px;font-weight:600;color:var(--lu-txt2)">' + (ehHoje ? 'Hoje · ' : '') + (d ? semNome(d) + ' ' + ddmm(d) : '') + (feita ? ' · feita' : '') + '</span></div>' +
+        '<span class="l2matchip-w"><span class="l2-matchip">' + esc(mt.materia) + '</span></span>' +
         '<div style="display:flex;flex-direction:column;gap:4px;font-size:13px;line-height:1.45;color:var(--lu-txt)">' + linhas.join('') + '</div>' +
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:8px;border-top:1px solid var(--lu-borda);font-size:12px"><b>' + tot + ' páginas</b>' +
         '<button type="button" class="l2-btn l2-btn-sm" style="height:30px" data-parte="' + esc(mt.id) + '|' + j + '|' + (!feita) + '">' + (feita ? 'Desfazer' : 'Concluir parte') + '</button></div></div>' });
@@ -25482,7 +25512,7 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
       const c = ms.filter((x) => x.status === 'Concluído').length, pag = ms.reduce((a, x) => a + Number(x.paginasTotal || 0), 0);
       return '<div class="l2c-semana' + (w % 5 === 0 ? ' rev' : '') + (w === semanaAtual ? ' atual' : '') + '"><div class="l2c-semana-cab"><b style="font-size:14px">Semana ' + String(w).padStart(2, '0') + '</b>' + (w % 5 === 0 ? '<span class="l2-chip" style="background:#f5b942;color:#1f1f1d;font-size:11px;padding:2px 7px">REVISÃO</span>' : '') + (w === semanaAtual ? '<span class="l2-chip" style="background:var(--lu-txt);color:var(--lu-sup);font-size:11px;padding:2px 7px">EM CURSO</span>' : '') +
         '<span class="l2-sub" style="flex:1">' + c + '/' + ms.length + ' metas (' + Math.round(c * 100 / ms.length) + '%) · ' + num(pag) + ' páginas</span><span style="font-size:12px;color:var(--lu-txt2)">término: <b style="color:var(--lu-txt)">' + ddmm(ultimaData(w)) + '</b></span></div>' +
-        ms.map((mt) => '<div class="l2c-meta"><span style="width:62px;font-weight:700;color:var(--lu-txt2)">META ' + esc(mt.numeroMeta) + '</span><span style="width:200px;font-weight:600">' + esc(mt.materia) + '</span><span style="flex:1;min-width:0;color:var(--lu-txt)">' + esc(mt.topico || '') + '</span>' + selo(mt) +
+        ms.map((mt) => '<div class="l2c-meta l2-item-mat" style="--mc:' + window.L2Cor(mt.materia) + '"><span style="width:62px;font-weight:700;color:var(--lu-txt2)">META ' + esc(mt.numeroMeta) + '</span><span class="l2-matnome" style="width:200px;font-weight:700">' + esc(mt.materia) + '</span><span style="flex:1;min-width:0;color:var(--lu-txt)">' + esc(mt.topico || '') + '</span>' + selo(mt) +
           '<button type="button" class="l2-btn l2-btn-sm" style="height:30px;border:0;background:transparent;color:var(--lu-acento-txt)" data-editar="' + esc(mt.id) + '">Editar</button></div>').join('') + '</div>';
     }).join('');
     h += '<section class="l2-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px"><h2 class="l2-h2" style="font-size:18px">Navegação por blocos de 5 semanas</h2></div>' +
@@ -25583,7 +25613,10 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
   .l2k-secao { border: 1px solid var(--lu-borda); border-radius: 14px; background: var(--lu-sup); overflow: hidden; margin-bottom: 12px; }
   .l2k-cab { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 16px 18px; }
   .l2k-num { width: 34px; height: 34px; border-radius: 99px; display: grid; place-items: center; font-weight: 700; font-size: 14px; background: var(--lu-sup2); color: var(--lu-txt); }
-  .l2k-secao.ativa .l2k-num { background: #f5b942; color: #1f1f1d; }
+  .l2k-secao { border-left: 4px solid var(--sc, var(--lu-borda)); }
+  .l2k-num { background: color-mix(in srgb, var(--sc) 14%, transparent) !important; color: var(--sc) !important; }
+  .l2k-secao.ativa .l2k-num { background: var(--sc) !important; color: #fff !important; }
+  .l2k-cab { background: color-mix(in srgb, var(--sc) 5%, transparent); }
   .l2k-meta { display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; color: var(--lu-txt2); margin-top: 4px; }
   .l2k-meta b { color: var(--lu-txt); font-variant-numeric: tabular-nums; }
   .l2k-conc { display: flex; align-items: center; gap: 10px; min-width: 200px; }
@@ -25693,13 +25726,13 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
 
   function secao(n, titulo, sub, ativa, nTop, nCards, feitos, total, corpo, acao) {
     const pct = total ? Math.round(feitos * 100 / total) : 0;
-    return '<section class="l2k-secao' + (ativa ? ' ativa' : '') + '"><div class="l2k-cab"><span class="l2k-num">' + n + '</span><div style="min-width:0"><b style="font-size:16px">' + titulo + '</b>' + (sub ? '<span class="l2-sub" style="margin-left:8px">' + sub + '</span>' : '') +
+    return '<section class="l2k-secao' + (ativa ? ' ativa' : '') + '" style="--sc:' + ['', '#7c3aed', '#2563eb', '#b7791f'][n] + '"><div class="l2k-cab"><span class="l2k-num">' + n + '</span><div style="min-width:0"><b style="font-size:16px">' + titulo + '</b>' + (sub ? '<span class="l2-sub" style="margin-left:8px">' + sub + '</span>' : '') +
       '<div class="l2k-meta">' + (nTop != null ? '<span><b>' + nTop + '</b> ' + (nTop === 1 ? 'tópico' : 'tópicos') + '</span>' : '') + '<span><b>' + nCards + '</b> cartões</span>' +
       '<span class="l2k-conc">Conclusão <b>' + feitos + ' de ' + total + '</b><span class="l2-barra"><i style="width:' + pct + '%"></i></span></span></div></div>' + (acao || '') + '</div>' + (corpo || '') + '</section>';
   }
   function linhaTopico(d, etiqueta) {
-    return '<div class="l2k-top" role="button" tabindex="0" data-top="' + esc(d.id) + '">' + pill(d.pct, d.nunca) +
-      '<div style="min-width:0"><span class="l2-eyebrow">' + esc(etiqueta || d.top.materia || '') + '</span><b style="display:block;font-size:14px">' + esc(d.top.topico || '') + '</b></div>' +
+    return '<div class="l2k-top l2-item-mat" style="--mc:' + window.L2Cor(d.top.materia) + '" role="button" tabindex="0" data-top="' + esc(d.id) + '">' + pill(d.pct, d.nunca) +
+      '<div style="min-width:0"><span class="l2-eyebrow l2-matnome">' + esc(etiqueta || d.top.materia || '') + '</span><b style="display:block;font-size:14px">' + esc(d.top.topico || '') + '</b></div>' +
       '<span style="font-size:13px;color:var(--lu-txt2);font-variant-numeric:tabular-nums">' + d.feitos + ' de ' + d.cards.length + ' hoje</span><span style="color:var(--lu-txt3)">›</span></div>';
   }
 
