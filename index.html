@@ -25383,6 +25383,20 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
     h += '<div id="l2CronCorpo">';
     if (atrasos) h += '<div class="l2-aviso" style="flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px"><div><b style="font-size:15px">' + atrasos + (atrasos === 1 ? ' leitura atrasada' : ' leituras atrasadas') + '</b><div style="font-size:13px">Ao reorganizar, a parte atrasada vira a de hoje e as demais acompanham.</div></div><button type="button" class="l2-btn l2-btn-pri" id="l2cReorg2">Reorganizar (atraso)</button></div>';
 
+    const tot = todas.length, conc = todas.filter((x) => x.status === 'Concluído').length;
+    const semanasConc = Array.from(new Set(todas.map((x) => x.numeroSemana))).filter((w) => todas.filter((x) => x.numeroSemana === w).every((x) => x.status === 'Concluído')).length;
+    let lidas = 0; todas.forEach((mt) => (mt.subtopicos || []).forEach((st) => (st.partesStatus || []).forEach((ps, j) => { if (ps && ps.concluida) lidas += cota(st, mt.totalPartes, j); })));
+    const ultimaData = (w) => { let d = ''; todas.filter((x) => x.numeroSemana === w).forEach((x) => (x.detalhesPartes || []).forEach((pt, j) => { const dd = dataParte(x, j); if (dd > d) d = dd; })); return d; };
+    const proxRev = Math.ceil(semanaAtual / 5) * 5 === semanaAtual ? semanaAtual + 5 : Math.ceil(semanaAtual / 5) * 5;
+    const ehRev = semanaAtual % 5 === 0;
+    const mRef = m || todas.find((x) => x.status !== 'Concluído') || null;
+    h += '<section class="l2-card" style="margin-bottom:14px;display:flex;flex-direction:column;gap:12px"><div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap"><h2 class="l2-h2" style="font-size:18px">Plano de 50 semanas</h2>' +
+      '<span style="font-size:13px"><b>' + conc + '/' + tot + ' metas (' + (tot ? Math.round(conc * 100 / tot) : 0) + '%)</b> · semanas ' + semanasConc + '/50 · ' + num(lidas) + ' pág. lidas</span></div>' +
+      '<div class="l2-barra" style="height:8px"><i style="width:' + (tot ? Math.round(conc * 100 / tot) : 0) + '%"></i></div>' +
+      '<div class="l2-grid" style="grid-template-columns:repeat(5,minmax(0,1fr))">' +
+      [[m ? 'Meta atual' : 'Próxima meta', mRef ? 'Meta ' + mRef.numeroMeta + ' · S' + String(mRef.numeroSemana).padStart(2, '0') : '—', mRef ? mRef.materia + (m ? '' : ' · ' + ddmm(dataParte(mRef, 0))) : ''], ['Semana atual', String(semanaAtual).padStart(2, '0') + ' de 50', ultimaData(semanaAtual) ? 'até ' + ddmm(ultimaData(semanaAtual)) : ''], ['Próx. revisão', 'Semana ' + String(proxRev).padStart(2, '0'), ddmmaa(ultimaData(proxRev))], ['Metade (S25)', ddmmaa(ultimaData(25)), 'previsão'], ['Fim (50 sem.)', ddmmaa(ultimaData(50)), 'previsão']]
+        .map(([r, v, sb]) => '<div style="padding:10px 12px;border-radius:10px;background:var(--lu-sup2)"><span style="display:block;font-size:12px;color:var(--lu-txt2)">' + r + '</span><b style="font-size:15px">' + esc(v) + '</b><span style="display:block;font-size:12px;color:var(--lu-txt3)">' + esc(sb) + '</span></div>').join('') + '</div></section>';
+
     /* ===== estudo do dia ===== */
     if (m) {
       const n = m.totalPartes;
@@ -25446,19 +25460,10 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
         '<button type="button" class="l2-btn l2-btn-sm" style="height:30px" data-parte="' + esc(mt.id) + '|' + j + '|' + (!feita) + '">' + (feita ? 'Desfazer' : 'Concluir parte') + '</button></div></div>' });
     }));
     cartoes.sort((a, b) => a.ord.localeCompare(b.ord));
-    const tot = todas.length, conc = todas.filter((x) => x.status === 'Concluído').length;
-    const semanasConc = Array.from(new Set(todas.map((x) => x.numeroSemana))).filter((w) => todas.filter((x) => x.numeroSemana === w).every((x) => x.status === 'Concluído')).length;
-    let lidas = 0; todas.forEach((mt) => (mt.subtopicos || []).forEach((st) => (st.partesStatus || []).forEach((ps, j) => { if (ps && ps.concluida) lidas += cota(st, mt.totalPartes, j); })));
-    const ultimaData = (w) => { let d = ''; todas.filter((x) => x.numeroSemana === w).forEach((x) => (x.detalhesPartes || []).forEach((pt, j) => { const dd = dataParte(x, j); if (dd > d) d = dd; })); return d; };
-    const proxRev = Math.ceil(semanaAtual / 5) * 5 === semanaAtual ? semanaAtual + 5 : Math.ceil(semanaAtual / 5) * 5;
-    const ehRev = semanaAtual % 5 === 0;
     h += '<section class="l2-card" style="margin-bottom:14px;display:flex;flex-direction:column;gap:14px"><div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap"><div><div style="display:flex;align-items:center;gap:8px"><h2 class="l2-h2" style="font-size:18px">Semana ' + String(semanaAtual).padStart(2, '0') + ' · divisão diária das metas</h2>' + (ehRev ? '<span class="l2-chip" style="background:#f5b942;color:#1f1f1d;font-size:11px">SEMANA DE REVISÃO</span>' : '') + '</div><span class="l2-sub">Cada cartão mostra as páginas de cada apostila naquele dia</span></div>' +
-      '<span style="font-size:13px"><b>' + conc + '/' + tot + ' metas (' + (tot ? Math.round(conc * 100 / tot) : 0) + '%)</b> · semanas ' + semanasConc + '/50 · ' + num(lidas) + ' pág. lidas</span></div>' +
-      '<div class="l2-barra" style="height:8px"><i style="width:' + (tot ? Math.round(conc * 100 / tot) : 0) + '%"></i></div>' +
+      '</div>' +
       '<div class="l2-grid l2-g3">' + (cartoes.map((c) => c.html).join('') || '<div class="l2-vazio">Sem metas nesta semana.</div>') + '</div>' +
-      '<div class="l2-grid" style="grid-template-columns:repeat(5,minmax(0,1fr))">' +
-      [['Meta atual', m ? 'Meta ' + m.numeroMeta + ' · S' + String(m.numeroSemana).padStart(2, '0') : '—', m ? m.materia : ''], ['Semana atual', String(semanaAtual).padStart(2, '0') + ' de 50', ultimaData(semanaAtual) ? 'até ' + ddmm(ultimaData(semanaAtual)) : ''], ['Próx. revisão', 'Semana ' + String(proxRev).padStart(2, '0'), ddmmaa(ultimaData(proxRev))], ['Metade (S25)', ddmmaa(ultimaData(25)), 'previsão'], ['Fim (50 sem.)', ddmmaa(ultimaData(50)), 'previsão']]
-        .map(([r, v, sb]) => '<div style="padding:10px 12px;border-radius:10px;background:var(--lu-sup2)"><span style="display:block;font-size:12px;color:var(--lu-txt2)">' + r + '</span><b style="font-size:15px">' + esc(v) + '</b><span style="display:block;font-size:12px;color:var(--lu-txt3)">' + esc(sb) + '</span></div>').join('') + '</div></section>';
+'</section>';
 
     /* ===== blocos de 5 semanas ===== */
     const ini5 = (blocoSel - 1) * 5 + 1;
