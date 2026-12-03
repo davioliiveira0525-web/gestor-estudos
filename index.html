@@ -24852,7 +24852,7 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
       const key = freqMes + '-' + String(d).padStart(2, '0');
       const futuro = key > h;
       const n = futuro ? 0 : nivelDia(seq.hc[key], seq.qd[key]) || ((seq.ld[key] || []).length ? 1 : 0);
-      if (!futuro) { passados++; if (n > 0) ativos++; }
+      if (!futuro && key >= FREQ_INICIO) { passados++; if (n > 0) ativos++; }
       cal += '<button type="button" data-dia="' + key + '" class="l2-n' + n + (key === freqSel ? ' sel' : '') + '"' + (futuro ? ' disabled' : '') + ' aria-label="Dia ' + d + '">' + d + '</button>';
     }
     const dias7 = []; for (let k = 6; k >= 0; k--) dias7.push(addDias(h, -k));
