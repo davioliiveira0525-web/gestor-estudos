@@ -1035,13 +1035,6 @@
       color: #2c387e !important;
     }
 
-    html:not(.dark) .bg-emerald-950,
-    html:not(.dark) .bg-emerald-950\/60,
-    html:not(.dark) .bg-emerald-950\/50,
-    html:not(.dark) .bg-emerald-950\/40,
-    html:not(.dark) .bg-emerald-950\/30,
-    html:not(.dark) .bg-emerald-950\/25,
-    html:not(.dark) .bg-emerald-950\/20 {
       background-color: #e3f1eb !important;
       border-color: #9acbb7 !important;
       color: #144534 !important;
@@ -1052,12 +1045,6 @@
       color: #17543e !important;
     }
 
-    html:not(.dark) .bg-rose-950,
-    html:not(.dark) .bg-rose-950\/60,
-    html:not(.dark) .bg-rose-950\/50,
-    html:not(.dark) .bg-rose-950\/40,
-    html:not(.dark) .bg-rose-950\/30,
-    html:not(.dark) .bg-rose-950\/20 {
       background-color: #f6e6e8 !important;
       border-color: #dfaab2 !important;
       color: #691926 !important;
@@ -12479,12 +12466,13 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
         const cotaBasePorDia = Math.floor(paginasTotalAssunto / totalPartes);
         const resto = paginasTotalAssunto % totalPartes;
 
-        const cotaHoje = pdfConcluido ? 0 : cotaBasePorDia + (parteAtivaIndex < resto ? 1 : 0);
+        const cotaParte = (p) => (typeof window.lumenCotaParte === 'function' ? window.lumenCotaParte(st, totalPartes, p) : cotaBasePorDia + (p < resto ? 1 : 0));
+        const cotaHoje = pdfConcluido ? 0 : cotaParte(parteAtivaIndex);
         somaLeituraHoje += cotaHoje;
 
         let paginasLidasAcumuladas = 0;
         for (let p = 0; p < partesConcluidas; p++) {
-          paginasLidasAcumuladas += (cotaBasePorDia + (p < resto ? 1 : 0));
+          paginasLidasAcumuladas += cotaParte(p);
         }
         paginasLidasAcumuladas = pdfConcluido
           ? paginasTotalAssunto
@@ -17737,8 +17725,11 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
    * ======================================================================== */
   function cotaCelula(st, n, p) {
     const pag = Math.max(0, Number(st.paginas || 0));
+    /* páginas ajustadas à mão por parte (Lumen 2: "Ajustar páginas"): valem enquanto somarem o total da apostila */
+    if (Array.isArray(st.cotas) && st.cotas.length === n && st.cotas.reduce((a, x) => a + Math.max(0, Number(x || 0)), 0) === pag) return Math.max(0, Number(st.cotas[p] || 0));
     return Math.floor(pag / n) + (p < (pag % n) ? 1 : 0);
   }
+  window.lumenCotaParte = function (st, n, p) { return cotaCelula(st, n, p); };
   function celulaExigida(st, n, p) {
     return Number(st.paginas || 0) === 0 ? true : cotaCelula(st, n, p) > 0;
   }
@@ -17889,6 +17880,30 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
     await finalizarAlteracaoMeta(m, marcado
       ? '"' + st.nome + '" — parte ' + (p + 1) + ' concluída. As demais atividades continuam como estavam.'
       : '"' + st.nome + '" — parte ' + (p + 1) + ' voltou a ficar pendente.');
+  };
+
+  /* Lumen 2 — salva o total de páginas de cada apostila e quantas páginas cabem em cada parte */
+  window.lumenSalvarPaginasMeta = async function (idMeta, ajustes) {
+    const m = CRON_METAS.find((x) => x.id === idMeta);
+    if (!m) return false;
+    normalizarPartesPorPdf(m);
+    window.__fcxStatusAnterior = m.status;
+    const n = m.totalPartes;
+    (ajustes || []).forEach((a) => {
+      const st = m.subtopicos[a.i]; if (!st) return;
+      const total = Math.max(0, Math.round(Number(a.total || 0)));
+      st.paginas = total;
+      const cotas = Array.isArray(a.cotas) ? a.cotas.map((x) => Math.max(0, Math.round(Number(x || 0)))) : null;
+      if (cotas && cotas.length === n && cotas.reduce((x, y) => x + y, 0) === total) st.cotas = cotas; else delete st.cotas;
+    });
+    const somaDoutrina = m.subtopicos.filter((st) => st.categoria !== 'LEI_SECA').reduce((a, st) => a + Number(st.paginas || 0), 0);
+    if (somaDoutrina > 0) m.paginasTotal = somaDoutrina;
+    (m.detalhesPartes || []).forEach((pt, p) => {
+      pt.paginasParte = m.subtopicos.filter((st) => st.categoria !== 'LEI_SECA').reduce((a, st) => a + cotaCelula(st, n, p), 0);
+    });
+    await finalizarAlteracaoMeta(m, 'Páginas atualizadas. As próximas partes já seguem a nova divisão.');
+    try { if (typeof renderizarDashboardCronograma === 'function') renderizarDashboardCronograma(); } catch (e) { /* ignora */ }
+    return true;
   };
 
   window.alternarConclusaoParteMeta = async function (idMeta, idxParte, marcado) {
@@ -24405,6 +24420,11 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
      ===================================================================== -->
 <style id="lumen2Estilo">
   :root { --l2-ok: #1a7f37; --l2-okbg: #e6f4ea; --l2-er: #b42318; --l2-erbg: #fde8e7; --l2-erforte: #d64532; }
+  .l2 { --lu-txt3: #6b6a64; } html.dark .l2 { --lu-txt3: #a3a29a; }
+  /* leitura no modo claro: tons pensados para fundo escuro ganham versão clara */
+  html:not(.dark) .text-sky-300, html:not(.dark) .text-sky-400 { color: #1d5fa8 !important; }
+  html:not(.dark) .bg-amber-950\/50, html:not(.dark) .bg-amber-950\/40, html:not(.dark) .bg-amber-950\/30, html:not(.dark) .bg-amber-950 { background-color: #fff3d6 !important; }
+  html:not(.dark) .bg-amber-950\/50 *, html:not(.dark) .bg-amber-950\/40 *, html:not(.dark) .bg-amber-950 * { color: #5f4a1c; }
   html.dark { --l2-ok: #4ade80; --l2-okbg: rgba(34,197,94,.14); --l2-er: #f87171; --l2-erbg: rgba(239,68,68,.14); --l2-erforte: #ef4444; }
 
   /* ---------- navegação: some o que foi movido (continua acessível por Ajustes) ---------- */
@@ -24419,7 +24439,7 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
   .l2 { color: var(--lu-txt); }
   .l2 * { box-sizing: border-box; }
   .l2 [hidden] { display: none !important; }
-  .l2 select { color-scheme: light dark; }
+  .l2 select { color-scheme: light dark; background-color: var(--lu-sup) !important; color: var(--lu-txt) !important; border: 1px solid var(--lu-borda) !important; }
   .l2-topo { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px; margin-bottom: 16px; }
   .l2-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--lu-txt3); }
   .l2-titulo { margin: 2px 0 0; font-size: 26px; font-weight: 700; letter-spacing: -.02em; color: var(--lu-txt); }
@@ -24619,9 +24639,12 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
     metas().forEach((m) => (m.subtopicos || []).forEach((st) => (st.partesStatus || []).forEach((ps, p) => {
       if (!ps || !ps.concluida || !ps.data) return;
       const d = String(ps.data).slice(0, 10);
-      const rot = m.materia + ' · Meta ' + m.numeroMeta + ', parte ' + (p + 1);
-      (out[d] = out[d] || []).indexOf(rot) < 0 && out[d].push(rot);
+      const dia = out[d] = out[d] || [];
+      let g = dia.find((x) => x.id === m.id);
+      if (!g) { g = { id: m.id, materia: m.materia, meta: m.numeroMeta, semana: m.numeroSemana, partes: [] }; dia.push(g); }
+      if (g.partes.indexOf(p + 1) < 0) g.partes.push(p + 1);
     })));
+    Object.values(out).forEach((dia) => { dia.forEach((g) => g.partes.sort((a, b) => a - b)); dia.sort((a, b) => (a.semana - b.semana) || (a.meta - b.meta)); });
     return out;
   }
   /* faixa de páginas de uma apostila (subtópico) numa parte da meta */
@@ -24703,6 +24726,7 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
       const r = anterior.apply(this, arguments);
       if (ehPC() && area === 'questoes') { const aq = $('area-questoes'); if (aq) aq.classList.add('l2-modo-novo'); tentar(prepararQuestoes); }
       if (ehPC() && area === 'desempenho') tentar(prepararDesempenho);
+      if (ehPC() && area === 'organizacao') tentar(() => window.L2Cron && window.L2Cron.preparar());
       return r;
     };
     novo.__l2 = true;
@@ -24830,8 +24854,10 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
     const dSel = new Date(freqSel + 'T12:00:00');
     const tituloDia = (freqSel === h ? 'Hoje, ' : '') + dSel.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' });
     const apQ = qd ? pct(qd.a, qd.q) : null;
-    const leitura = ld.length ? '<span class="l2-pill ok" style="width:auto;padding:3px 10px">✓ Feita</span><span style="font-size:13px">' + esc(ld.join(' · ')) + '</span>'
-      : '<span class="l2-pill nv">Não feita</span><span class="l2-sub">sem marcação no cronograma</span>';
+    const partesTxt = (ps) => (ps.length === 1 ? 'parte ' + ps[0] : 'partes ' + ps.slice(0, -1).join(', ') + ' e ' + ps[ps.length - 1]);
+    const leituraLista = ld.slice(0, 4).map((g) => '<div style="display:flex;justify-content:space-between;gap:12px;font-size:13px;padding:6px 0;border-top:1px solid var(--lu-borda)"><span><b style="font-weight:600">' + esc(g.materia) + '</b> · Meta ' + esc(g.meta) + '</span><span style="color:var(--lu-txt2);white-space:nowrap">' + partesTxt(g.partes) + '</span></div>').join('') +
+      (ld.length > 4 ? '<div class="l2-sub" style="font-size:12px;padding-top:6px;border-top:1px solid var(--lu-borda)">+ ' + (ld.length - 4) + ' metas</div>' : '');
+    const leitura = ld.length ? '<span class="l2-pill ok" style="width:auto;padding:3px 10px">✓ Feita</span>' : '<span class="l2-pill nv">Não feita</span><span class="l2-sub">sem marcação no cronograma</span>';
     box.innerHTML = '<div style="display:flex;flex-wrap:wrap;gap:28px;justify-content:center">' +
       '<div style="flex:0 1 300px;display:flex;flex-direction:column;align-items:center;gap:12px">' +
       '<div style="align-self:stretch;display:flex;justify-content:space-between;align-items:center"><h2 class="l2-h2">Frequência</h2><div style="display:flex;align-items:center;gap:2px">' +
@@ -24841,7 +24867,7 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
       '<div style="display:flex;gap:18px;font-size:13px;color:var(--lu-txt2)"><span><b style="font-size:18px;color:var(--lu-txt)">' + seq.atual + '</b> seguidos</span><span><b style="font-size:18px;color:var(--lu-txt)">' + seq.recorde + '</b> recorde</span><span><b style="font-size:18px;color:var(--lu-txt)">' + ativos + '</b>/' + passados + ' no mês</span></div></div>' +
       '<div style="flex:1 1 520px;min-width:0;display:flex;flex-direction:column;gap:14px"><h2 class="l2-h2">Últimos 7 dias</h2><div class="l2-dias7">' + sete + '</div>' +
       '<div style="border-radius:12px;background:var(--lu-sup2);padding:16px;display:flex;flex-direction:column;gap:12px"><b style="font-size:14px;text-align:center;text-transform:capitalize">' + esc(tituloDia) + '</b>' +
-      '<div style="background:var(--lu-sup);border:1px solid var(--lu-borda);border-radius:10px;padding:10px 14px;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap"><span class="l2-eyebrow" style="letter-spacing:.05em">Leitura da apostila</span>' + leitura + '</div>' +
+      '<div style="background:var(--lu-sup);border:1px solid var(--lu-borda);border-radius:10px;padding:10px 14px;display:flex;flex-direction:column;gap:6px"><div style="display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap"><span class="l2-eyebrow" style="letter-spacing:.05em">Leitura da apostila</span>' + leitura + '</div>' + (ld.length ? '<div>' + leituraLista + '</div>' : '') + '</div>' +
       '<div class="l2-grid l2-g2" style="grid-template-columns:repeat(2,minmax(0,1fr))">' +
       '<div style="background:var(--lu-sup);border:1px solid var(--lu-borda);border-radius:10px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:6px"><span class="l2-eyebrow">Questões</span><div style="display:flex;align-items:baseline;gap:10px"><b style="font-size:26px">' + (qd ? num(qd.q) : '—') + '</b>' + (qd ? pill(apQ) : '') + '</div></div>' +
       '<div style="background:var(--lu-sup);border:1px solid var(--lu-borda);border-radius:10px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:6px"><span class="l2-eyebrow">Cartões</span><div style="display:flex;align-items:baseline;gap:12px"><b style="font-size:26px">' + (hc && hc.r ? num(hc.r) : '—') + '</b>' + (hc && hc.r ? '<span class="l2-sub">' + dur(hc.s) + ' · ' + Math.round(hc.s / hc.r) + 's/cartão</span>' : '') + '</div></div>' +
@@ -25150,6 +25176,304 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', aguardar); else aguardar();
   window.LUMEN2 = { renderHoje, renderQuestoes, renderDesQuestoes, abrirGerenciar };
+})();
+</script>
+
+<!-- LUMEN 2 — CRONOGRAMA NO VISUAL NOVO (estudo do dia por apostila, semana em curso, marcos, blocos de 5 semanas).
+     A tela antiga continua inteira: menu "⋯" › "Tela completa antiga". -->
+<style id="lumen2Cron">
+  #area-organizacao.l2-modo-novo > :not(#l2Cron) { display: none !important; }
+  #area-organizacao:not(.l2-modo-novo) #l2CronCorpo { display: none; }
+  .l2c-apost { padding: 12px 16px; border-bottom: 1px solid var(--lu-borda); display: flex; flex-direction: column; gap: 10px; }
+  .l2c-apost:last-child { border-bottom: 0; }
+  .l2c-linha { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 16px; align-items: center; }
+  .l2c-ajuste { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 10px; background: #fffbf1; border: 1px solid #f3dca8; }
+  html.dark .l2c-ajuste { background: rgba(245,185,66,.07); border-color: rgba(245,185,66,.3); }
+  .l2c-ajuste label, .l2c-ajuste .r { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; color: var(--lu-txt); }
+  .l2c-ajuste .r > span:first-child, .l2c-ajuste label > span:first-child { width: 160px; font-weight: 600; }
+  .l2c-ajuste input { width: 72px; height: 36px; border: 2px solid #f5b942; border-radius: 8px; text-align: center; font-weight: 600; font-size: 14px; background: var(--lu-sup); color: var(--lu-txt); }
+  .l2c-parte { font-size: 12px; padding: 5px 9px; border-radius: 8px; border: 1px solid var(--lu-borda); background: var(--lu-sup); font-variant-numeric: tabular-nums; }
+  .l2c-parte.hoje { background: #f5b942; border-color: #f5b942; color: #1f1f1d; font-weight: 700; }
+  .l2c-parte.feita { background: var(--lu-sup2); color: var(--lu-txt3); border-color: transparent; }
+  .l2c-dia { display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: 12px; border: 1px solid var(--lu-borda); background: var(--lu-sup); }
+  .l2c-dia.hoje { border: 2px solid #f5b942; background: #fffbf1; }
+  html.dark .l2c-dia.hoje { background: rgba(245,185,66,.07); }
+  .l2c-dia.feita { opacity: .75; }
+  .l2c-semana { border: 1px solid var(--lu-borda); border-radius: 12px; overflow: hidden; margin-top: 10px; background: var(--lu-sup); }
+  .l2c-semana.rev { background: #fffbf1; } html.dark .l2c-semana.rev { background: rgba(245,185,66,.06); }
+  .l2c-semana.atual { border: 2px solid var(--lu-txt); }
+  .l2c-semana-cab { display: flex; align-items: center; gap: 10px; padding: 10px 14px; flex-wrap: wrap; border-bottom: 1px solid var(--lu-borda); }
+  .l2c-meta { display: flex; align-items: center; gap: 10px; padding: 8px 14px; font-size: 13px; border-top: 1px solid var(--lu-borda); }
+  .l2c-meta:first-child { border-top: 0; }
+  .l2c-selo { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 99px; white-space: nowrap; background: var(--lu-sup2); color: var(--lu-txt2); }
+  .l2c-selo.ok { background: #1f1f1d; color: #f2f1ec; } html.dark .l2c-selo.ok { background: #f2f1ec; color: #1f1f1d; }
+  .l2c-selo.hoje { background: #f5b942; color: #1f1f1d; }
+  .l2c-selo.and { background: #fff3d6; color: #8a5a0b; } html.dark .l2c-selo.and { background: rgba(245,185,66,.18); color: #f5c76a; }
+  .l2c-selo.atr { background: var(--l2-erbg); color: var(--l2-er); }
+  .l2c-blocos { display: flex; gap: 6px; flex-wrap: wrap; }
+  .l2c-blocos button { height: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--lu-borda); background: var(--lu-sup); color: var(--lu-txt2); font-size: 12px; font-weight: 600; cursor: pointer; }
+  .l2c-blocos button.on { background: #1f1f1d; border-color: #1f1f1d; color: #f2f1ec; }
+  html.dark .l2c-blocos button.on { background: #f5b942; border-color: #f5b942; color: #1f1f1d; }
+</style>
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const hoje = () => { try { return (typeof ESTADO !== 'undefined' && ESTADO && ESTADO.hojeYMD) || ymd(new Date()); } catch (e) { return ymd(new Date()); } };
+  const metas = () => { try { return typeof CRON_METAS !== 'undefined' ? (CRON_METAS || []) : []; } catch (e) { return []; } };
+  const ddmm = (s) => { const p = String(s || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] : '—'; };
+  const ddmmaa = (s) => { const p = String(s || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : '—'; };
+  const semNome = (s) => { const d = new Date(s + 'T12:00:00'); return ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][d.getDay()]; };
+  const num = (n) => Number(n || 0).toLocaleString('pt-BR');
+  const tentar = (fn) => { try { return fn(); } catch (e) { console.warn('[Lumen 2 · cronograma]', e); return undefined; } };
+  const cota = (st, n, p) => Number((window.lumenCotaParte || window.fcxCotaCelula)(st, n, p) || 0);
+  const exigida = (st, n, p) => (typeof window.fcxCelulaExigida === 'function' ? !!window.fcxCelulaExigida(st, n, p) : true);
+  const ini = (st, n, p) => { let a = 1; for (let j = 0; j < p; j++) a += cota(st, n, j); return a; };
+  const feitaCel = (st, p) => !!(st.partesStatus && st.partesStatus[p] && st.partesStatus[p].concluida);
+  const parteFeita = (m, p) => (m.subtopicos || []).every((st) => !exigida(st, m.totalPartes, p) || feitaCel(st, p));
+  const dataParte = (m, p) => { const pt = (m.detalhesPartes || [])[p] || {}; return pt.dataPlanejada || pt.dataPrevistaParte || ''; };
+
+  let editando = false, rascunho = null, blocoSel = null;
+
+  /* ---------- divisão automática ---------- */
+  function dividir(total, n) { const out = []; for (let j = 0; j < n; j++) out.push(Math.floor(total / n) + (j < total % n ? 1 : 0)); return out; }
+  /* mantém as partes até k (k incluso); o que sobra vai, por igual, para as partes seguintes */
+  function redistribuir(cotas, total, k) {
+    const n = cotas.length, out = cotas.slice();
+    const usados = out.slice(0, k + 1).reduce((a, x) => a + x, 0);
+    const resto = Math.max(0, total - usados), faltam = n - 1 - k;
+    if (faltam <= 0) { out[n - 1] = Math.max(0, total - out.slice(0, n - 1).reduce((a, x) => a + x, 0)); return out; }
+    dividir(resto, faltam).forEach((c, j) => { out[k + 1 + j] = c; });
+    return out;
+  }
+
+  function plano() { return tentar(() => window.fcxPlanoDeHoje && window.fcxPlanoDeHoje()) || null; }
+
+  function preparar() {
+    const area = $('area-organizacao'); if (!area) return;
+    if (!$('l2Cron')) { const d = document.createElement('div'); d.id = 'l2Cron'; d.className = 'l2'; area.insertBefore(d, area.firstChild); }
+    area.classList.add('l2-modo-novo');
+    render();
+  }
+  function abrirAntigo() {
+    const area = $('area-organizacao'); if (area) area.classList.remove('l2-modo-novo');
+    tentar(() => window.irParaSubAbaOrganizacao('cronograma'));
+    if (area) area.classList.remove('l2-modo-novo');
+    render();
+  }
+
+  function render() {
+    const box = $('l2Cron'); if (!box) return;
+    const area = $('area-organizacao');
+    const novo = area && area.classList.contains('l2-modo-novo');
+    const P = plano();
+    const todas = metas();
+    const m = P && P.hoje ? P.hoje.m : (P && P.meta) || null;
+    const p = P && P.hoje ? P.hoje.p : (m ? Math.max(0, (m.detalhesPartes || []).findIndex((pt, j) => !parteFeita(m, j))) : 0);
+    const sel = $('cronInputDiasPorMeta');
+    const cad = sel ? sel.value : '3';
+    const opcoesCad = [['1', '1 dia'], ['1.5', '1,5 dia'], ['2', '2 dias'], ['3', '3 dias (padrão)'], ['4', '4 dias']];
+    const atrasos = (P && P.pendencias) ? P.pendencias.length : 0;
+    const semanaAtual = m ? m.numeroSemana : ((todas.find((x) => x.status !== 'Concluído') || {}).numeroSemana || 1);
+    if (blocoSel == null) blocoSel = Math.ceil(semanaAtual / 5);
+
+    let h = '<div class="l2-topo"><div><div class="l2-eyebrow">Bloco ' + Math.ceil(semanaAtual / 5) + ' · Semanas ' + String((Math.ceil(semanaAtual / 5) - 1) * 5 + 1).padStart(2, '0') + ' a ' + String(Math.ceil(semanaAtual / 5) * 5).padStart(2, '0') + '</div><h1 class="l2-titulo">Cronograma</h1></div>' +
+      '<div class="l2-acoes">' + (novo ? '' : '<button type="button" class="l2-btn" id="l2cVoltar">← Voltar ao cronograma</button>') +
+      '<label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--lu-txt2)">Dias por meta <select id="l2cCad" style="height:42px;border:1px solid var(--lu-borda);border-radius:10px;padding:0 10px;background:var(--lu-sup);color:var(--lu-txt);font-size:14px">' +
+      opcoesCad.map(([v, r]) => '<option value="' + v + '"' + (String(cad) === v ? ' selected' : '') + '>' + r + '</option>').join('') + '</select></label>' +
+      '<button type="button" class="l2-btn" id="l2cReorg" title="Use só quando estiver atrasado: a parte atrasada vira a de hoje e as demais acompanham">Reorganizar (atraso)</button>' +
+      '<div class="l2-menu"><button type="button" class="l2-btn l2-btn-ico" id="l2cMaisBtn" aria-haspopup="true" aria-expanded="false" aria-label="Mais ações do cronograma">⋯</button><div class="l2-menu-box" id="l2cMais" hidden role="menu">' +
+      '<button type="button" role="menuitem" data-c="datas">Ajustar datas</button>' +
+      (m ? '<button type="button" role="menuitem" data-c="editar">Editar meta de hoje (assuntos, lei seca, súmulas)</button>' : '') +
+      '<button type="button" role="menuitem" data-c="excel">Exportar planilha (.xlsx)</button>' +
+      '<button type="button" role="menuitem" data-c="antigo">Tela completa antiga</button></div></div></div></div>';
+
+    h += '<div id="l2CronCorpo">';
+    if (atrasos) h += '<div class="l2-aviso" style="flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px"><div><b style="font-size:15px">' + atrasos + (atrasos === 1 ? ' leitura atrasada' : ' leituras atrasadas') + '</b><div style="font-size:13px">Ao reorganizar, a parte atrasada vira a de hoje e as demais acompanham.</div></div><button type="button" class="l2-btn l2-btn-pri" id="l2cReorg2">Reorganizar (atraso)</button></div>';
+
+    /* ===== estudo do dia ===== */
+    if (m) {
+      const n = m.totalPartes;
+      const rasc = editando && rascunho && rascunho.id === m.id ? rascunho : null;
+      const itens = (m.subtopicos || []).map((st, i) => ({ st, i })).filter(({ st }) => exigida(st, n, p) || Number(st.paginas || 0) > 0);
+      const linhas = itens.map(({ st, i }) => {
+        const total = rasc ? rasc.ap[i].total : Number(st.paginas || 0);
+        const cotas = rasc ? rasc.ap[i].cotas : Array.from({ length: n }, (_, j) => cota(st, n, j));
+        const de = cotas.slice(0, p).reduce((a, x) => a + x, 0) + 1, q = cotas[p] || 0, ate = de + q - 1;
+        const feita = feitaCel(st, p);
+        const lei = st.categoria === 'LEI_SECA';
+        let l = '<div class="l2c-apost"><div class="l2c-linha"><div style="min-width:0"><span class="l2-eyebrow" style="color:' + (lei ? 'var(--lu-acento-txt)' : 'var(--lu-acento-txt)') + '">' + (lei ? 'Lei seca' : 'Apostila') + '</span><b style="display:block;font-size:14px' + (feita ? ';text-decoration:line-through;color:var(--lu-txt3)' : '') + '">' + esc(st.nome) + '</b></div>' +
+          '<div style="text-align:right">' + (total > 0 ? '<b style="display:block;font-size:15px;font-variant-numeric:tabular-nums">Pág. ' + de + ' a ' + ate + '</b><span style="font-size:12px;color:var(--lu-txt3)">' + q + ' páginas</span>' : '<span class="l2-sub">sem contagem de páginas</span>') + '</div>' +
+          (editando ? '<span></span>' : '<button type="button" class="l2-btn l2-btn-sm" data-cel="' + i + '" data-marcar="' + (!feita) + '">' + (feita ? 'Desfazer' : 'Concluir') + '</button>') + '</div>';
+        if (editando) {
+          l += '<div class="l2c-ajuste"><label><span>1. Total da apostila</span><input type="number" min="0" value="' + total + '" data-tot="' + i + '" aria-label="Total de páginas da apostila"> <span>páginas · dividida em ' + n + (n === 1 ? ' parte' : ' partes') + ' automaticamente</span></label>' +
+            (total > 0 ? '<div class="r"><span>2. Hoje li até a pág.</span><button type="button" class="l2-btn l2-btn-sm l2-btn-ico" style="width:36px" data-menos="' + i + '" aria-label="Uma página a menos">−</button><input type="number" min="' + de + '" value="' + ate + '" data-ate="' + i + '" aria-label="Página em que parou hoje"><button type="button" class="l2-btn l2-btn-sm l2-btn-ico" style="width:36px" data-mais="' + i + '" aria-label="Uma página a mais">+</button>' +
+              '<span style="color:var(--lu-txt2)">' + (() => { const pad = dividir(total, n)[p]; const d = q - pad; return d === 0 ? 'como planejado' : (d > 0 ? d + (d === 1 ? ' página a mais' : ' páginas a mais') : (-d) + (d === -1 ? ' página a menos' : ' páginas a menos')) + ' que a divisão igual'; })() + '</span></div>' : '') +
+            '<div style="display:flex;gap:6px;flex-wrap:wrap">' + cotas.map((c, j) => { const s0 = cotas.slice(0, j).reduce((a, x) => a + x, 0) + 1; const e = j < p ? 'feita' : j === p ? 'hoje' : ''; return '<span class="l2c-parte ' + e + '">Parte ' + (j + 1) + (e === 'feita' ? ' ✓' : e === 'hoje' ? ' · hoje' : '') + ' · pág. ' + s0 + '–' + (s0 + c - 1) + ' · ' + c + ' pág.</span>'; }).join('') + '</div></div>';
+        }
+        return l + '</div>';
+      }).join('');
+      const totalHoje = itens.reduce((a, { st, i }) => a + (rasc ? (rasc.ap[i].cotas[p] || 0) : cota(st, n, p)), 0);
+      const apostilasComPag = itens.filter(({ st, i }) => (rasc ? rasc.ap[i].total : Number(st.paginas || 0)) > 0);
+      const umaSo = apostilasComPag.length === 1;
+      const unica = umaSo ? apostilasComPag[0] : null;
+      let destaque = totalHoje + ' páginas', sub = 'soma das ' + apostilasComPag.length + ' apostilas';
+      if (umaSo) { const st = unica.st, i = unica.i; const cotas = rasc ? rasc.ap[i].cotas : Array.from({ length: n }, (_, j) => cota(st, n, j)); const de = cotas.slice(0, p).reduce((a, x) => a + x, 0) + 1; destaque = 'Pág. ' + de + ' a ' + (de + cotas[p] - 1); sub = totalHoje + ' páginas'; }
+      if (!apostilasComPag.length) { destaque = 'Leitura'; sub = 'sem contagem de páginas'; }
+      const leiSeca = String(m.leiSeca || '').trim();
+      h += '<section class="l2-card" style="padding:0;overflow:hidden;margin-bottom:14px"><div style="display:flex;flex-wrap:wrap">' +
+        '<div class="l2-card-escuro" style="flex:1 1 260px;border-radius:0;display:flex;flex-direction:column;gap:6px"><span class="l2-eyebrow" style="color:#c9c8c1">Meta de leitura hoje</span>' +
+        '<span style="font-size:13px;font-weight:700;color:#f5b942">META ' + esc(m.numeroMeta) + ' · PARTE ' + (p + 1) + ' DE ' + n + '</span>' +
+        '<b style="font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.15;font-variant-numeric:tabular-nums">' + destaque + '</b><span style="font-size:13px;color:#b5b4ad">' + sub + '</span>' +
+        '<div style="margin-top:10px;padding-top:12px;border-top:1px solid #33332f;display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:#c9c8c1">Matéria e semana em curso</span><b style="font-size:16px">' + esc(m.materia) + '</b><span style="font-size:13px;color:#c9c8c1">Semana ' + String(m.numeroSemana).padStart(2, '0') + ' de 50 · ' + esc(m.topico || '') + '</span></div></div>' +
+        '<div style="flex:999 1 420px;min-width:0;padding:20px 24px;display:flex;flex-direction:column;gap:12px"><h2 class="l2-h2">Apostilas de hoje</h2>' +
+        '<div style="border:1px solid var(--lu-borda);border-radius:12px;overflow:hidden">' + (linhas || '<div class="l2-vazio">Nenhuma apostila nesta parte.</div>') +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;background:var(--lu-sup2)"><span style="font-size:13px;font-weight:600;color:var(--lu-txt2)">Total da leitura de hoje</span><b style="font-size:16px;font-variant-numeric:tabular-nums">' + totalHoje + ' páginas</b></div></div>' +
+        (leiSeca && !itens.some(({ st }) => st.categoria === 'LEI_SECA') ? '<div style="padding:10px 12px;border-radius:10px;background:var(--lu-sup2)"><span style="display:block;font-size:12px;color:var(--lu-txt2)">Lei seca do dia</span><b style="font-size:14px">' + esc(leiSeca) + '</b></div>' : '') +
+        '<div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;align-items:center">' +
+        (editando ? '<span class="l2-sub" style="flex:1">Leu mais ou menos hoje? As próximas partes se ajustam sozinhas.</span><button type="button" class="l2-btn" id="l2cCancelar">Cancelar</button><button type="button" class="l2-btn" style="background:#1f1f1d;color:#f5b942;border-color:#1f1f1d" id="l2cSalvar">Salvar páginas</button>'
+          : '<button type="button" class="l2-btn" id="l2cAjustar">Ajustar páginas</button>' + (parteFeita(m, p) ? '<span class="l2-pill ok" style="width:auto;padding:6px 12px">✓ Leitura de hoje concluída</span>' : '<button type="button" class="l2-btn l2-btn-pri" id="l2cConcluirTudo">Concluir leitura de hoje · ' + totalHoje + ' páginas</button>')) +
+        '</div></div></div></section>';
+    } else {
+      h += '<section class="l2-card" style="margin-bottom:14px"><div class="l2-vazio">Nenhuma leitura programada para hoje.</div></section>';
+    }
+
+    /* ===== semana em curso ===== */
+    const daSemana = todas.filter((x) => x.numeroSemana === semanaAtual);
+    const cartoes = [];
+    daSemana.forEach((mt) => (mt.detalhesPartes || []).forEach((pt, j) => {
+      const n = mt.totalPartes, d = dataParte(mt, j), feita = parteFeita(mt, j);
+      const ehHoje = m && mt.id === m.id && j === p;
+      const linhas = (mt.subtopicos || []).filter((st) => exigida(st, n, j)).map((st) => { const q = cota(st, n, j); const a0 = ini(st, n, j); const lei = st.categoria === 'LEI_SECA';
+        return '<div style="display:flex;justify-content:space-between;gap:10px;' + (lei ? 'font-size:12px;color:var(--lu-txt2)' : '') + '"><span style="min-width:0">' + (lei ? 'Lei seca · ' : '') + esc(st.nome) + '</span>' + (q > 0 ? '<b style="white-space:nowrap;font-variant-numeric:tabular-nums">Pág. ' + a0 + ' a ' + (a0 + q - 1) + '</b>' : '') + '</div>'; });
+      const tot = (mt.subtopicos || []).reduce((a, st) => a + (exigida(st, n, j) ? cota(st, n, j) : 0), 0);
+      cartoes.push({ ord: d || '9999', html: '<div class="l2c-dia' + (ehHoje ? ' hoje' : '') + (feita ? ' feita' : '') + '"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><span class="l2-chip" style="background:' + (ehHoje ? '#f5b942;color:#1f1f1d' : 'var(--lu-sup2);color:var(--lu-txt)') + ';font-size:11px">META ' + esc(mt.numeroMeta) + ' — PARTE ' + (j + 1) + '</span><span style="font-size:12px;font-weight:600;color:var(--lu-txt2)">' + (ehHoje ? 'Hoje · ' : '') + (d ? semNome(d) + ' ' + ddmm(d) : '') + (feita ? ' · feita' : '') + '</span></div>' +
+        '<span style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--lu-acento-txt)">' + esc(mt.materia) + '</span>' +
+        '<div style="display:flex;flex-direction:column;gap:4px;font-size:13px;line-height:1.45;color:var(--lu-txt)">' + linhas.join('') + '</div>' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:8px;border-top:1px solid var(--lu-borda);font-size:12px"><b>' + tot + ' páginas</b>' +
+        '<button type="button" class="l2-btn l2-btn-sm" style="height:30px" data-parte="' + esc(mt.id) + '|' + j + '|' + (!feita) + '">' + (feita ? 'Desfazer' : 'Concluir parte') + '</button></div></div>' });
+    }));
+    cartoes.sort((a, b) => a.ord.localeCompare(b.ord));
+    const tot = todas.length, conc = todas.filter((x) => x.status === 'Concluído').length;
+    const semanasConc = Array.from(new Set(todas.map((x) => x.numeroSemana))).filter((w) => todas.filter((x) => x.numeroSemana === w).every((x) => x.status === 'Concluído')).length;
+    let lidas = 0; todas.forEach((mt) => (mt.subtopicos || []).forEach((st) => (st.partesStatus || []).forEach((ps, j) => { if (ps && ps.concluida) lidas += cota(st, mt.totalPartes, j); })));
+    const ultimaData = (w) => { let d = ''; todas.filter((x) => x.numeroSemana === w).forEach((x) => (x.detalhesPartes || []).forEach((pt, j) => { const dd = dataParte(x, j); if (dd > d) d = dd; })); return d; };
+    const proxRev = Math.ceil(semanaAtual / 5) * 5 === semanaAtual ? semanaAtual + 5 : Math.ceil(semanaAtual / 5) * 5;
+    const ehRev = semanaAtual % 5 === 0;
+    h += '<section class="l2-card" style="margin-bottom:14px;display:flex;flex-direction:column;gap:14px"><div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap"><div><div style="display:flex;align-items:center;gap:8px"><h2 class="l2-h2" style="font-size:18px">Semana ' + String(semanaAtual).padStart(2, '0') + ' · divisão diária das metas</h2>' + (ehRev ? '<span class="l2-chip" style="background:#f5b942;color:#1f1f1d;font-size:11px">SEMANA DE REVISÃO</span>' : '') + '</div><span class="l2-sub">Cada cartão mostra as páginas de cada apostila naquele dia</span></div>' +
+      '<span style="font-size:13px"><b>' + conc + '/' + tot + ' metas (' + (tot ? Math.round(conc * 100 / tot) : 0) + '%)</b> · semanas ' + semanasConc + '/50 · ' + num(lidas) + ' pág. lidas</span></div>' +
+      '<div class="l2-barra" style="height:8px"><i style="width:' + (tot ? Math.round(conc * 100 / tot) : 0) + '%"></i></div>' +
+      '<div class="l2-grid l2-g3">' + (cartoes.map((c) => c.html).join('') || '<div class="l2-vazio">Sem metas nesta semana.</div>') + '</div>' +
+      '<div class="l2-grid" style="grid-template-columns:repeat(5,minmax(0,1fr))">' +
+      [['Meta atual', m ? 'Meta ' + m.numeroMeta + ' · S' + String(m.numeroSemana).padStart(2, '0') : '—', m ? m.materia : ''], ['Semana atual', String(semanaAtual).padStart(2, '0') + ' de 50', ultimaData(semanaAtual) ? 'até ' + ddmm(ultimaData(semanaAtual)) : ''], ['Próx. revisão', 'Semana ' + String(proxRev).padStart(2, '0'), ddmmaa(ultimaData(proxRev))], ['Metade (S25)', ddmmaa(ultimaData(25)), 'previsão'], ['Fim (50 sem.)', ddmmaa(ultimaData(50)), 'previsão']]
+        .map(([r, v, sb]) => '<div style="padding:10px 12px;border-radius:10px;background:var(--lu-sup2)"><span style="display:block;font-size:12px;color:var(--lu-txt2)">' + r + '</span><b style="font-size:15px">' + esc(v) + '</b><span style="display:block;font-size:12px;color:var(--lu-txt3)">' + esc(sb) + '</span></div>').join('') + '</div></section>';
+
+    /* ===== blocos de 5 semanas ===== */
+    const ini5 = (blocoSel - 1) * 5 + 1;
+    const semanas = blocoSel === 0 ? Array.from(new Set(todas.map((x) => x.numeroSemana))).sort((a, b) => a - b) : [0, 1, 2, 3, 4].map((k) => ini5 + k);
+    const selo = (mt) => {
+      if (mt.status === 'Concluído') return '<span class="l2c-selo ok">Concluída</span>';
+      if (m && mt.id === m.id) return '<span class="l2c-selo hoje">Hoje</span>';
+      const atr = (mt.detalhesPartes || []).some((pt, j) => !parteFeita(mt, j) && dataParte(mt, j) && dataParte(mt, j) < hoje());
+      if (atr) return '<span class="l2c-selo atr">Atrasada</span>';
+      if ((mt.detalhesPartes || []).some((pt, j) => parteFeita(mt, j))) return '<span class="l2c-selo and">Em andamento</span>';
+      return '<span class="l2c-selo">Pendente</span>';
+    };
+    const semHtml = semanas.map((w) => {
+      const ms = todas.filter((x) => x.numeroSemana === w).sort((a, b) => a.numeroMeta - b.numeroMeta);
+      if (!ms.length) return '';
+      const c = ms.filter((x) => x.status === 'Concluído').length, pag = ms.reduce((a, x) => a + Number(x.paginasTotal || 0), 0);
+      return '<div class="l2c-semana' + (w % 5 === 0 ? ' rev' : '') + (w === semanaAtual ? ' atual' : '') + '"><div class="l2c-semana-cab"><b style="font-size:14px">Semana ' + String(w).padStart(2, '0') + '</b>' + (w % 5 === 0 ? '<span class="l2-chip" style="background:#f5b942;color:#1f1f1d;font-size:11px;padding:2px 7px">REVISÃO</span>' : '') + (w === semanaAtual ? '<span class="l2-chip" style="background:var(--lu-txt);color:var(--lu-sup);font-size:11px;padding:2px 7px">EM CURSO</span>' : '') +
+        '<span class="l2-sub" style="flex:1">' + c + '/' + ms.length + ' metas (' + Math.round(c * 100 / ms.length) + '%) · ' + num(pag) + ' páginas</span><span style="font-size:12px;color:var(--lu-txt2)">término: <b style="color:var(--lu-txt)">' + ddmm(ultimaData(w)) + '</b></span></div>' +
+        ms.map((mt) => '<div class="l2c-meta"><span style="width:62px;font-weight:700;color:var(--lu-txt2)">META ' + esc(mt.numeroMeta) + '</span><span style="width:200px;font-weight:600">' + esc(mt.materia) + '</span><span style="flex:1;min-width:0;color:var(--lu-txt)">' + esc(mt.topico || '') + '</span>' + selo(mt) +
+          '<button type="button" class="l2-btn l2-btn-sm" style="height:30px;border:0;background:transparent;color:var(--lu-acento-txt)" data-editar="' + esc(mt.id) + '">Editar</button></div>').join('') + '</div>';
+    }).join('');
+    h += '<section class="l2-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px"><h2 class="l2-h2" style="font-size:18px">Navegação por blocos de 5 semanas</h2></div>' +
+      '<div class="l2c-blocos" role="tablist">' + Array.from({ length: 10 }, (_, k) => '<button type="button" role="tab" data-bloco="' + (k + 1) + '" class="' + (blocoSel === k + 1 ? 'on' : '') + '">Bloco ' + (k + 1) + ' · S' + String(k * 5 + 1).padStart(2, '0') + '–' + String(k * 5 + 5).padStart(2, '0') + '</button>').join('') + '<button type="button" data-bloco="0" class="' + (blocoSel === 0 ? 'on' : '') + '">Todos</button></div>' +
+      (semHtml || '<div class="l2-vazio" style="margin-top:10px">Sem metas neste bloco.</div>') + '</section></div>';
+
+    box.innerHTML = h;
+    ligar(m, p);
+  }
+
+  function ligar(m, p) {
+    const q = (sel) => $('l2Cron').querySelectorAll(sel);
+    const cad = $('l2cCad'); if (cad) cad.onchange = () => { const s = $('cronInputDiasPorMeta'); if (s) s.value = cad.value; tentar(() => window.alterarCadenciaCronograma(cad.value)); setTimeout(render, 800); };
+    [$('l2cReorg'), $('l2cReorg2')].forEach((b) => { if (b) b.onclick = async () => { await tentar(() => window.fcxReorganizarCronograma()); setTimeout(render, 600); }; });
+    const mb = $('l2cMaisBtn'), mm = $('l2cMais');
+    if (mb && mm) {
+      mb.onclick = (ev) => { ev.stopPropagation(); mm.hidden = !mm.hidden; mb.setAttribute('aria-expanded', String(!mm.hidden)); };
+      document.addEventListener('click', () => { if (mm) mm.hidden = true; }, { once: true });
+      mm.querySelectorAll('[data-c]').forEach((b) => b.addEventListener('click', () => {
+        const c = b.getAttribute('data-c');
+        if (c === 'datas') tentar(() => window.fcxAbrirDatas());
+        if (c === 'editar' && m) tentar(() => window.abrirModalEditarMetaCronograma(m.id));
+        if (c === 'excel') tentar(() => window.exportarCronograma50SemanasExcel());
+        if (c === 'antigo') abrirAntigo();
+      }));
+    }
+    const v = $('l2cVoltar'); if (v) v.onclick = () => { const a = $('area-organizacao'); if (a) a.classList.add('l2-modo-novo'); render(); };
+    q('[data-bloco]').forEach((b) => b.addEventListener('click', () => { blocoSel = Number(b.getAttribute('data-bloco')); render(); }));
+    q('[data-editar]').forEach((b) => b.addEventListener('click', () => tentar(() => window.abrirModalEditarMetaCronograma(b.getAttribute('data-editar')))));
+    q('[data-parte]').forEach((b) => b.addEventListener('click', async () => { const [id, j, mk] = b.getAttribute('data-parte').split('|'); b.disabled = true; await tentar(() => window.alternarConclusaoParteMeta(id, Number(j), mk === 'true')); setTimeout(render, 300); }));
+    if (!m) return;
+    q('[data-cel]').forEach((b) => b.addEventListener('click', async () => { b.disabled = true; await tentar(() => window.alternarConclusaoCelulaCron(m.id, p, Number(b.getAttribute('data-cel')), b.getAttribute('data-marcar') === 'true')); setTimeout(render, 300); }));
+    const tudo = $('l2cConcluirTudo'); if (tudo) tudo.onclick = async () => { tudo.disabled = true; await tentar(() => window.alternarConclusaoParteMeta(m.id, p, true)); setTimeout(render, 300); };
+    const aj = $('l2cAjustar'); if (aj) aj.onclick = () => {
+      const n = m.totalPartes;
+      rascunho = { id: m.id, ap: {} };
+      (m.subtopicos || []).forEach((st, i) => { rascunho.ap[i] = { total: Number(st.paginas || 0), cotas: Array.from({ length: n }, (_, j) => cota(st, n, j)) }; });
+      editando = true; render();
+    };
+    const ca = $('l2cCancelar'); if (ca) ca.onclick = () => { editando = false; rascunho = null; render(); };
+    const sv = $('l2cSalvar'); if (sv) sv.onclick = async () => {
+      sv.disabled = true; sv.textContent = 'Salvando…';
+      const ajustes = Object.keys(rascunho.ap).map((i) => ({ i: Number(i), total: rascunho.ap[i].total, cotas: rascunho.ap[i].cotas }));
+      await tentar(() => window.lumenSalvarPaginasMeta(m.id, ajustes));
+      editando = false; rascunho = null; setTimeout(render, 300);
+    };
+    if (!editando || !rascunho) return;
+    const n = m.totalPartes;
+    const ap = (i) => rascunho.ap[i];
+    q('[data-tot]').forEach((inp) => inp.addEventListener('change', () => {
+      const i = Number(inp.getAttribute('data-tot')), a = ap(i);
+      const total = Math.max(0, Math.round(Number(inp.value) || 0));
+      const feitas = a.cotas.slice(0, p).reduce((x, y) => x + y, 0);
+      a.total = Math.max(total, feitas);
+      a.cotas = redistribuir(a.cotas, a.total, p - 1);
+      render();
+    }));
+    const definirAte = (i, ate) => {
+      const a = ap(i); const de = a.cotas.slice(0, p).reduce((x, y) => x + y, 0) + 1;
+      const lim = Math.max(de - 1, Math.min(a.total, Math.round(ate)));
+      a.cotas[p] = lim - de + 1;
+      a.cotas = redistribuir(a.cotas, a.total, p);
+      render();
+    };
+    q('[data-ate]').forEach((inp) => inp.addEventListener('change', () => definirAte(Number(inp.getAttribute('data-ate')), Number(inp.value) || 0)));
+    q('[data-mais]').forEach((b) => b.addEventListener('click', () => { const i = Number(b.getAttribute('data-mais')); const a = ap(i); const de = a.cotas.slice(0, p).reduce((x, y) => x + y, 0) + 1; definirAte(i, de + a.cotas[p]); }));
+    q('[data-menos]').forEach((b) => b.addEventListener('click', () => { const i = Number(b.getAttribute('data-menos')); const a = ap(i); const de = a.cotas.slice(0, p).reduce((x, y) => x + y, 0) + 1; definirAte(i, de + a.cotas[p] - 2); }));
+  }
+
+  /* outras partes do site que abrem sub-abas da organização (cadastros, configurações) saem do modo novo */
+  function instalar() {
+    const sub = window.irParaSubAbaOrganizacao;
+    if (sub && !sub.__l2) {
+      const w = function (qual) { const r = sub.apply(this, arguments); if (qual !== 'cronograma') { const a = $('area-organizacao'); if (a) a.classList.remove('l2-modo-novo'); render(); } return r; };
+      w.__l2 = true; window.irParaSubAbaOrganizacao = w;
+    }
+    let assin = '';
+    setInterval(() => {
+      if (document.hidden || editando) return;
+      const a = $('area-organizacao'); if (!a || a.classList.contains('hidden') || !$('l2Cron')) return;
+      const sig = JSON.stringify(metas().map((x) => [x.id, x.status, (x.subtopicos || []).map((st) => [st.paginas, (st.partesStatus || []).map((ps) => ps && ps.concluida ? 1 : 0).join(''), (st.cotas || []).join('.')]), (x.detalhesPartes || []).map((pt) => pt.dataPlanejada).join(',')]));
+      if (sig !== assin) { assin = sig; tentar(render); }
+    }, 1200);
+  }
+  window.L2Cron = { preparar, render };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(instalar, 300)); else setTimeout(instalar, 300);
 })();
 </script>
 
