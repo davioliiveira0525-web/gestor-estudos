@@ -24418,6 +24418,8 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
   /* ---------- componentes ---------- */
   .l2 { color: var(--lu-txt); }
   .l2 * { box-sizing: border-box; }
+  .l2 [hidden] { display: none !important; }
+  .l2 select { color-scheme: light dark; }
   .l2-topo { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px; margin-bottom: 16px; }
   .l2-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--lu-txt3); }
   .l2-titulo { margin: 2px 0 0; font-size: 26px; font-weight: 700; letter-spacing: -.02em; color: var(--lu-txt); }
@@ -24495,7 +24497,8 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
   .l2-donut { width: 180px; height: 180px; border-radius: 99px; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
   .l2-donut > div { width: 124px; height: 124px; border-radius: 99px; background: var(--lu-sup); display: flex; flex-direction: column; align-items: center; justify-content: center; }
   .l2-colunas { position: relative; height: 190px; display: flex; align-items: flex-end; gap: 16px; border-bottom: 1px solid var(--lu-borda); padding-top: 20px; }
-  .l2-colunas .l2-ref { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--lu-borda); }
+  .l2-colunas .l2-ref { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--lu-borda); z-index: 0; }
+  .l2-colunas > div.c { position: relative; z-index: 1; }
   .l2-colunas .l2-ref-rot { position: absolute; right: 0; font-size: 11px; font-weight: 600; color: var(--lu-txt3); background: var(--lu-sup); padding: 0 4px; }
   .l2-colunas > div.c { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; }
   .l2-colunas > div.c b { font-size: 12px; color: var(--lu-txt2); }
