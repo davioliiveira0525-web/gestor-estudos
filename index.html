@@ -4367,9 +4367,9 @@
             <div class="sm:col-span-3">
               <label class="block font-bold text-slate-300 mb-1">Situação</label>
               <select id="cpFiltroSituacao" onchange="renderizarCartoesPendentes()" class="w-full rounded-lg border px-2.5 py-1.5 font-bold">
+                <option value="PENDENTES" selected>Criação pendente</option>
                 <option value="SEM_BASE">Estudados sem cartões-base</option>
                 <option value="COM_BASE_ABERTA">Com cartões-base (criação em aberto)</option>
-                <option value="PENDENTES">Criação pendente</option>
                 <option value="CONCLUIDOS">Criação concluída</option>
                 <option value="">Todos os estudados</option>
               </select>
@@ -16477,7 +16477,8 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
         });
       }
 
-      return itens.map(item => {
+      const ehLeiSecaCP = (m) => (typeof ehMateriaLeiSeca_ === 'function' && ehMateriaLeiSeca_(m)) || /lei seca/i.test(String(m || ''));
+      const lista = itens.filter(i => !ehLeiSecaCP(i.materia)).map(item => {
         const reg = CP_REGISTRO.itens[item.chave];
         const topCad = item.topicoCadastrado;
         const cartoesTopico = topCad ? deck.filter(c => c.idTopico === topCad.id) : [];
@@ -16488,9 +16489,28 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
           qtdCartoes: cartoesTopico.length,
           qtdCartoesBase,
           semCartoesBase: qtdCartoesBase === 0,
-          questoesResolvidas: topCad ? Number(topCad.resolvidasTotal || 0) : 0
+          questoesResolvidas: topCad ? Number(topCad.resolvidasTotal || 0) : 0,
+          questoesBanco: topCad ? Number(topCad.totalBanco || 0) : 0,
+          aproveitamentoQ: topCad ? Number(topCad.aproveitamentoAcumulado || topCad.aproveitamento || 0) : 0
         });
-      }).sort((x, y) => x.ordem - y.ordem);
+      });
+
+      /* Fila de prioridade para criar/atualizar cartões:
+         40% questões já feitas + 30% tamanho do banco do TEC + 30% dificuldade (taxa de erro).
+         Tópicos sem nenhuma questão feita vão para o grupo "Depois". */
+      const maxFeitas = Math.max(1, ...lista.map(i => i.questoesResolvidas));
+      const maxBanco = Math.max(1, ...lista.map(i => i.questoesBanco));
+      lista.forEach(i => {
+        i.taxaErroQ = i.questoesResolvidas > 0 ? Math.max(0, 100 - i.aproveitamentoQ) : 0;
+        i.semQuestoesFeitas = i.questoesResolvidas === 0;
+        i.scoreFila = Math.round((0.4 * (i.questoesResolvidas / maxFeitas) + 0.3 * (i.questoesBanco / maxBanco) + 0.3 * (i.taxaErroQ / 100)) * 1000) / 10;
+      });
+      lista.sort((x, y) => (x.semQuestoesFeitas - y.semQuestoesFeitas)
+        || (x.semQuestoesFeitas ? (y.questoesBanco - x.questoesBanco) : (y.scoreFila - x.scoreFila))
+        || x.ordem - y.ordem);
+      let pos = 0;
+      lista.forEach(i => { i.posicaoFila = i.semQuestoesFeitas ? null : ++pos; });
+      return lista;
     }
 
     function obterIndicadoresCartoesPendentes_(lista) {
@@ -16552,7 +16572,7 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
       }
 
       const fMat = document.getElementById('cpFiltroMateria')?.value || '';
-      const fSit = document.getElementById('cpFiltroSituacao')?.value ?? 'SEM_BASE';
+      const fSit = document.getElementById('cpFiltroSituacao')?.value ?? 'PENDENTES';
       const busca = cpNormalizar_(document.getElementById('cpBuscaTexto')?.value || '');
 
       const filtrados = lista.filter(i => {
@@ -16574,29 +16594,21 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
         return;
       }
 
-      const porMateria = {};
-      filtrados.forEach(i => {
-        if (!porMateria[i.materia]) porMateria[i.materia] = [];
-        porMateria[i.materia].push(i);
-      });
-
-      cont.innerHTML = Object.keys(porMateria).map(mat => {
-        const itens = porMateria[mat];
-        const todosDaMateria = lista.filter(i => i.materia === mat);
-        const comBaseMat = todosDaMateria.filter(i => !i.semCartoesBase).length;
-
-        return `
+      const fila = filtrados.filter(i => !i.semQuestoesFeitas);
+      const depois = filtrados.filter(i => i.semQuestoesFeitas);
+      const grupo = (titulo, sub, itens) => itens.length ? `
           <div class="rounded-xl border border-slate-800 bg-slate-950/70 overflow-hidden">
             <div class="px-3.5 py-2 bg-slate-950 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
-              <span class="text-xs font-extrabold uppercase text-indigo-300">${esc(mat)}</span>
-              <span class="text-[11px] font-bold text-slate-300">${comBaseMat}/${todosDaMateria.length} tópicos estudados com cartões-base</span>
+              <span class="text-xs font-extrabold uppercase text-indigo-300">${titulo}</span>
+              <span class="text-[11px] font-bold text-slate-300">${sub}</span>
             </div>
             <div class="divide-y divide-slate-800">
               ${itens.map(i => gerarLinhaTopicoPendenteHTML_(i)).join('')}
             </div>
-          </div>
-        `;
-      }).join('');
+          </div>` : '';
+      cont.innerHTML =
+        grupo('Fila de cartões — por prioridade', 'questões feitas (40%) + banco do TEC (30%) + taxa de erro (30%)', fila) +
+        grupo('Depois — ainda sem questões feitas', `${depois.length} tópico(s), do maior banco para o menor`, depois);
     }
 
     function gerarLinhaTopicoPendenteHTML_(i) {
@@ -16613,7 +16625,7 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
       const chipCriacao = i.cartoesConcluidos
         ? `<span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-extrabold">Criação concluída${dataConc ? ` em ${dataConc}` : ''}</span>`
         : '';
-      const chipQuestoes = `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700 text-[10px] font-semibold">Questões: ${i.questoesResolvidas > 0 ? i.questoesResolvidas + ' resolvidas' : 'nenhuma ainda'}</span>`;
+      const chipQuestoes = `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700 text-[10px] font-semibold">Questões: ${i.questoesResolvidas > 0 ? i.questoesResolvidas + ' feitas' : 'nenhuma feita'} • ${i.questoesBanco} no banco${i.questoesResolvidas > 0 ? ` • ${Math.round(i.taxaErroQ)}% de erro` : ''}</span>`;
       const avisoCadastro = !i.topicoCadastrado
         ? `<div class="text-[10px] text-amber-300 font-semibold">Tópico ainda não cadastrado em Matérias e Tópicos — cadastre-o para vincular cartões.</div>`
         : (i.semCartoesBase ? `<div class="text-[10px] text-rose-300 font-semibold">Necessário criar os cartões-base para complementar o material de revisão.</div>` : '');
@@ -16621,8 +16633,8 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
       return `
         <div class="p-3 flex flex-wrap items-center justify-between gap-2.5 ${i.semCartoesBase ? 'bg-rose-950/10' : ''}">
           <div class="min-w-0 flex-1 space-y-1">
-            <div class="text-sm font-extrabold text-white">${esc(i.topico)}</div>
-            <div class="text-[10px] text-slate-400">${origemTxt}</div>
+            <div class="text-sm font-extrabold text-white">${i.posicaoFila ? `<span class="text-amber-400 mr-1">${i.posicaoFila}º</span>` : ''}${esc(i.topico)}</div>
+            <div class="text-[10px] text-slate-400">${esc(i.materia)} • ${origemTxt}</div>
             <div class="flex flex-wrap gap-1">${chipEstudado}${chipBase}${chipTotal}${chipCriacao}${chipQuestoes}</div>
             ${avisoCadastro}
           </div>
