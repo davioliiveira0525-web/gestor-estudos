@@ -16521,7 +16521,7 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
         || (x.semQuestoesFeitas ? (y.questoesBanco - x.questoesBanco) : (y.scoreFila - x.scoreFila))
         || x.ordem - y.ordem);
       let pos = 0;
-      lista.forEach(i => { i.posicaoFila = i.semQuestoesFeitas ? null : ++pos; });
+      lista.forEach(i => { i.posicaoFila = (i.semQuestoesFeitas || i.cartoesConcluidos) ? null : ++pos; });
       return lista;
     }
 
