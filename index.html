@@ -25785,6 +25785,7 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
   const plural = (n, s, p) => n + ' ' + (n === 1 ? s : p);
   const pill = (pct, nunca) => nunca ? '<span class="l2k-pill nv">nunca feito</span>' : '<span class="l2k-pill ' + (pct >= 80 ? 'ok' : 'er') + '">' + pct + '%</span>';
   let topicoAberto = null;
+  let livreAberto = false;
 
   function mediaGeral() {
     let s = 0, n = 0;
@@ -25821,10 +25822,87 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
     const a = $('area-cartoes'); if (a) a.classList.add('l2-modo-novo');
   }
 
+  function garantirAbaLivres() {
+    tentar(() => { if (typeof window.irParaSubAbaCartoes === 'function') window.irParaSubAbaCartoes('aquecimento'); });
+    tentar(() => { if (typeof window.fcxAbaAquecimento === 'function') window.fcxAbaAquecimento('livres'); });
+    const a = $('area-cartoes'); if (a) a.classList.add('l2-modo-novo');
+  }
+
+  /* ===== REVISÃO LIVRE: você escolhe matéria, tópico, modalidades, ordem e blocos ===== */
+  const W = (nome) => (typeof window[nome] === 'function' ? window[nome] : null);
+  const chamar = (nome, ...args) => tentar(() => { const f = W(nome); return f ? f.apply(window, args) : undefined; });
+  const MOD_LIVRE = [['PDF_BASE', 'PDF-Base'], ['CADERNO_ERROS', 'Caderno de Erros'], ['DECOREBA', 'Decoreba']];
+  const ORDENS_LIVRE = [['SEQUENCIAL_INICIAL_DEPOIS_ERROS', 'Ordem de criação na 1ª vez, depois por erros'], ['SEQUENCIAL_CRIACAO', 'Sempre na ordem de criação'], ['PRIORIDADE_ERROS', 'Mais errados primeiro'], ['ALEATORIO', 'Embaralhado']];
+  const opcoesDe = (id) => { const el = $(id); return el ? Array.from(el.options).map((o) => [o.value, o.textContent.trim()]) : []; };
+  const valDe = (id, def) => { const el = $(id); return el ? el.value : def; };
+  function modsMarcadas() { const v = valDe('fcFiltroTipo', ''); const ids = MOD_LIVRE.map((m) => m[0]); return String(v || '').split(',').map((x) => x.trim()).filter((x) => ids.indexOf(x) >= 0); }
+  function blocosLivre() {
+    const cards = chamar('obterCardsFiltradosFC') || [];
+    const blocos = cards.length ? (chamar('construirEstruturaBlocosFiltroAtual_', cards) || []) : [];
+    return { cards, blocos };
+  }
+  function htmlLivre() {
+    const { cards, blocos } = blocosLivre();
+    const mats = opcoesDe('fcFiltroMateria'), tops = opcoesDe('fcFiltroTopico');
+    const mSel = valDe('fcFiltroMateria', ''), tSel = valDe('fcFiltroTopico', '');
+    const marc = modsMarcadas(), todas = !marc.length || marc.length === MOD_LIVRE.length;
+    const ordem = valDe('fcSelectOrdemApresentacao', 'SEQUENCIAL_INICIAL_DEPOIS_ERROS');
+    let qtdB = 3; try { qtdB = FC_QTD_BLOCOS; } catch (e) { /* ignora */ }
+    const ret = valDe('fcInputIntervaloRetorno', '3'), crit = valDe('fcSelectCriterioDominio', '1');
+    const ac = cards.reduce((a, c) => a + (c.totalAcertos || 0), 0), er = cards.reduce((a, c) => a + (c.totalErros || 0), 0);
+    const dom = cards.filter((c) => c.isDominado).length;
+    const mg = mediaGeral();
+    const sel = (id, ops, v) => '<select id="' + id + '" style="width:100%;height:40px;border:1px solid var(--lu-borda);border-radius:10px;padding:0 10px;font-size:14px;background:var(--lu-sup);color:var(--lu-txt)">' + ops.map(([k, r]) => '<option value="' + esc(k) + '"' + (String(k) === String(v) ? ' selected' : '') + '>' + esc(r) + '</option>').join('') + '</select>';
+    const rotulo = (t, campo) => '<label style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--lu-txt2);min-width:0">' + t + campo + '</label>';
+    const num = (id, v, max) => '<input type="number" id="' + id + '" min="1" max="' + max + '" value="' + esc(v) + '" style="width:100%;height:40px;border:1px solid var(--lu-borda);border-radius:10px;text-align:center;font-size:14px;font-weight:600;background:var(--lu-sup);color:var(--lu-txt)">';
+    const chip = (k, r, on) => '<button type="button" class="l2-btn l2-btn-sm' + (on ? ' l2-btn-pri' : '') + '" data-lmod="' + k + '" aria-pressed="' + on + '">' + r + '</button>';
+    const kpi = (r, v, sub) => '<div style="padding:12px 14px;border-radius:12px;background:var(--lu-sup2)"><span style="display:block;font-size:12px;color:var(--lu-txt2)">' + r + '</span><b style="font-size:20px;font-variant-numeric:tabular-nums">' + v + '</b>' + (sub ? '<span style="display:block;font-size:12px;color:var(--lu-txt3)">' + sub + '</span>' : '') + '</div>';
+    let ini = 1;
+    const linhas = blocos.map((b, i) => {
+      const tot = b.totalBloco || (b.cardsOriginais || []).length;
+      const dm = Object.keys(b.dominadosSet || {}).filter((k) => b.dominadosSet[k]).length;
+      const de = ini, ate = ini + tot - 1; ini += tot;
+      const pct = tot ? Math.round(dm * 100 / tot) : 0;
+      return '<div class="l2k-bloco' + (b.concluido ? ' feito' : '') + '"><b style="font-size:14px">Bloco ' + (i + 1) + '</b>' +
+        '<div style="min-width:0"><span style="font-size:13px;font-variant-numeric:tabular-nums">Cartões ' + de + ' a ' + ate + '</span><div style="display:flex;align-items:center;gap:8px;margin-top:4px"><span class="l2-barra" style="flex:1;height:6px"><i style="width:' + pct + '%"></i></span><span style="font-size:12px;color:var(--lu-txt2);font-variant-numeric:tabular-nums">' + dm + ' de ' + tot + ' dominados</span></div></div>' +
+        '<span style="font-size:13px;color:var(--lu-txt2);font-variant-numeric:tabular-nums">' + (b.concluido ? 'concluído' : minutos(Math.max(1, tot - dm) * mg)) + '</span>' +
+        '<button type="button" class="l2-btn l2-btn-sm" data-lbloco="' + i + '">' + (b.concluido ? 'Refazer' : dm ? 'Retomar' : 'Iniciar') + '</button></div>';
+    }).join('');
+    return '<section class="l2-card" style="margin-bottom:14px"><h2 class="l2-h2" style="margin-bottom:12px">O que revisar</h2>' +
+      '<div class="l2-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">' +
+      rotulo('Matéria', sel('l2lMat', mats, mSel)) + rotulo('Tópico', sel('l2lTop', tops, tSel)) + rotulo('Ordem', sel('l2lOrdem', ORDENS_LIVRE, ordem)) + '</div>' +
+      '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px"><span style="font-size:13px;color:var(--lu-txt2);margin-right:4px">Modalidades</span>' +
+      chip('TODAS', 'Todas', todas) + MOD_LIVRE.map(([k, r]) => chip(k, r, !todas && marc.indexOf(k) >= 0)).join('') + '</div>' +
+      '<div class="l2-grid" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-top:14px">' +
+      kpi('Cartões', cards.length, 'no filtro') + kpi('Dominados', dom + ' de ' + cards.length, '') + kpi('Acerto', ac + er ? Math.round(ac * 100 / (ac + er)) + '%' : '—', ac + ' certos · ' + er + ' erros') + kpi('Tempo previsto', cards.length ? minutos(cards.length * mg) : '—', Math.round(mg) + 's por cartão') + '</div></section>' +
+      '<section class="l2-card"><div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:12px"><h2 class="l2-h2">Blocos</h2>' +
+      '<div style="display:grid;grid-template-columns:110px 150px 200px auto;gap:10px;align-items:end">' +
+      rotulo('Blocos', num('l2lQtd', qtdB, 50)) + rotulo('Erro volta após', num('l2lRet', ret, 50)) +
+      rotulo('Domínio no bloco', sel('l2lCrit', [['1', '1 acerto'], ['2', '2 acertos seguidos'], ['3', '3 acertos seguidos']], crit)) +
+      '<button type="button" class="l2-btn l2-btn-pri" id="l2lComecar"' + (cards.length ? '' : ' disabled') + '>Começar</button></div></div>' +
+      '<div style="border:1px solid var(--lu-borda);border-radius:12px;overflow:hidden">' + (linhas || '<div class="l2-vazio">Nenhum cartão neste filtro.</div>') + '</div>' +
+      '<div style="display:flex;justify-content:flex-end;margin-top:12px"><button type="button" class="l2-btn l2-btn-sm" id="l2lZerar" title="Zera o progresso dos blocos deste filtro">Zerar blocos</button></div></section>';
+  }
+  function ligarLivre() {
+    const box = $('l2Cart'); if (!box) return;
+    const on = (id, ev, fn) => { const el = $(id); if (el) el[ev] = fn; };
+    const set = (id, v) => { const el = $(id); if (el) el.value = v; return el; };
+    on('l2lMat', 'onchange', (e) => { set('fcFiltroMateria', e.target.value); chamar('aoMudarMateriaFiltroFC'); render(); });
+    on('l2lTop', 'onchange', (e) => { set('fcFiltroTopico', e.target.value); chamar('aoMudarFiltroDeckResetarBlocos'); render(); });
+    on('l2lOrdem', 'onchange', (e) => { set('fcSelectOrdemApresentacao', e.target.value); chamar('atualizarOrdemApresentacaoUI', e.target.value); render(); });
+    on('l2lQtd', 'onchange', (e) => { const v = Math.max(1, Math.min(50, parseInt(e.target.value, 10) || 1)); set('fcInputQtdBlocos', v); chamar('atualizarDivisaoBlocosAquecimentoUI', v); render(); });
+    on('l2lRet', 'onchange', (e) => { const v = Math.max(1, Math.min(50, parseInt(e.target.value, 10) || 1)); set('fcInputIntervaloRetorno', v); chamar('atualizarIntervaloRetornoAquecimentoUI', v); });
+    on('l2lCrit', 'onchange', (e) => { set('fcSelectCriterioDominio', e.target.value); chamar('atualizarCriterioDominioAquecimentoUI', e.target.value); render(); });
+    on('l2lComecar', 'onclick', () => chamar('iniciarProximoBlocoDisponivelFC'));
+    on('l2lZerar', 'onclick', () => { chamar('reiniciarProgressoBlocosFiltroAtual'); render(); });
+    box.querySelectorAll('[data-lmod]').forEach((b) => b.addEventListener('click', () => { chamar('alternarModalidadeFC', b.getAttribute('data-lmod')); render(); }));
+    box.querySelectorAll('[data-lbloco]').forEach((b) => b.addEventListener('click', () => chamar('iniciarBlocoAquecimentoPorIndice', Number(b.getAttribute('data-lbloco')))));
+  }
+
   function preparar() {
     const area = $('area-cartoes'); if (!area) return;
     if (!$('l2Cart')) { const d = document.createElement('div'); d.id = 'l2Cart'; d.className = 'l2'; area.insertBefore(d, area.firstChild); }
-    garantirAbaRevisoes();
+    if (livreAberto) garantirAbaLivres(); else garantirAbaRevisoes();
     render();
   }
   function abrirAntigo(sub, aba) {
@@ -25852,10 +25930,10 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
     const area = $('area-cartoes');
     const novo = area && area.classList.contains('l2-modo-novo');
     const pend = ($('badgeSubnavCartoesPendentes') && $('badgeSubnavCartoesPendentes').textContent.trim()) || '0';
-    let h = '<div class="l2-topo"><div><div class="l2-eyebrow">' + (topicoAberto ? 'Cartões › Estudar hoje' : 'Estudar hoje') + '</div><h1 class="l2-titulo">' + (topicoAberto ? esc((topicos().find((x) => x.id === topicoAberto) || {}).topico || 'Tópico') : 'Cartões') + '</h1></div><div class="l2-acoes">' +
+    let h = '<div class="l2-topo"><div><div class="l2-eyebrow">' + (livreAberto ? 'Cartões › Revisão livre' : topicoAberto ? 'Cartões › Estudar hoje' : 'Estudar hoje') + '</div><h1 class="l2-titulo">' + (livreAberto ? 'Revisão livre' : topicoAberto ? esc((topicos().find((x) => x.id === topicoAberto) || {}).topico || 'Tópico') : 'Cartões') + '</h1></div><div class="l2-acoes">' +
       (novo ? '' : '<button type="button" class="l2-btn" id="l2kVoltarNovo">← Voltar à tela nova</button>') +
-      (topicoAberto && novo ? '<button type="button" class="l2-btn" id="l2kVoltar">← Estudar hoje</button>' : '') +
-      '<button type="button" class="l2-btn" id="l2kAleatoria" title="Qualquer cartão, fora da ordem do dia">Revisão aleatória</button>' +
+      ((topicoAberto || livreAberto) && novo ? '<button type="button" class="l2-btn" id="l2kVoltar">← Estudar hoje</button>' : '') +
+      (livreAberto ? '' : '<button type="button" class="l2-btn" id="l2kAleatoria" title="Escolha matéria, tópico, modalidades e blocos">Revisão livre</button>') +
       '<button type="button" class="l2-btn l2-btn-pri" id="l2kNovo">+ Criar cartão</button>' +
       '<div class="l2-menu"><button type="button" class="l2-btn l2-btn-ico" id="l2kMaisBtn" aria-haspopup="true" aria-expanded="false" aria-label="Mais ações dos cartões">⋯</button><div class="l2-menu-box" id="l2kMais" hidden role="menu">' +
       '<button type="button" role="menuitem" data-k="importar">Importar lote</button>' +
@@ -25865,7 +25943,8 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
       '<button type="button" role="menuitem" data-k="atualizar">Atualizar cartões</button>' +
       '<button type="button" role="menuitem" data-k="antigo">Tela completa antiga</button></div></div></div></div><div id="l2CartCorpo">';
 
-    if (topicoAberto) h += htmlTopico(topicoAberto);
+    if (livreAberto) h += htmlLivre();
+    else if (topicoAberto) h += htmlTopico(topicoAberto);
     else {
       /* 1. Decoreba — motor diário */
       const info = tentar(() => obterFilaInteligenteDecorebaHoje_()) || { filaHoje: [], todosDecoreba: [] };
@@ -25933,9 +26012,10 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
   function ligar() {
     const q = (sel) => $('l2Cart').querySelectorAll(sel);
     const on = (id, fn) => { const el = $(id); if (el) el.onclick = fn; };
-    on('l2kVoltarNovo', () => { garantirAbaRevisoes(); render(); });
-    on('l2kVoltar', () => { topicoAberto = null; render(); });
-    on('l2kAleatoria', () => abrirAntigo('aquecimento', 'livres'));
+    on('l2kVoltarNovo', () => { livreAberto = false; garantirAbaRevisoes(); render(); });
+    on('l2kVoltar', () => { topicoAberto = null; if (livreAberto) { livreAberto = false; garantirAbaRevisoes(); } render(); });
+    on('l2kAleatoria', () => { livreAberto = true; topicoAberto = null; garantirAbaLivres(); render(); window.scrollTo(0, 0); });
+    if (livreAberto) ligarLivre();
     on('l2kNovo', () => tentar(() => window.abrirModalNovoFlashcard()));
     const mb = $('l2kMaisBtn'), mm = $('l2kMais');
     if (mb && mm) {
