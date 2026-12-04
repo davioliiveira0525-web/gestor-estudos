@@ -16477,8 +16477,7 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
         });
       }
 
-      const ehLeiSecaCP = (m) => (typeof ehMateriaLeiSeca_ === 'function' && ehMateriaLeiSeca_(m)) || /lei seca/i.test(String(m || ''));
-      const lista = itens.filter(i => !ehLeiSecaCP(i.materia)).map(item => {
+      const lista = itens.map(item => {
         const reg = CP_REGISTRO.itens[item.chave];
         const topCad = item.topicoCadastrado;
         const cartoesTopico = topCad ? deck.filter(c => c.idTopico === topCad.id) : [];
@@ -16495,9 +16494,21 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
         });
       });
 
-      /* Fila de prioridade para criar/atualizar cartões:
-         40% questões já feitas + 30% tamanho do banco do TEC + 30% dificuldade (taxa de erro).
-         Tópicos sem nenhuma questão feita vão para o grupo "Depois". */
+      return cpAplicarFilaPrioridade_(lista);
+    }
+
+    /* Fila de prioridade para criar/atualizar cartões:
+       40% questões já feitas + 30% tamanho do banco do TEC + 30% dificuldade (taxa de erro).
+       Lei Seca fica fora; tópicos sem nenhuma questão feita vão para o grupo "Depois". */
+    function cpAplicarFilaPrioridade_(entrada) {
+      const ehLeiSecaCP = (m) => (typeof ehMateriaLeiSeca_ === 'function' && ehMateriaLeiSeca_(m)) || /lei seca/i.test(String(m || ''));
+      const lista = (entrada || []).filter(i => !ehLeiSecaCP(i.materia));
+      lista.forEach(i => {
+        const t = i.topicoCadastrado;
+        i.questoesResolvidas = t ? Number(t.resolvidasTotal || 0) : Number(i.questoesResolvidas || 0);
+        i.questoesBanco = t ? Number(t.totalBanco || 0) : 0;
+        i.aproveitamentoQ = t ? Number(t.aproveitamentoAcumulado || t.aproveitamento || 0) : 0;
+      });
       const maxFeitas = Math.max(1, ...lista.map(i => i.questoesResolvidas));
       const maxBanco = Math.max(1, ...lista.map(i => i.questoesBanco));
       lista.forEach(i => {
@@ -19884,7 +19895,8 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
       if (e.grupo) { if (vistos.has(e.grupo)) return; vistos.add(e.grupo); const pri = e.grupo.partes.filter((x) => x.estudada).sort((a, b) => a.ordem - b.ordem)[0]; itens.push(itemDe(pri, e.grupo.nome, e.grupo)); }
       else itens.push(itemDe(e, e.nome, null));
     });
-    return itens.sort((x, y) => x.ordem - y.ordem);
+    itens.sort((x, y) => x.ordem - y.ordem);
+    return (typeof cpAplicarFilaPrioridade_ === 'function') ? cpAplicarFilaPrioridade_(itens) : itens;
   });
 
   /* ---- interface ---- */
