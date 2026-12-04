@@ -25310,8 +25310,8 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
         '<div class="l2-kpi"><span>Aproveitamento no período</span><b class="' + corTxt(pP) + '">' + (pP == null ? '—' : pP + '%') + '</b><em>' + (pAnt == null ? 'sem período anterior' : 'período anterior: ' + pAnt + '%') + '</em></div>' +
         '<div class="l2-kpi"><span>Baterias no período</span><b>' + num(nBatP) + '</b><em>' + F.rot + '</em></div>'
       : '<div class="l2-kpi"><span>Questões feitas</span><b>' + num(resG) + '</b><em>desde o início</em></div>' +
-        '<div class="l2-kpi"><span>Aproveitamento da semana</span><b class="' + corTxt(s0.p) + '">' + (s0.p == null ? '—' : s0.p + '%') + '</b><em>' + (s1.p == null ? '—' : 'semana passada: ' + s1.p + '%') + '</em></div>' +
-        '<div class="l2-kpi"><span>Questões na semana</span><b>' + num(s0.q) + '</b><em>últimos 7 dias</em></div>') +
+        '<div class="l2-kpi"><span>Acertos</span><b>' + num(acT) + '</b><em>desde o início</em></div>' +
+        '<div class="l2-kpi"><span>Erros</span><b>' + num(erT) + '</b><em>desde o início</em></div>') +
       '<div class="l2-kpi"><span>Aproveitamento geral</span><b class="' + corTxt(pG) + '">' + (pG == null ? '—' : pG + '%') + '</b><em>desde o início · ' + num(resG) + ' questões</em></div></div>' +
       donutHtml('Acertos e erros nas questões', acT, erT, F ? 'Baterias registradas no Lumen (TEC Concursos) · ' + F.rot + '.' : 'Baterias registradas no Lumen (TEC Concursos), somando os tópicos ativos.') +
       '<section class="l2-card" style="margin-bottom:14px;display:flex;flex-direction:column;gap:12px"><h2 class="l2-h2">Aproveitamento por semana nas questões</h2>' +
