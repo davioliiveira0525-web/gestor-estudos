@@ -23510,7 +23510,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
     const el = $('luMobQuestoes'); if (!el) return;
     const at = atividadesQuestoes();
     const pend = at.filter((a) => a.situacao !== 'Realizada'), feitas = at.filter((a) => a.situacao === 'Realizada');
-    const linha = (a, feita) => '<div class="lu-mob-item' + (feita ? ' feito' : '') + '"><div class="lu-mi-txt"><div class="lu-mi-mat">' + esc(a.materia) + (a.situacao === 'Atrasada' ? ' · <span style="color:#d85a30">atrasada</span>' : '') + '</div><div class="lu-mi-nome">' + esc(a.topico) + '</div><div class="lu-mi-info">Meta: ' + (a.questoesPlanejadas || 0) + ' questões' + (a.resolvidasTotal > 0 ? ' · ' + a.resolvidasTotal + ' já resolvidas' : '') + '</div></div>' +
+    const linha = (a, feita) => '<div class="lu-mob-item' + (feita ? ' feito' : '') + '"><div class="lu-mi-txt"><div class="lu-mi-nome">' + esc(a.topico) + (a.situacao === 'Atrasada' ? ' · <span style="color:#d85a30;font-size:12px">atrasada</span>' : '') + '</div><div class="lu-mi-mat">' + esc(a.materia) + '</div><div class="lu-mi-info">Meta: ' + (a.questoesPlanejadas || 0) + ' questões' + (a.resolvidasTotal > 0 ? ' · ' + a.resolvidasTotal + ' já resolvidas' : '') + '</div></div>' +
       (feita ? '<span class="lu-check on">' + svg('check') + '</span>' : '<button type="button" class="lu-mob-acao" onclick="lumenResolverQuestoes(\'' + esc(a.idMateria) + '\',\'' + esc(a.idTopico) + '\',' + Number(a.questoesPlanejadas || 0) + ')">Lançar</button>') + '</div>';
     let h = '<div class="lu-mob-data">' + esc(dataHojeTxt()) + '</div><div class="lu-mob-titulo">Questões do dia</div>';
     const meta = pend.reduce((s, a) => s + Number(a.questoesPlanejadas || 0), 0);
@@ -24933,7 +24933,7 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
     const revs = pend.length ? pend.map((a) => {
       const p = Number(a.resolvidasTotal || 0) > 0 ? Math.round(Number(a.aproveitamentoAcumulado || 0)) : null;
       return '<div class="l2-lista-item l2-item-mat" style="--mc:' + mcor(a.materia) + '">' + pill(p) +
-        '<div style="flex:1;min-width:0"><b class="l2-matnome" style="display:block;font-size:14px">' + esc(a.materia) + (a.situacao === 'Atrasada' ? ' <span class="l2-er" style="font-size:12px;font-weight:600">· atrasada</span>' : '') + '</b><span class="l2-sub">' + esc(a.topico) + '</span></div>' +
+        '<div style="flex:1;min-width:0"><b style="display:block;font-size:14px">' + esc(a.topico) + (a.situacao === 'Atrasada' ? ' <span class="l2-er" style="font-size:12px;font-weight:600">· atrasada</span>' : '') + '</b><span class="l2-sub l2-matnome">' + esc(a.materia) + '</span></div>' +
         '<span style="font-size:13px;white-space:nowrap">' + num(a.questoesPlanejadas) + ' q.</span>' +
         '<span style="display:inline-flex;gap:6px">' + (window.TEC ? window.TEC.botao(a.idTopico, { semEditar: true }) : '') + '<button type="button" class="l2-btn l2-btn-sm" data-reg="' + esc(a.idMateria) + '|' + esc(a.idTopico) + '|' + Number(a.questoesPlanejadas || 0) + '">Registrar</button></span></div>';
     }).join('') : '<div class="l2-vazio">Nenhuma revisão de questões pendente hoje.</div>';
@@ -25096,7 +25096,7 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
       const feita = i.situacao === 'Realizada';
       const tq = ((((typeof ESTADO !== 'undefined' && ESTADO) ? ESTADO.topicos : null) || []).find((t) => t.id === i.idTopico)) || {};
       const infoQ = '<small style="display:block;font-size:11px;color:var(--lu-txt3);margin-top:2px;font-variant-numeric:tabular-nums">Banco ' + num(tq.totalBanco || 0) + ' · ' + num(tq.acertosTotal || 0) + ' acertos · ' + num(tq.errosTotal || 0) + ' erros</small>';
-      return '<tr class="l2-row-mat" style="--mc:' + mcor(i.materia) + (feita ? ';opacity:.55' : '') + '"><td><b>' + esc(i.materia) + '</b><small>' + esc(i.topico) + '</small>' + infoQ + '</td>' +
+      return '<tr class="l2-row-mat" style="--mc:' + mcor(i.materia) + (feita ? ';opacity:.55' : '') + '"><td><b>' + esc(i.topico) + '</b><small class="l2-matnome">' + esc(i.materia) + '</small>' + infoQ + '</td>' +
         '<td style="color:var(--lu-txt2)">' + esc(i.fluxoNomeCurto || i.etapaLabel || '') + '</td>' +
         '<td>' + (i.situacao === 'Atrasada' ? '<span class="l2-er">' + ddmm(i.dataPlanejada) + '</span>' : (i.dataPlanejada === h ? 'Hoje' : ddmm(i.dataPlanejada))) + '</td>' +
         '<td><b>' + num(i.questoesPlanejadas) + '</b></td><td>' + pill(p) + '</td>' +
@@ -25624,7 +25624,7 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
       const c = ms.filter((x) => x.status === 'Concluído').length, pag = ms.reduce((a, x) => a + Number(x.paginasTotal || 0), 0);
       return '<div class="l2c-semana' + (w % 5 === 0 ? ' rev' : '') + (w === semanaAtual ? ' atual' : '') + '"><div class="l2c-semana-cab"><b style="font-size:14px">Semana ' + String(w).padStart(2, '0') + '</b>' + (w % 5 === 0 ? '<span class="l2-chip" style="background:#f5b942;color:#1f1f1d;font-size:11px;padding:2px 7px">REVISÃO</span>' : '') + (w === semanaAtual ? '<span class="l2-chip" style="background:var(--lu-txt);color:var(--lu-sup);font-size:11px;padding:2px 7px">EM CURSO</span>' : '') +
         '<span class="l2-sub" style="flex:1">' + c + '/' + ms.length + ' metas (' + Math.round(c * 100 / ms.length) + '%) · ' + num(pag) + ' páginas</span><span style="font-size:12px;color:var(--lu-txt2)">término: <b style="color:var(--lu-txt)">' + ddmm(ultimaData(w)) + '</b></span></div>' +
-        ms.map((mt) => '<div class="l2c-meta l2-item-mat" style="--mc:' + window.L2Cor(mt.materia) + '"><span style="width:62px;font-weight:700;color:var(--lu-txt2)">META ' + esc(mt.numeroMeta) + '</span><span class="l2-matnome" style="width:200px;font-weight:700">' + esc(mt.materia) + '</span><span style="flex:1;min-width:0;color:var(--lu-txt)">' + esc(mt.topico || '') + '</span>' + selo(mt) +
+        ms.map((mt) => '<div class="l2c-meta l2-item-mat" style="--mc:' + window.L2Cor(mt.materia) + '"><span style="width:62px;font-weight:700;color:var(--lu-txt2)">META ' + esc(mt.numeroMeta) + '</span><span style="flex:1;min-width:0;font-weight:700;color:var(--lu-txt)">' + esc(mt.topico || '') + '</span><span class="l2-matnome" style="width:200px;font-size:12px;color:var(--lu-txt2)">' + esc(mt.materia) + '</span>' + selo(mt) +
           '<button type="button" class="l2-btn l2-btn-sm" style="height:30px;border:0;background:transparent;color:var(--lu-acento-txt)" data-editar="' + esc(mt.id) + '">Editar</button></div>').join('') + '</div>';
     }).join('');
     h += '<section class="l2-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px"><h2 class="l2-h2" style="font-size:18px">Navegação por blocos de 5 semanas</h2></div>' +
@@ -25924,7 +25924,7 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
   }
   function linhaTopico(d, etiqueta) {
     return '<div class="l2k-top" role="button" tabindex="0" data-top="' + esc(d.id) + '">' + pill(d.pct, d.nunca) +
-      '<div style="min-width:0"><span class="l2-eyebrow l2-matnome">' + esc(etiqueta || d.top.materia || '') + '</span><b style="display:block;font-size:14px">' + esc(d.top.topico || '') + '</b></div>' +
+      '<div style="min-width:0"><b style="display:block;font-size:14px">' + esc(d.top.topico || '') + '</b><span class="l2-eyebrow l2-matnome" style="display:block;margin-top:2px">' + esc(etiqueta || d.top.materia || '') + '</span></div>' +
       '<span style="font-size:13px;color:var(--lu-txt2);font-variant-numeric:tabular-nums">' + d.feitos + ' de ' + d.cards.length + ' hoje</span><span style="color:var(--lu-txt3)">›</span></div>';
   }
 
@@ -26156,7 +26156,7 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
     try { window.dispatchEvent(new CustomEvent('gr-tec-links')); } catch (e) { /* ignora */ }
     return true;
   }
-  function nomeTopico(id) { try { const t = (ESTADO.topicos || []).find((x) => x.id === id); return t ? t.materia + ' · ' + t.topico : ''; } catch (e) { return ''; } }
+  function nomeTopico(id) { try { const t = (ESTADO.topicos || []).find((x) => x.id === id); return t ? t.topico + ' · ' + t.materia : ''; } catch (e) { return ''; } }
   function editar(id) {
     const atual = link(id);
     const fundo = document.createElement('div');
