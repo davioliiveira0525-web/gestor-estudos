@@ -16504,6 +16504,7 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
       const ehLeiSecaCP = (m) => (typeof ehMateriaLeiSeca_ === 'function' && ehMateriaLeiSeca_(m)) || /lei seca/i.test(String(m || ''));
       const lista = (entrada || []).filter(i => !ehLeiSecaCP(i.materia));
       lista.forEach(i => {
+        try { const ck = ckEstado_(i); i.checklist = ck; i.cartoesConcluidos = CK_COLUNAS.every(c => ck[c.k]); } catch (e) { /* ignora */ }
         const t = i.topicoCadastrado;
         i.questoesResolvidas = t ? Number(t.resolvidasTotal || 0) : Number(i.questoesResolvidas || 0);
         i.questoesBanco = t ? Number(t.totalBanco || 0) : 0;
@@ -16618,6 +16619,10 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
             </div>
           </div>` : '';
       cont.innerHTML =
+        `<div class="rounded-xl border border-slate-800 bg-slate-950/70 px-3.5 py-2.5 text-[11px] text-slate-300 flex flex-wrap gap-x-4 gap-y-1">
+          <strong class="text-slate-100 uppercase">Checklist de atualização</strong>
+          ${CK_COLUNAS.map(c => `<span><b class="text-amber-400">${c.rot}</b> ${c.dica}</span>`).join('')}
+        </div>` +
         grupo('Fila de cartões — por prioridade', 'questões feitas (40%) + banco do TEC (30%) + taxa de erro (30%)', fila) +
         grupo('Depois — ainda sem questões feitas', `${depois.length} tópico(s), do maior banco para o menor`, depois);
     }
@@ -16653,13 +16658,73 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
             <button type="button" onclick="criarCartoesParaTopicoPendente('${esc(i.chave)}')" class="px-2.5 py-1 rounded-lg ${i.semCartoesBase ? 'bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold' : 'bg-slate-800 hover:bg-slate-700 border border-slate-700 text-indigo-300 font-bold'} text-[11px]">
               ${i.semCartoesBase ? 'Criar cartões-base' : 'Adicionar cartões'}
             </button>
-            ${i.cartoesConcluidos
-              ? `<button type="button" onclick="marcarCartoesTopicoConcluido('${esc(i.chave)}', false)" class="px-2.5 py-1 rounded-lg border border-slate-700 text-slate-300 hover:bg-slate-800 font-semibold text-[11px]">Reabrir</button>`
-              : `<button type="button" onclick="marcarCartoesTopicoConcluido('${esc(i.chave)}', true)" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-[11px]">Marcar como concluído</button>`}
+            ${CK_COLUNAS.map(c => {
+              const on = i.checklist && i.checklist[c.k];
+              return `<button type="button" title="${c.nome}: ${c.dica}" onclick="ckAlternar('${esc(i.chave)}','${c.k}')" class="w-8 h-8 rounded-lg border text-[12px] font-extrabold ${on ? 'bg-emerald-600 border-emerald-500 text-white' : 'border-slate-600 text-slate-400 hover:bg-slate-800'}">${on ? '✓' : c.rot}</button>`;
+            }).join('')}
+          </div>
+          <div class="w-full flex flex-wrap items-center gap-2">
+            <input type="text" value="${esc((i.checklist && i.checklist.obs) || '')}" onchange="ckObs('${esc(i.chave)}', this.value)" placeholder="Observação" class="flex-1 min-w-[200px] rounded-lg border px-2.5 py-1 text-[11px]">
+            ${i.cartoesConcluidos && dataConc ? `<span class="text-[10px] text-emerald-300 font-bold">Concluído em ${dataConc}</span>` : ''}
           </div>
         </div>
       `;
     }
+
+    /* ===== CHECKLIST DE ATUALIZAÇÃO (A Apostila · B Bizuário · M Matriz · C Cartões) ===== */
+    const CK_COLUNAS = [
+      { k: 'a', rot: 'A', nome: 'Apostila', dica: 'Apostila aprimorada com o Raio-X da Cobrança após a capa' },
+      { k: 'b', rot: 'B', nome: 'Bizuário', dica: 'Bizuário de 1 página A4 (até 2 em tema grande)' },
+      { k: 'm', rot: 'M', nome: 'Matriz', dica: 'Matriz de incidência: CSV da bateria, conferido com o caderno do TEC' },
+      { k: 'c', rot: 'C', nome: 'Cartões', dica: 'Cartões no Lumen, no padrão de 02/12 (Atenção e Aulão a partir das questões)' }
+    ];
+    /* Situação inicial de cada tópico, conforme o checklist em PDF (Semanas 1 a 5) */
+    const CK_PADRAO = [
+      [/organizacoes criminosas|12 850/, 'A, B e M prontos; refazer Atenção e Aulão', true],
+      [/teoria constitucional/, 'A, B e M prontos; refazer Atenção e Aulão', true],
+      [/concurso de pessoas/, 'A, B e M prontos; cartões no padrão de 26/11', true],
+      [/crianca e do adolescente|8 069/, 'Cartões no padrão de 16/11', false],
+      [/servicos publicos|teoria do crime|nacionalidade|organizacao do estado|acao penal|hediondos|tutela constitucional|maria da penha/, 'Cartões no padrão antigo', false]
+    ];
+    function ckPadrao_(topico) {
+      const n = cpNormalizar_(topico);
+      const achado = CK_PADRAO.find(x => x[0].test(n));
+      return achado ? { obs: achado[1], abm: achado[2] } : { obs: 'Do zero', abm: false };
+    }
+    function ckEstado_(item) {
+      const reg = (item && item.registro) || CP_REGISTRO.itens[item.chave] || null;
+      const pad = ckPadrao_(item.topico);
+      if (reg && reg.ck) return Object.assign({ a: false, b: false, m: false, c: false, obs: pad.obs }, reg.ck);
+      if (reg && reg.concluido) return { a: true, b: true, m: true, c: true, obs: pad.obs };
+      return { a: pad.abm, b: pad.abm, m: pad.abm, c: false, obs: pad.obs };
+    }
+    function ckSalvar_(chave, alterar) {
+      const item = montarSituacaoCartoesPendentes_().find(i => i.chave === chave);
+      if (!item) return;
+      const hoje = formatarDataYMD_(new Date());
+      const atual = CP_REGISTRO.itens[chave] || { materia: item.materia, topico: item.topico, historico: [] };
+      if (!Array.isArray(atual.historico)) atual.historico = [];
+      const ck = ckEstado_(Object.assign({}, item, { registro: atual }));
+      alterar(ck);
+      const tudo = CK_COLUNAS.every(c => ck[c.k]);
+      if (tudo && !atual.concluido) { atual.dataConclusao = hoje; atual.historico.push({ acao: 'CONCLUIDO', data: hoje, em: new Date().toISOString() }); }
+      if (!tudo && atual.concluido) atual.historico.push({ acao: 'REABERTO', data: hoje, em: new Date().toISOString() });
+      atual.concluido = tudo;
+      atual.ck = ck;
+      atual.atualizadoEm = Date.now();
+      CP_REGISTRO.itens[chave] = atual;
+      salvarRegistroCartoesPendentes_();
+    }
+    function ckAlternar(chave, col) {
+      ckSalvar_(chave, ck => { ck[col] = !ck[col]; });
+      renderizarCartoesPendentes();
+      if (typeof renderizarAgendaCompletaUI === 'function') { try { renderizarAgendaCompletaUI(); } catch (e) { /* ignora */ } }
+    }
+    function ckObs(chave, texto) {
+      ckSalvar_(chave, ck => { ck.obs = String(texto || '').slice(0, 300); });
+    }
+    window.ckAlternar = ckAlternar;
+    window.ckObs = ckObs;
 
     function marcarCartoesTopicoConcluido(chave, concluido) {
       const item = montarSituacaoCartoesPendentes_().find(i => i.chave === chave);
