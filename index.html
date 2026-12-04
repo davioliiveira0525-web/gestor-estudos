@@ -24935,7 +24935,7 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
       return '<div class="l2-lista-item l2-item-mat" style="--mc:' + mcor(a.materia) + '">' + pill(p) +
         '<div style="flex:1;min-width:0"><b class="l2-matnome" style="display:block;font-size:14px">' + esc(a.materia) + (a.situacao === 'Atrasada' ? ' <span class="l2-er" style="font-size:12px;font-weight:600">· atrasada</span>' : '') + '</b><span class="l2-sub">' + esc(a.topico) + '</span></div>' +
         '<span style="font-size:13px;white-space:nowrap">' + num(a.questoesPlanejadas) + ' q.</span>' +
-        '<span style="display:inline-flex;gap:6px">' + (window.TEC ? window.TEC.botao(a.idTopico) : '') + '<button type="button" class="l2-btn l2-btn-sm" data-reg="' + esc(a.idMateria) + '|' + esc(a.idTopico) + '|' + Number(a.questoesPlanejadas || 0) + '">Registrar</button></span></div>';
+        '<span style="display:inline-flex;gap:6px">' + (window.TEC ? window.TEC.botao(a.idTopico, { semEditar: true }) : '') + '<button type="button" class="l2-btn l2-btn-sm" data-reg="' + esc(a.idMateria) + '|' + esc(a.idTopico) + '|' + Number(a.questoesPlanejadas || 0) + '">Registrar</button></span></div>';
     }).join('') : '<div class="l2-vazio">Nenhuma revisão de questões pendente hoje.</div>';
     const materiasRev = new Set(pend.map((a) => a.materia)).size;
 
@@ -25098,7 +25098,7 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
         '<td style="color:var(--lu-txt2)">' + esc(i.fluxoNomeCurto || i.etapaLabel || '') + '</td>' +
         '<td>' + (i.situacao === 'Atrasada' ? '<span class="l2-er">' + ddmm(i.dataPlanejada) + '</span>' : (i.dataPlanejada === h ? 'Hoje' : ddmm(i.dataPlanejada))) + '</td>' +
         '<td><b>' + num(i.questoesPlanejadas) + '</b></td><td>' + pill(p) + '</td>' +
-        '<td><span style="display:inline-flex;gap:6px;align-items:center">' + (window.TEC ? window.TEC.botao(i.idTopico) : '') + (feita ? '<span class="l2-sub">feita</span>' : '<button type="button" class="l2-btn l2-btn-sm" data-reg="' + esc(i.idMateria) + '|' + esc(i.idTopico) + '|' + Number(i.questoesPlanejadas || 0) + '">Registrar</button>') + '</span></td></tr>';
+        '<td><span style="display:inline-flex;gap:6px;align-items:center">' + (window.TEC ? window.TEC.botao(i.idTopico) : '') + (feita ? '<span class="l2-sub">feita</span>' : '<button type="button" class="l2-btn l2-btn-sm" data-reg="' + esc(i.idMateria) + '|' + esc(i.idTopico) + '|' + Number(i.questoesPlanejadas || 0) + '">Registrar</button>') + (window.TEC && window.TEC.link(i.idTopico) ? window.TEC.editarIcone(i.idTopico) : '') + '</span></td></tr>';
     }).join('') : '<tr><td colspan="6"><div class="l2-vazio">Nada programado aqui.</div></td></tr>';
     box.innerHTML =
       '<div class="l2-topo"><div><div class="l2-eyebrow">Bateria de questões</div><h1 class="l2-titulo">Questões</h1></div><div class="l2-acoes">' +
@@ -25180,7 +25180,7 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
       '<div style="flex:1 1 280px;display:flex;flex-direction:column;gap:12px"><h2 class="l2-h2">' + titulo + '</h2>' +
       '<div style="display:flex;align-items:center;gap:10px;font-size:14px"><span style="width:14px;height:14px;border-radius:4px;background:var(--l2-ok)"></span><span style="flex:1">Acertos</span><b>' + num(ac) + '</b><span style="width:52px;text-align:right;color:var(--lu-txt2)">' + (t ? p + '%' : '—') + '</span></div>' +
       '<div style="display:flex;align-items:center;gap:10px;font-size:14px"><span style="width:14px;height:14px;border-radius:4px;background:var(--l2-erforte)"></span><span style="flex:1">Erros</span><b>' + num(er) + '</b><span style="width:52px;text-align:right;color:var(--lu-txt2)">' + (t ? (100 - p) + '%' : '—') + '</span></div>' +
-      '<span class="l2-sub" style="font-size:12px">' + fonte + '</span></div></section>';
+      (fonte ? '<span class="l2-sub" style="font-size:12px">' + fonte + '</span>' : '') + '</div></section>';
   }
   function renderDonutCartoes() {
     const area = $('area-desempenho'); if (!area) return;
@@ -25188,7 +25188,7 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
     if (!box) { box = document.createElement('div'); box.id = 'l2DesDonutC'; box.className = 'l2'; const q = $('l2DesQuestoes'); area.insertBefore(box, q ? q.nextSibling : area.firstChild); }
     const tel = lerJ('GR_FC_TELEMETRIA_V2', {}) || {};
     let a = 0, e = 0; Object.values(tel).forEach((c) => { a += Number((c && c.acertos) || 0); e += Number((c && c.erros) || 0); });
-    box.innerHTML = donutHtml('Acertos e erros nos cartões', a, e, 'Todas as respostas de cartões registradas neste aparelho e na nuvem.');
+    box.innerHTML = donutHtml('Acertos e erros nos cartões', a, e, '');
   }
   function renderDesCartoes() {
     const box = $('l2DesQuestoes'); if (!box) return;
@@ -25235,7 +25235,7 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
         '<div class="l2-kpi"><span>Acerto da semana</span><b class="' + corTxt(pW0) + '">' + (pW0 == null ? '—' : pW0 + '%') + '</b><em>' + (pW1 == null ? 'últimos 7 dias' : 'semana passada: ' + pW1 + '%') + '</em></div>' +
         '<div class="l2-kpi"><span>Tempo na semana</span><b>' + (w0.s ? dur(w0.s) : '—') + '</b><em>' + (w0.r ? Math.round(w0.s / w0.r) + 's por cartão' : 'sem respostas') + '</em></div>') +
       '<div class="l2-kpi"><span>Erros recorrentes</span><b>' + num(recorr) + '</b><em>cartões com 3+ erros</em></div></div>' +
-      donutHtml('Acertos e erros nos cartões', acT, erT, F ? 'Respostas de cartões · ' + F.rot + '.' : 'Todas as respostas de cartões registradas neste aparelho e na nuvem.') +
+      donutHtml('Acertos e erros nos cartões', acT, erT, F ? 'Respostas de cartões · ' + F.rot + '.' : '') +
       '<section class="l2-card" style="margin-bottom:14px;display:flex;flex-direction:column;gap:12px"><h2 class="l2-h2">Acerto por semana nos cartões</h2>' +
       '<div class="l2-colunas"><div class="l2-ref" style="bottom:128px"></div><span class="l2-ref-rot" style="bottom:132px">80%</span>' + colunas + '</div><div class="l2-rot-col">' + rot + '</div></section>' +
       '<section class="l2-card" style="margin-bottom:14px"><h2 class="l2-h2" style="margin-bottom:6px">Por matéria</h2><div class="l2-scroll"><table class="l2-tab" style="min-width:600px"><thead><tr><th>Matéria</th><th>Cartões</th><th>Vistos</th><th>Acerto</th></tr></thead><tbody>' + linhasMat + '</tbody></table></div></section>' +
@@ -25328,7 +25328,7 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
         '<div class="l2-kpi"><span>Acertos</span><b>' + num(acT) + '</b><em>desde o início</em></div>' +
         '<div class="l2-kpi"><span>Erros</span><b>' + num(erT) + '</b><em>desde o início</em></div>') +
       '<div class="l2-kpi"><span>Aproveitamento geral</span><b class="' + corTxt(pG) + '">' + (pG == null ? '—' : pG + '%') + '</b><em>desde o início · ' + num(resG) + ' questões</em></div></div>' +
-      donutHtml('Acertos e erros nas questões', acT, erT, F ? 'Baterias registradas no Lumen (TEC Concursos) · ' + F.rot + '.' : 'Baterias registradas no Lumen (TEC Concursos), somando os tópicos ativos.') +
+      donutHtml('Acertos e erros nas questões', acT, erT, F ? 'Baterias registradas no Lumen (TEC Concursos) · ' + F.rot + '.' : '') +
       '<section class="l2-card" style="margin-bottom:14px;display:flex;flex-direction:column;gap:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h2 class="l2-h2">Aproveitamento por semana nas questões</h2><span style="display:inline-flex;gap:14px;font-size:12px;color:var(--lu-txt2)"><span style="display:inline-flex;align-items:center;gap:6px"><i style="width:10px;height:10px;border-radius:3px;background:var(--l2-ok);display:inline-block"></i><i style="width:10px;height:10px;border-radius:3px;background:var(--l2-erforte);display:inline-block;margin-left:-4px"></i>% de acerto</span><span style="display:inline-flex;align-items:center;gap:6px"><i style="width:10px;height:10px;border-radius:3px;background:var(--l2-qtd, #a8a7a0);display:inline-block"></i>questões feitas</span></span></div>' +
       '<div class="l2-colunas"><div class="l2-ref" style="bottom:128px"></div><span class="l2-ref-rot" style="bottom:132px">80%</span>' +
       '<div class="l2-ref" style="bottom:' + altMetaQ + 'px;border-top-color:var(--l2-qtd, #a8a7a0)"></div><span class="l2-ref-rot" style="bottom:' + (altMetaQ + 4) + 'px;right:auto;left:0" title="' + metaDiaQ + ' questões por dia × ' + diasEstQ + ' dias de estudo">mín. ' + metaSemQ + ' questões/semana</span>' + colunas + '</div><div class="l2-rot-col">' + rot + '</div></section>' +
@@ -26101,11 +26101,16 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
       window.scrollTo(0, y);
     } catch (e) { /* ignora */ }
   }
-  function botao(id) {
+  function botao(id, opcoes) {
+    const o = opcoes || {};
     const l = link(id);
-    if (l) return '<a class="l2-btn l2-btn-sm l2-btn-pri" href="' + escA(l.url) + '" target="_blank" rel="noopener" title="Abrir o caderno no TEC Concursos">Resolver ↗</a>' +
-      '<button type="button" class="l2-btn l2-btn-sm" data-tec-edit="' + escA(id) + '" title="Trocar o link do TEC" aria-label="Trocar o link do TEC">✎</button>';
+    if (l) return '<a class="l2-btn l2-btn-sm l2-btn-pri" href="' + escA(l.url) + '" target="_blank" rel="noopener" title="Abrir o caderno no TEC Concursos">Resolver</a>';
+    if (o.semEditar) return '';
     return '<button type="button" class="l2-btn l2-btn-sm" data-tec-edit="' + escA(id) + '" title="Colar o link do caderno no TEC">+ Link TEC</button>';
+  }
+  /* editar o link: só um ícone pequeno e discreto (usado na tela Questões) */
+  function editarIcone(id) {
+    return '<button type="button" data-tec-edit="' + escA(id) + '" title="Trocar o link do TEC" aria-label="Trocar o link do TEC" style="border:0;background:none;padding:0 2px;font-size:11px;line-height:1;color:var(--lu-txt3,#999);opacity:.55;cursor:pointer">✎</button>';
   }
   document.addEventListener('click', (ev) => {
     const b = ev.target.closest && ev.target.closest('[data-tec-edit]');
@@ -26113,7 +26118,7 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
     ev.preventDefault(); ev.stopPropagation();
     editar(b.getAttribute('data-tec-edit'));
   }, true);
-  window.TEC = { link, definir, editar, botao, todos: () => ler().itens };
+  window.TEC = { link, definir, editar, botao, editarIcone, todos: () => ler().itens };
 })();
 </script>
 </body>
