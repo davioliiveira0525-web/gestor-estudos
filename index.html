@@ -24719,7 +24719,7 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
   const pct = (a, t) => (t > 0 ? Math.round((a * 100) / t) : null);
   const pill = (p) => (p == null ? '<span class="l2-pill nv">novo</span>' : '<span class="l2-pill ' + (p >= 80 ? 'ok' : 'er') + '">' + p + '%</span>');
   const corTxt = (p) => (p == null ? '' : (p >= 80 ? 'l2-ok' : 'l2-er'));
-  const dur = (s) => { s = Math.round(s || 0); const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60); return h ? h + 'h' + String(m).padStart(2, '0') : (m ? m + ' min' : (s ? s + 's' : '—')); };
+  const dur = (s) => { s = Math.round(s || 0); const t = Math.round(s / 60); return t >= 60 ? Math.floor(t / 60) + 'h' + String(t % 60).padStart(2, '0') : (t ? t + ' min' : (s ? s + 's' : '—')); };
   const ehPC = () => window.matchMedia('(min-width: 768px)').matches;
   const tentar = (fn) => { try { return fn(); } catch (e) { console.warn('[Lumen 2]', e); return undefined; } };
   /* cor fixa por matéria (não usa verde nem vermelho, que são do desempenho) */
@@ -25792,7 +25792,8 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
     deck().forEach((c) => { s += Number(c.segundosAcumulados || 0); n += Number(c.totalRevisoes || 0); });
     return n >= 3 ? s / n : 35;
   }
-  const minutos = (seg) => '± ' + Math.max(1, Math.round(seg / 60)) + ' min';
+  /* até 59 min: "± 45 min"; a partir de 60 min: "± 1h30" */
+  const minutos = (seg) => { const t = Math.max(1, Math.round(seg / 60)); return '± ' + (t >= 60 ? Math.floor(t / 60) + 'h' + String(t % 60).padStart(2, '0') : t + ' min'); };
 
   function dadosTopico(id) {
     const t = tel(), d = hoje();
@@ -26100,7 +26101,7 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
     $('l2sBI').style.width = pc(ined); $('l2sBD').style.width = pc(dif); $('l2sBM').style.width = pc(dom);
     const tIned = txt('fcContagemTempoIneditos'), tTudo = txt('fcContagemTempo');
     const sI = paraSeg(tIned), sT = paraSeg(tTudo), sD = Math.max(0, sT - sI);
-    const fm = (x) => '± ' + (x >= 3600 ? Math.floor(x / 3600) + 'h' + String(Math.round((x % 3600) / 60)).padStart(2, '0') : Math.max(1, Math.round(x / 60)) + ' min');
+    const fm = (x) => { const t = Math.max(1, Math.round(x / 60)); return '± ' + (t >= 60 ? Math.floor(t / 60) + 'h' + String(t % 60).padStart(2, '0') : t + ' min'); };
     set('l2sTI', ined + ' de ' + tot + (ined && sI ? ' · ' + fm(sI) + ' restantes' : ''));
     set('l2sTD', dif + (dif === 1 ? ' cartão' : ' cartões') + (dif && sD ? ' · ' + fm(sD) + ' até dominar' : ''));
     set('l2sTM', dom + ' de ' + tot + ' cartões');
