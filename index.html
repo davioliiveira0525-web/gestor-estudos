@@ -25094,7 +25094,9 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
     const linhas = lista.length ? lista.map((i) => {
       const p = Number(i.resolvidasTotal || 0) > 0 ? Math.round(Number(i.aproveitamentoAcumulado || 0)) : null;
       const feita = i.situacao === 'Realizada';
-      return '<tr class="l2-row-mat" style="--mc:' + mcor(i.materia) + (feita ? ';opacity:.55' : '') + '"><td><b>' + esc(i.materia) + '</b><small>' + esc(i.topico) + '</small></td>' +
+      const tq = (((window.ESTADO && ESTADO.topicos) || []).find((t) => t.id === i.idTopico)) || {};
+      const infoQ = '<small style="display:block;font-size:11px;color:var(--lu-txt3);margin-top:2px;font-variant-numeric:tabular-nums">Banco ' + num(tq.totalBanco || 0) + ' · ' + num(tq.acertosTotal || 0) + ' acertos · ' + num(tq.errosTotal || 0) + ' erros</small>';
+      return '<tr class="l2-row-mat" style="--mc:' + mcor(i.materia) + (feita ? ';opacity:.55' : '') + '"><td><b>' + esc(i.materia) + '</b><small>' + esc(i.topico) + '</small>' + infoQ + '</td>' +
         '<td style="color:var(--lu-txt2)">' + esc(i.fluxoNomeCurto || i.etapaLabel || '') + '</td>' +
         '<td>' + (i.situacao === 'Atrasada' ? '<span class="l2-er">' + ddmm(i.dataPlanejada) + '</span>' : (i.dataPlanejada === h ? 'Hoje' : ddmm(i.dataPlanejada))) + '</td>' +
         '<td><b>' + num(i.questoesPlanejadas) + '</b></td><td>' + pill(p) + '</td>' +
