@@ -25274,7 +25274,13 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
     const pP = pct(acT, acT + erT);
     /* semanas */
     const sem = semanasRotulos(8).map((w) => { let q = 0, a = 0; sessoes().forEach((x) => { const d = String(x.dataSessao || '').slice(0, 10); if (d >= w.ini && d <= w.fim && Number(x.resolvidas) > 0) { q += Number(x.resolvidas); a += Number(x.acertos || 0); } }); return { ...w, q, p: pct(a, q) }; });
-    const maxQSem = Math.max(1, ...sem.map((w) => w.q));
+    /* meta semanal = meta diária de questões × dias de estudo da semana (Ajustes) */
+    const cfgQ = (window.ESTADO && ESTADO.config) || {};
+    const metaDiaQ = Math.max(1, Number(cfgQ.Meta_Diaria_Questoes || 30));
+    const diasEstQ = String(cfgQ.Dias_Estudo || '1,2,3,4,5,0').split(',').map((x) => x.trim()).filter((x) => x !== '').length || 6;
+    const metaSemQ = metaDiaQ * diasEstQ;
+    const maxQSem = Math.max(1, metaSemQ, ...sem.map((w) => w.q));
+    const altMetaQ = Math.round(metaSemQ / maxQSem * 160);
     const colunas = sem.map((w) => '<div class="c"><div class="l2-par">' +
       '<div class="l2-par-col"><b>' + (w.p == null ? '' : w.p + '%') + '</b><i style="height:' + (w.p == null ? 2 : Math.max(4, Math.round(w.p * 1.6))) + 'px;background:' + (w.p == null ? 'var(--lu-borda)' : (w.p >= 80 ? 'var(--l2-ok)' : 'var(--l2-erforte)')) + '" title="' + (w.p == null ? 'sem questões' : w.p + '% de acerto') + '"></i></div>' +
       '<div class="l2-par-col"><b class="l2-par-q">' + (w.q ? num(w.q) : '') + '</b><i style="height:' + (w.q ? Math.max(4, Math.round(w.q / maxQSem * 160)) : 2) + 'px;background:' + (w.q ? 'var(--l2-qtd, #a8a7a0)' : 'var(--lu-borda)') + '" title="' + w.q + ' questões"></i></div>' +
@@ -25324,7 +25330,8 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
       '<div class="l2-kpi"><span>Aproveitamento geral</span><b class="' + corTxt(pG) + '">' + (pG == null ? '—' : pG + '%') + '</b><em>desde o início · ' + num(resG) + ' questões</em></div></div>' +
       donutHtml('Acertos e erros nas questões', acT, erT, F ? 'Baterias registradas no Lumen (TEC Concursos) · ' + F.rot + '.' : 'Baterias registradas no Lumen (TEC Concursos), somando os tópicos ativos.') +
       '<section class="l2-card" style="margin-bottom:14px;display:flex;flex-direction:column;gap:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h2 class="l2-h2">Aproveitamento por semana nas questões</h2><span style="display:inline-flex;gap:14px;font-size:12px;color:var(--lu-txt2)"><span style="display:inline-flex;align-items:center;gap:6px"><i style="width:10px;height:10px;border-radius:3px;background:var(--l2-ok);display:inline-block"></i><i style="width:10px;height:10px;border-radius:3px;background:var(--l2-erforte);display:inline-block;margin-left:-4px"></i>% de acerto</span><span style="display:inline-flex;align-items:center;gap:6px"><i style="width:10px;height:10px;border-radius:3px;background:var(--l2-qtd, #a8a7a0);display:inline-block"></i>questões feitas</span></span></div>' +
-      '<div class="l2-colunas"><div class="l2-ref" style="bottom:128px"></div><span class="l2-ref-rot" style="bottom:132px">80%</span>' + colunas + '</div><div class="l2-rot-col">' + rot + '</div></section>' +
+      '<div class="l2-colunas"><div class="l2-ref" style="bottom:128px"></div><span class="l2-ref-rot" style="bottom:132px">80%</span>' +
+      '<div class="l2-ref" style="bottom:' + altMetaQ + 'px;border-top-color:var(--l2-qtd, #a8a7a0)"></div><span class="l2-ref-rot" style="bottom:' + (altMetaQ + 4) + 'px;right:auto;left:0" title="' + metaDiaQ + ' questões por dia × ' + diasEstQ + ' dias de estudo">mín. ' + metaSemQ + ' questões/semana</span>' + colunas + '</div><div class="l2-rot-col">' + rot + '</div></section>' +
       '<section class="l2-card" style="margin-bottom:14px"><h2 class="l2-h2" style="margin-bottom:6px">Por matéria</h2><div class="l2-scroll"><table class="l2-tab" style="min-width:600px"><thead><tr><th>Matéria</th><th>' + (F ? 'Questões no período' : 'Questões') + '</th><th>' + (F ? 'Período' : 'Esta semana') + '</th><th>Acumulado</th></tr></thead><tbody>' + linhasMat + '</tbody></table></div></section>' +
       '<section class="l2-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px"><h2 class="l2-h2">Análise de tópicos por matéria</h2>' +
       '<label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--lu-txt2)">Matéria <select id="l2MatSel" style="height:40px;border:1px solid var(--lu-borda);border-radius:10px;padding:0 10px;background:var(--lu-sup);color:var(--lu-txt);font-size:14px">' + mats.map((mt) => '<option' + (mt === matSel ? ' selected' : '') + '>' + esc(mt) + '</option>').join('') + '</select></label></div>' +
