@@ -550,6 +550,8 @@
       GR_FC_TELEMETRIA_JSON: { ler: () => LS.get('GR_FC_TELEMETRIA_V2', null), gravar: (v) => LS.set('GR_FC_TELEMETRIA_V2', v), mesclar: mesclarTelemetria },
       Cartoes_Pendentes_Registro: { ler: () => LS.get('GR_CARTOES_PENDENTES_REGISTRO', null), gravar: (v) => { LS.set('GR_CARTOES_PENDENTES_REGISTRO', v); try { if (typeof carregarRegistroCartoesPendentesLocal_ === 'function') carregarRegistroCartoesPendentesLocal_(); } catch (e) { /* ignora */ } }, mesclar: mesclarItens },
       GR_PREFS_JSON: { ler: () => ({ v: lerPrefsLocais() }), gravar: (d) => aplicarPrefsLocais((d && d.v) || {}), mesclar: mesclarSecoes, carimba: true },
+      /* links dos cadernos do TEC Concursos por tópico (botão Resolver) */
+      GR_TEC_LINKS_JSON: { ler: () => LS.get('GR_TEC_LINKS_V1', null), gravar: (v) => { LS.set('GR_TEC_LINKS_V1', v); try { window.dispatchEvent(new CustomEvent('gr-tec-links')); } catch (e) { /* ignora */ } }, mesclar: mesclarItens },
       GR_DEC_STATS_JSON: { ler: () => lerDecLocal(), gravar: (d) => gravarDecLocal(d), mesclar: mesclarDecStats },
       /* perfil do usuário: nome, nome da plataforma e nome do ambiente (cada conta tem o seu) */
       /* histórico diário de cartões por aparelho (aba Desempenho): soma por aparelho, maior valor vence */
@@ -24928,7 +24930,7 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
       return '<div class="l2-lista-item l2-item-mat" style="--mc:' + mcor(a.materia) + '">' + pill(p) +
         '<div style="flex:1;min-width:0"><b class="l2-matnome" style="display:block;font-size:14px">' + esc(a.materia) + (a.situacao === 'Atrasada' ? ' <span class="l2-er" style="font-size:12px;font-weight:600">· atrasada</span>' : '') + '</b><span class="l2-sub">' + esc(a.topico) + '</span></div>' +
         '<span style="font-size:13px;white-space:nowrap">' + num(a.questoesPlanejadas) + ' q.</span>' +
-        '<button type="button" class="l2-btn l2-btn-sm" data-reg="' + esc(a.idMateria) + '|' + esc(a.idTopico) + '|' + Number(a.questoesPlanejadas || 0) + '">Registrar</button></div>';
+        '<span style="display:inline-flex;gap:6px">' + (window.TEC ? window.TEC.botao(a.idTopico) : '') + '<button type="button" class="l2-btn l2-btn-sm" data-reg="' + esc(a.idMateria) + '|' + esc(a.idTopico) + '|' + Number(a.questoesPlanejadas || 0) + '">Registrar</button></span></div>';
     }).join('') : '<div class="l2-vazio">Nenhuma revisão de questões pendente hoje.</div>';
     const materiasRev = new Set(pend.map((a) => a.materia)).size;
 
@@ -25091,7 +25093,7 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
         '<td style="color:var(--lu-txt2)">' + esc(i.fluxoNomeCurto || i.etapaLabel || '') + '</td>' +
         '<td>' + (i.situacao === 'Atrasada' ? '<span class="l2-er">' + ddmm(i.dataPlanejada) + '</span>' : (i.dataPlanejada === h ? 'Hoje' : ddmm(i.dataPlanejada))) + '</td>' +
         '<td><b>' + num(i.questoesPlanejadas) + '</b></td><td>' + pill(p) + '</td>' +
-        '<td>' + (feita ? '<span class="l2-sub">feita</span>' : '<button type="button" class="l2-btn l2-btn-sm" data-reg="' + esc(i.idMateria) + '|' + esc(i.idTopico) + '|' + Number(i.questoesPlanejadas || 0) + '">Registrar</button>') + '</td></tr>';
+        '<td><span style="display:inline-flex;gap:6px;align-items:center">' + (window.TEC ? window.TEC.botao(i.idTopico) : '') + (feita ? '<span class="l2-sub">feita</span>' : '<button type="button" class="l2-btn l2-btn-sm" data-reg="' + esc(i.idMateria) + '|' + esc(i.idTopico) + '|' + Number(i.questoesPlanejadas || 0) + '">Registrar</button>') + '</span></td></tr>';
     }).join('') : '<tr><td colspan="6"><div class="l2-vazio">Nada programado aqui.</div></td></tr>';
     box.innerHTML =
       '<div class="l2-topo"><div><div class="l2-eyebrow">Bateria de questões</div><h1 class="l2-titulo">Questões</h1></div><div class="l2-acoes">' +
@@ -26036,5 +26038,67 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
 })();
 </script>
 
+
+<script>
+/* ===== TEC CONCURSOS: botão "Resolver" por tópico (abre o caderno do TEC numa nova aba) ===== */
+(function () {
+  const K = 'GR_TEC_LINKS_V1';
+  const ler = () => { try { return JSON.parse(localStorage.getItem(K) || 'null') || { itens: {} }; } catch (e) { return { itens: {} }; } };
+  const escA = (t) => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  function link(id) { const it = ler().itens[id]; return it && it.url ? it : null; }
+  function definir(id, url, nome) {
+    const d = ler(); if (!d.itens) d.itens = {};
+    url = String(url || '').trim();
+    if (url && !/^https:\/\/(www\.)?tecconcursos\.com\.br\//i.test(url)) { try { notificar('Cole um link do tecconcursos.com.br.', true); } catch (e) { /* ignora */ } return false; }
+    d.itens[id] = { url, nome: nome || '', atualizadoEm: Date.now() };
+    d.atualizadoEm = Date.now();
+    localStorage.setItem(K, JSON.stringify(d));
+    try { if (typeof salvarValorConfigDB_ === 'function') salvarValorConfigDB_('GR_TEC_LINKS_JSON', JSON.stringify(d)); } catch (e) { /* ignora */ }
+    try { window.dispatchEvent(new CustomEvent('gr-tec-links')); } catch (e) { /* ignora */ }
+    return true;
+  }
+  function nomeTopico(id) { try { const t = (ESTADO.topicos || []).find((x) => x.id === id); return t ? t.materia + ' · ' + t.topico : ''; } catch (e) { return ''; } }
+  function editar(id) {
+    const atual = link(id);
+    const fundo = document.createElement('div');
+    fundo.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px';
+    fundo.innerHTML = '<div style="background:var(--lu-sup,#fff);color:var(--lu-txt,#1f1f1d);border-radius:14px;padding:18px;width:min(560px,100%);box-shadow:0 10px 40px rgba(0,0,0,.25)">' +
+      '<b style="font-size:15px;display:block;margin-bottom:4px">Link do caderno no TEC</b>' +
+      '<span style="font-size:12px;opacity:.75;display:block;margin-bottom:10px">' + escA(nomeTopico(id)) + '</span>' +
+      '<input type="url" placeholder="https://www.tecconcursos.com.br/questoes/cadernos/..." value="' + escA(atual ? atual.url : '') + '" style="width:100%;height:40px;border:1px solid var(--lu-borda,#ccc);border-radius:10px;padding:0 12px;font-size:13px;background:transparent;color:inherit">' +
+      '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px"><button type="button" class="l2-btn l2-btn-sm" data-x="c">Cancelar</button><button type="button" class="l2-btn l2-btn-sm l2-btn-pri" data-x="s">Salvar</button></div></div>';
+    document.body.appendChild(fundo);
+    const inp = fundo.querySelector('input'); inp.focus();
+    const fechar = () => fundo.remove();
+    fundo.addEventListener('click', (ev) => { if (ev.target === fundo) fechar(); });
+    fundo.querySelector('[data-x="c"]').onclick = fechar;
+    const salvar = () => { if (definir(id, inp.value, nomeTopico(id))) { fechar(); rerender(); } };
+    fundo.querySelector('[data-x="s"]').onclick = salvar;
+    inp.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') salvar(); if (ev.key === 'Escape') fechar(); });
+  }
+  function rerender() {
+    try {
+      const vis = (id) => { const el = document.getElementById(id); return el && el.offsetParent !== null; };
+      const y = window.scrollY;
+      if (vis('l2Questoes')) window.irParaAreaPrincipal('questoes');
+      else if (vis('l2-area-hoje')) window.irParaAreaPrincipal('hoje');
+      window.scrollTo(0, y);
+    } catch (e) { /* ignora */ }
+  }
+  function botao(id) {
+    const l = link(id);
+    if (l) return '<a class="l2-btn l2-btn-sm l2-btn-pri" href="' + escA(l.url) + '" target="_blank" rel="noopener" title="Abrir o caderno no TEC Concursos">Resolver ↗</a>' +
+      '<button type="button" class="l2-btn l2-btn-sm" data-tec-edit="' + escA(id) + '" title="Trocar o link do TEC" aria-label="Trocar o link do TEC">✎</button>';
+    return '<button type="button" class="l2-btn l2-btn-sm" data-tec-edit="' + escA(id) + '" title="Colar o link do caderno no TEC">+ Link TEC</button>';
+  }
+  document.addEventListener('click', (ev) => {
+    const b = ev.target.closest && ev.target.closest('[data-tec-edit]');
+    if (!b) return;
+    ev.preventDefault(); ev.stopPropagation();
+    editar(b.getAttribute('data-tec-edit'));
+  }, true);
+  window.TEC = { link, definir, editar, botao, todos: () => ler().itens };
+})();
+</script>
 </body>
 </html>
