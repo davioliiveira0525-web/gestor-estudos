@@ -25094,7 +25094,7 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
     const linhas = lista.length ? lista.map((i) => {
       const p = Number(i.resolvidasTotal || 0) > 0 ? Math.round(Number(i.aproveitamentoAcumulado || 0)) : null;
       const feita = i.situacao === 'Realizada';
-      const tq = (((window.ESTADO && ESTADO.topicos) || []).find((t) => t.id === i.idTopico)) || {};
+      const tq = ((((typeof ESTADO !== 'undefined' && ESTADO) ? ESTADO.topicos : null) || []).find((t) => t.id === i.idTopico)) || {};
       const infoQ = '<small style="display:block;font-size:11px;color:var(--lu-txt3);margin-top:2px;font-variant-numeric:tabular-nums">Banco ' + num(tq.totalBanco || 0) + ' · ' + num(tq.acertosTotal || 0) + ' acertos · ' + num(tq.errosTotal || 0) + ' erros</small>';
       return '<tr class="l2-row-mat" style="--mc:' + mcor(i.materia) + (feita ? ';opacity:.55' : '') + '"><td><b>' + esc(i.materia) + '</b><small>' + esc(i.topico) + '</small>' + infoQ + '</td>' +
         '<td style="color:var(--lu-txt2)">' + esc(i.fluxoNomeCurto || i.etapaLabel || '') + '</td>' +
@@ -25277,7 +25277,7 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
     /* semanas */
     const sem = semanasRotulos(8).map((w) => { let q = 0, a = 0; sessoes().forEach((x) => { const d = String(x.dataSessao || '').slice(0, 10); if (d >= w.ini && d <= w.fim && Number(x.resolvidas) > 0) { q += Number(x.resolvidas); a += Number(x.acertos || 0); } }); return { ...w, q, p: pct(a, q) }; });
     /* meta semanal = meta diária de questões × dias de estudo da semana (Ajustes) */
-    const cfgQ = (window.ESTADO && ESTADO.config) || {};
+    const cfgQ = ((typeof ESTADO !== 'undefined' && ESTADO) ? ESTADO.config : null) || {};
     const metaDiaQ = Math.max(1, Number(cfgQ.Meta_Diaria_Questoes || 30));
     const diasEstQ = String(cfgQ.Dias_Estudo || '1,2,3,4,5,0').split(',').map((x) => x.trim()).filter((x) => x !== '').length || 6;
     const metaSemQ = metaDiaQ * diasEstQ;
