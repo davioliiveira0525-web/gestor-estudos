@@ -25924,7 +25924,7 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
   }
   function linhaTopico(d, etiqueta) {
     return '<div class="l2k-top" role="button" tabindex="0" data-top="' + esc(d.id) + '">' + pill(d.pct, d.nunca) +
-      '<div style="min-width:0"><b style="display:block;font-size:14px">' + esc(d.top.topico || '') + '</b><span class="l2-eyebrow l2-matnome" style="display:block;margin-top:2px">' + esc(etiqueta || d.top.materia || '') + '</span></div>' +
+      '<div style="min-width:0"><b style="display:block;font-size:14px">' + esc(d.top.topico || '') + '</b><span class="l2-matnome" style="display:block;margin-top:2px;font-size:12px;color:var(--lu-txt3)">' + esc(etiqueta || d.top.materia || '') + '</span></div>' +
       '<span style="font-size:13px;color:var(--lu-txt2);font-variant-numeric:tabular-nums">' + d.feitos + ' de ' + d.cards.length + ' hoje</span><span style="color:var(--lu-txt3)">›</span></div>';
   }
 
