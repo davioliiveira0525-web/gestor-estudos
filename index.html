@@ -22198,6 +22198,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
     }).join('');
   }
   window.renderizarBlocosDecoreba_ = renderizarBlocosDecoreba;
+  window.fcDecBlocosHoje_ = blocosDecHoje; /* (05/12/2026) usado pela tela de Revisão do dia no celular */
 
   /* "Zerar Decorebas de Hoje" passa a usar os blocos (abre o próximo bloco não concluído) */
   window.iniciarSessaoZerarDecorebaHoje = function () {
@@ -26215,6 +26216,17 @@ html:not(.dark) .pl-pz-tom { color: #B71520; }
 }
 html.dark #fcCardShell > #fcCardTopo,
 html.dark #fcCardShell > #fcFrontBodyWrapper, html.dark #fcCardShell > #fcBackLessonContainer { filter: invert(1) hue-rotate(180deg); }
+/* (05/12/2026) "Gabarito oficial: ERRADO/CERTO" no verso: a inversão acima transformava o vermelho forte em salmão claro.
+   O verso continua invertido, mas o selo do gabarito fica fora da inversão e mostra a cor real
+   (vermelho #DC1C28 = Errado; azul = Certo). O quadro em volta mantém exatamente a aparência de antes. */
+html.dark #fcCardShell > #fcBackLessonContainer { filter: none; border-top-color: rgba(22, 24, 29, .15) !important; }
+html.dark #fcCardShell > #fcBackLessonContainer > :not(#fcBoxFeedbackEstruturado),
+html.dark #fcCardShell #fcBoxFeedbackEstruturado > :not([class*="bg-"][class*="-600"]) { filter: invert(1) hue-rotate(180deg); }
+html.dark #fcCardShell #fcBoxFeedbackEstruturado[class*="bg-rose-950"] { background-color: rgba(255, 219, 228, .6) !important; border-color: #FF8F9B !important; }
+html.dark #fcCardShell #fcBoxFeedbackEstruturado[class*="bg-emerald-950/60"] { background-color: rgba(214, 227, 255, .6) !important; border-color: #69A1FF !important; }
+html.dark #fcCardShell #fcBoxFeedbackEstruturado[class*="bg-emerald-950/40"] { background-color: rgba(214, 227, 255, .4) !important; border-color: rgba(133, 179, 255, .7) !important; }
+html.dark #fcCardShell #fcBoxFeedbackEstruturado[class*="bg-indigo-950"] { background-color: rgba(214, 227, 255, .5) !important; border-color: rgba(133, 179, 255, .8) !important; }
+html.dark #fcCardShell #fcBoxFeedbackEstruturado > span.bg-rose-600 { background-color: #DC1C28 !important; color: #fff !important; }
 html.dark #fcCardShell > #fcCardRodape { border-top-color: rgba(22, 24, 29, .15) !important; }
 #fcCardShell.l2-passou { outline: 3px solid #F5222D !important; box-shadow: 0 0 0 7px rgba(245, 34, 45, .18), 7px 9px 0 -1px #E4DFD4, 14px 18px 0 -2px #D4CEC1 !important; }
 #fcCardShell.pl-folha-entra { animation: plFolhaEntra .55s cubic-bezier(.2, .8, .2, 1) both; }
@@ -26813,6 +26825,48 @@ window.plAcordeao = function (btn) {
   .pmh-sec[aria-expanded="true"] { border-color: rgba(61, 123, 255, .6); }
   .pmh-status { margin-top: 10px; font-size: 13.5px; color: var(--lu-txt2); line-height: 1.45; }
 
+  /* (05/12/2026) abas no topo da tela (as de baixo somem para não repetir) */
+  body.pl-mob-abas-hero.lu-tab-cartoes:not(.lu-player-on) #fcxAbasAq { display: none !important; }
+  .pmh-abas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; margin: 0 0 14px; border-radius: 14px; border: 1px solid var(--lu-borda); background: var(--lu-sup); }
+  .pmh-abas button { min-height: 44px; padding: 4px 6px; border: 0; border-radius: 10px; background: transparent; color: var(--lu-txt2); font-size: 13.5px; font-weight: 650; line-height: 1.2; cursor: pointer; }
+  .pmh-abas button.on { background: #DC1C28; color: #fff; }
+
+  /* (05/12/2026) Revisão do dia: lista simples — tópico, cartões, tempo e um botão */
+  .pmr-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 2px 2px 10px; }
+  .pmr-cab span { font-family: var(--pl-titulo); font-size: 20px; font-weight: 650; color: var(--lu-txt); }
+  .pmr-cab em { font-style: normal; font-size: 13px; color: var(--lu-txt2); }
+  .pmr-cab2 { margin-top: 18px; }
+  .pmr-cab2 span { font-size: 16px; }
+  .pmr-item { background: var(--lu-sup); border: 1px solid var(--lu-borda); border-radius: 16px; padding: 14px; margin-bottom: 10px; }
+  .pmr-linha { display: flex; align-items: center; gap: 12px; }
+  .pmr-txt { flex: 1; min-width: 0; }
+  .pmr-mat { font-size: 12px; font-weight: 500; color: var(--lu-txt2); }
+  .pmr-nome { font-size: 15.5px; font-weight: 650; color: var(--lu-txt); line-height: 1.3; margin-top: 1px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .pmr-info { font-size: 13px; color: var(--lu-txt2); margin-top: 3px; }
+  .pmr-feito { color: #6B96FF; font-weight: 650; }
+  html:not(.dark) .pmr-feito { color: #214FC2; }
+  .pmr-go { flex: none; min-width: 104px; min-height: 46px; padding: 0 16px; border: 0; border-radius: 12px; background: linear-gradient(135deg, #DC1C28, #A30F1A); color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; box-shadow: 0 8px 20px -12px rgba(220, 28, 40, .9); }
+  .pmr-go:active { transform: scale(.97); }
+  .pmr-go[disabled] { background: var(--lu-sup2); color: var(--lu-txt3); box-shadow: none; font-size: 13.5px; }
+  .pmr-item.feito .pmr-go { background: var(--lu-sup2); color: var(--lu-txt); border: 1px solid var(--lu-borda); box-shadow: none; }
+  .pmr-tog { display: flex; align-items: center; gap: 6px; margin-top: 10px; padding: 6px 0 0; border: 0; border-top: 1px dashed var(--lu-borda); width: 100%; background: transparent; color: var(--lu-txt2); font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; }
+  .pmr-tog i { font-style: normal; margin-left: auto; }
+  .pmr-blocos { margin-top: 8px; }
+  .pmr-div { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--lu-txt2); }
+  .pmr-div b { min-width: 22px; text-align: center; font-size: 17px; color: var(--lu-txt); }
+  .pmr-step { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--lu-borda); background: var(--lu-sup2); color: var(--lu-txt); font-size: 20px; font-weight: 600; line-height: 1; cursor: pointer; }
+  .pmr-step[disabled] { opacity: .35; }
+  .pmr-chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+  .pmr-chip { min-height: 52px; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--lu-borda); background: var(--lu-sup2); color: var(--lu-txt); text-align: left; cursor: pointer; }
+  .pmr-chip b { display: block; font-size: 14px; font-weight: 700; }
+  .pmr-chip span { display: block; font-size: 12.5px; color: var(--lu-txt2); margin-top: 1px; }
+  .pmr-chip.prox { border-color: #DC1C28; box-shadow: inset 0 0 0 1px #DC1C28; }
+  .pmr-chip.ok { border-color: rgba(61, 123, 255, .55); }
+  .pmr-chip.ok b { color: #6B96FF; }
+  html:not(.dark) .pmr-chip.ok b { color: #214FC2; }
+  .pmr-ajustes { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 46px; margin-top: 14px; border-radius: 12px; border: 1px solid var(--lu-borda); background: transparent; color: var(--lu-txt2); font-size: 14px; font-weight: 600; cursor: pointer; }
+  .pmr-ajustes svg { width: 18px; height: 18px; }
+
   /* ajustes da sessão (filtros, blocos, ordem) recolhidos até pedir */
   body.lu-tab-cartoes:not(.pl-mob-ajustes) .pl-mob-recolhe { display: none !important; }
   body.lu-tab-cartoes #fcPainelSelecao { padding: 0 !important; }
@@ -27092,6 +27146,10 @@ window.plAcordeao = function (btn) {
     const sb = $('fcStatusGeralBlocosTxt'); if (sb && sb.parentElement) sb.parentElement.classList.add('pl-mob-recolhe');
     const dl = $('decInputLimiteDiario'); if (dl && dl.parentElement) dl.parentElement.classList.add('pl-mob-recolhe');
     const dz = $('btnZerarDecorebasHoje'); const dp = dz && dz.closest('.space-y-3'); const desc = dp && dp.querySelector('p'); if (desc) desc.classList.add('pl-mob-recolhe');
+    /* (05/12/2026) Revisões do dia: a lista simples do topo já mostra tópicos, decoreba e blocos.
+       Os quadros completos (com os indicadores) ficam em "Ajustes da sessão" — nada foi apagado. */
+    const cDec = $('decBadgeStatusHoje') && $('decBadgeStatusHoje').closest('.rounded-xl'); if (cDec) cDec.classList.add('pl-mob-recolhe');
+    const cBat = $('fcListaAtalhosHoje') && $('fcListaAtalhosHoje').closest('.rounded-xl'); if (cBat) cBat.classList.add('pl-mob-recolhe');
   }
   function montarHero() {
     if ($('plMobCartHero')) return $('plMobCartHero');
@@ -27099,17 +27157,104 @@ window.plAcordeao = function (btn) {
     const h = document.createElement('section'); h.id = 'plMobCartHero'; h.className = 'no-print';
     ac.parentNode.insertBefore(h, ac);
     h.addEventListener('click', (ev) => {
-      const b = ev.target.closest('[data-pmh]'); if (!b) return;
+      const b = ev.target.closest('[data-pmh]'); if (!b || b.disabled) return;
       const a = b.getAttribute('data-pmh');
+      const id = b.getAttribute('data-id');
+      const n = Number(b.getAttribute('data-n'));
+      const depois = () => setTimeout(() => desenharHero(true), 60);
       if (a === 'bloco') { const x = $('btnIniciarProximoBloco'); if (x && !x.disabled) x.click(); }
       if (a === 'deco') { const x = $('btnZerarDecorebasHoje'); if (x && !x.disabled) x.click(); }
-      if (a === 'ajustes') { document.body.classList.toggle('pl-mob-ajustes'); desenharHero(true); if (document.body.classList.contains('pl-mob-ajustes')) { const f = $('fcFiltroMateria'); if (f) f.closest('.grid').scrollIntoView({ behavior: 'smooth', block: 'start' }); } }
+      if (a === 'ajustes') { document.body.classList.toggle('pl-mob-ajustes'); desenharHero(true); if (document.body.classList.contains('pl-mob-ajustes')) { const f = $('fcFiltroMateria'); const alvo = abaAtual() === 'revisoes' ? ($('decBadgeStatusHoje') && $('decBadgeStatusHoje').closest('.rounded-xl')) : (f && f.closest('.grid')); if (alvo) alvo.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }
+      if (a === 'aba') { tentar(() => window.fcxAbaAquecimento(b.getAttribute('data-aba'))); depois(); }
+      if (a === 'rev') tentar(() => window.fcxRevExecutar(id));
+      if (a === 'revb') tentar(() => window.fcxRevIniciarBloco(id, n));
+      if (a === 'revq') { tentar(() => window.fcxRevDefinirQtd(id, n)); depois(); }
+      if (a === 'dec') tentar(() => window.iniciarSessaoZerarDecorebaHoje());
+      if (a === 'decb') tentar(() => window.fcDecIniciarBloco(n));
+      if (a === 'decq') { tentar(() => window.fcDecDefinirQtdBlocos(n)); depois(); }
+      if (a === 'tog') { if (abertos.has(id)) abertos.delete(id); else abertos.add(id); desenharHero(true); }
     });
     return h;
   }
-  let assHero = '';
+  /* aba ativa dos cartões (Estudos do dia / Revisões do dia / Revisões livres) */
+  function abaAtual() {
+    const c = $('containerDeckFlashcards');
+    if (c && c.classList.contains('fcx-tab-revisoes')) return 'revisoes';
+    if (c && c.classList.contains('fcx-tab-livres')) return 'livres';
+    return 'estudos';
+  }
+  const abertos = new Set();
+  const plural = (q, um, varios) => q + ' ' + (q === 1 ? um : varios);
+  const fmtMin = (seg) => { if (!(seg > 0)) return ''; const m = Math.max(1, Math.ceil(seg / 60)); return m >= 60 ? Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, '0') : m + ' min'; };
+  /* tempo que falta: soma da estimativa dos blocos ainda não concluídos (mesma conta usada no computador) */
+  function segundosRestantes(blocos, idTop) {
+    const vel = tentar(() => (typeof obterVelocidadeMediaTopicoSeg_ === 'function' ? obterVelocidadeMediaTopicoSeg_(idTop || 'GLOBAL') : 0)) || 20;
+    return (blocos || []).reduce((s, b) => {
+      if (b.concluido) return s;
+      const e = tentar(() => (typeof estimarSegundosBlocoFC_ === 'function' ? estimarSegundosBlocoFC_(b, vel) : null));
+      const pend = (b.cardsOriginais || []).filter((c) => !(b.dominadosSet || {})[c.id]).length;
+      return s + (e && e.seg > 0 ? e.seg : pend * vel);
+    }, 0);
+  }
+  const domDe = (b) => Object.keys(b.dominadosSet || {}).filter((k) => b.dominadosSet[k]).length;
+  /* painel "dividir em blocos": − n + e um botão por bloco */
+  function htmlBlocos(tipo, id, blocos, total) {
+    const q = blocos.length || 1;
+    const prox = blocos.findIndex((b) => !b.concluido);
+    const passo = (d, rot, off) => '<button type="button" class="pmr-step" data-pmh="' + tipo + 'q" data-id="' + esc(id) + '" data-n="' + (q + d) + '"' + (off ? ' disabled' : '') + ' aria-label="' + rot + '">' + (d < 0 ? '−' : '+') + '</button>';
+    return '<div class="pmr-blocos"><div class="pmr-div"><span>Dividir em</span>' + passo(-1, 'Menos blocos', q <= 1) + '<b>' + q + '</b>' + passo(1, 'Mais blocos', q >= Math.min(50, total)) + '<span>' + (q === 1 ? 'bloco' : 'blocos') + '</span></div>' +
+      '<div class="pmr-chips">' + blocos.map((b, i) => '<button type="button" class="pmr-chip' + (b.concluido ? ' ok' : (i === prox ? ' prox' : '')) + '" data-pmh="' + tipo + 'b" data-id="' + esc(id) + '" data-n="' + i + '"><b>' + (b.concluido ? '✓ ' : '') + 'Bloco ' + (i + 1) + '</b><span>' + plural(b.totalBloco, 'cartão', 'cartões') + (domDe(b) ? ' · ' + domDe(b) + ' dom.' : '') + '</span></button>').join('') + '</div></div>';
+  }
+  /* uma linha da lista: nome, quantidade, tempo, botão de executar e (opcional) os blocos */
+  function htmlItemRevisao(o) {
+    const nBl = o.blocos.length, conc = o.blocos.filter((b) => b.concluido).length;
+    const prox = o.blocos.findIndex((b) => !b.concluido);
+    const tudo = nBl > 0 && conc === nBl;
+    const iniciou = o.blocos.some((b) => domDe(b) > 0 || Object.keys(b.respondidosSet || {}).length > 0);
+    const rot = !o.total ? 'Sem cartões' : (tudo ? 'Revisar' : (iniciou ? 'Continuar' : 'Começar'));
+    const min = fmtMin(o.seg);
+    const info = !o.total ? 'Ainda sem cartões de revisão' : plural(o.total, 'cartão', 'cartões') + (tudo ? ' · <span class="pmr-feito">✓ concluído</span>' : (min ? ' · ~' + min : '')) + (nBl > 1 && !tudo ? ' · bloco ' + (prox + 1) + ' de ' + nBl : '');
+    const aberto = abertos.has(o.id);
+    return '<div class="pmr-item' + (tudo ? ' feito' : '') + '"><div class="pmr-linha"><div class="pmr-txt">' + (o.mat ? '<div class="pmr-mat">' + esc(o.mat) + '</div>' : '') + '<div class="pmr-nome">' + esc(o.nome) + '</div><div class="pmr-info">' + info + '</div></div>' +
+      '<button type="button" class="pmr-go" data-pmh="' + o.acao + '" data-id="' + esc(o.id) + '"' + (o.total ? '' : ' disabled') + '>' + rot + '</button></div>' +
+      (o.total > 1 ? '<button type="button" class="pmr-tog" data-pmh="tog" data-id="' + esc(o.id) + '" aria-expanded="' + aberto + '">' + (aberto ? 'Fechar blocos' : (nBl > 1 ? 'Dividido em ' + nBl + ' blocos' : 'Dividir em blocos')) + '<i aria-hidden="true">' + (aberto ? '▴' : '▾') + '</i></button>' +
+        (aberto ? htmlBlocos(o.tipoBl, o.id, o.blocos, o.total) : '') : '') + '</div>';
+  }
+  function abasHtml(aba) {
+    return '<div class="pmh-abas" role="tablist">' + [['estudos', 'Estudos do dia'], ['revisoes', 'Revisão do dia'], ['livres', 'Revisões livres']].map(([k, r]) =>
+      '<button type="button" role="tab" data-pmh="aba" data-aba="' + k + '" aria-selected="' + (k === aba) + '"' + (k === aba ? ' class="on"' : '') + '>' + r + '</button>').join('') + '</div>';
+  }
+  let assHero = '', ultHero = 0;
   function desenharHero(forcar) {
     const h = montarHero(); if (!h) return;
+    const aba = abaAtual();
+    const aj = document.body.classList.contains('pl-mob-ajustes');
+    document.body.classList.add('pl-mob-abas-hero');
+    const cab = '<div class="pmh-data">' + esc(hojeTxt()) + '</div><div class="pmh-tit">Cartões</div>' + abasHtml(aba);
+    const btAj = '<button type="button" class="pmr-ajustes" data-pmh="ajustes" aria-expanded="' + aj + '">' + window.plIco('ajustes') + (aj ? 'Fechar ajustes' : 'Ajustes da sessão') + '</button>';
+
+    if (aba === 'revisoes') {
+      if (!forcar && Date.now() - ultHero < 1500) return;
+      ultHero = Date.now();
+      const dados = tentar(() => window.fcxDadosRevisoesDoDia()) || [];
+      const decBl = tentar(() => window.fcDecBlocosHoje_()) || [];
+      const sigDados = JSON.stringify([dados.map((d) => [d.a.idTopico, d.cards.length, d.qtd, d.bConc, d.dom, d.feitosHoje, d.blocos.map((b) => Object.keys(b.respondidosSet || {}).length)]),
+        decBl.map((b) => [b.totalBloco, b.concluido, domDe(b), Object.keys(b.respondidosSet || {}).length]), Array.from(abertos), aj]);
+      const sig = 'R|' + sigDados;
+      if (!forcar && sig === assHero) return;
+      assHero = sig;
+      const itens = dados.map((d) => ({ id: d.a.idTopico, mat: d.a.materia, nome: d.a.topico, total: d.cards.length, blocos: d.blocos, seg: segundosRestantes(d.blocos, d.a.idTopico), acao: 'rev', tipoBl: 'rev' }));
+      const decTot = decBl.reduce((s, b) => s + b.totalBloco, 0);
+      const dec = { id: 'DEC', mat: '', nome: 'Decoreba do dia', total: decTot, blocos: decBl, seg: segundosRestantes(decBl, 'GLOBAL'), acao: 'dec', tipoBl: 'dec' };
+      const totCards = itens.reduce((s, o) => s + o.total, 0) + decTot;
+      const totSeg = itens.reduce((s, o) => s + o.seg, 0) + dec.seg;
+      const resumo = itens.length ? plural(itens.length, 'tópico', 'tópicos') + ' · ' + plural(totCards, 'cartão', 'cartões') + (fmtMin(totSeg) ? ' · ~' + fmtMin(totSeg) : '') : '';
+      h.innerHTML = cab + '<div class="pmr-cab"><span>Tópicos de hoje</span>' + (resumo ? '<em>' + resumo + '</em>' : '') + '</div>' +
+        (itens.length ? itens.map(htmlItemRevisao).join('') : '<div class="lu-mob-vazio">Nenhum tópico na fila de questões de hoje.</div>') +
+        (decTot ? '<div class="pmr-cab pmr-cab2"><span>Decoreba</span></div>' + htmlItemRevisao(dec) : '') + btAj;
+      return;
+    }
+
     const bt = $('btnIniciarProximoBloco');
     const rot = bt ? String(bt.textContent || '').replace(/\s+/g, ' ').trim() : '';
     const m = rot.match(/Bloco\s+(\d+)\s*\((\d+)\s*cards?\)/i);
@@ -27117,14 +27262,17 @@ window.plAcordeao = function (btn) {
     const status = txt('fcStatusGeralBlocosTxt').replace(/^Acompanhamento dos Blocos:\s*/i, '').replace(/\|\s*Próximo disponível:.*$/i, '').trim();
     const est = (txt('fcEstimativaPreviaDeck').match(/~\s*\d+\s*min/) || [''])[0];
     const deco = txt('decBtnCountHoje');
-    const aj = document.body.classList.contains('pl-mob-ajustes');
-    const sig = [rot, acabou, status, est, deco, aj].join('|');
+    const nBl = ((status.match(/de\s+(\d+)\s+bloco/i) || [])[1]) || '';
+    /* de que são esses cartões: o tópico (ou a matéria) escolhido no filtro */
+    const opt = (id) => { const s = $(id); return s && s.value && s.selectedIndex >= 0 ? String(s.options[s.selectedIndex].text || '').trim() : ''; };
+    const doque = opt('fcFiltroTopico') || opt('fcFiltroMateria') || (aba === 'estudos' ? 'Tópicos da meta atual' : 'Todos os cartões');
+    const sig = [aba, rot, acabou, status, est, deco, aj, doque].join('|');
     if (!forcar && sig === assHero) return;
     assHero = sig;
-    h.innerHTML = '<div class="pmh-data">' + esc(hojeTxt()) + '</div><div class="pmh-tit">Cartões</div>' +
+    h.innerHTML = cab +
       '<button type="button" class="pmh-principal" data-pmh="bloco"' + (acabou ? ' disabled' : '') + '>' + ICO_PLAY +
-      '<div><b>' + (acabou ? (rot ? esc(rot) : 'Nenhum bloco disponível') : 'Começar Bloco ' + m[1]) + '</b><span>' +
-      (acabou ? 'Troque o filtro ou a aba acima para escolher outros cartões' : m[2] + (m[2] === '1' ? ' cartão' : ' cartões') + (est && !/~?0 min/.test(est) ? ' · ' + esc(est) : '')) + '</span></div></button>' +
+      '<div><b>' + (acabou ? (rot ? esc(rot) : 'Nenhum bloco disponível') : 'Começar bloco ' + m[1] + (nBl && nBl !== '1' ? ' de ' + nBl : '')) + '</b><span>' +
+      (acabou ? 'Troque o filtro ou a aba acima para escolher outros cartões' : esc(doque) + ' · ' + m[2] + (m[2] === '1' ? ' cartão' : ' cartões') + (est && !/~?0 min/.test(est) ? ' · ' + esc(est) : '')) + '</span></div></button>' +
       '<div class="pmh-linha"><button type="button" class="pmh-sec" data-pmh="deco">Decoreba do dia<em>' + esc(deco || '0') + '</em></button>' +
       '<button type="button" class="pmh-sec" data-pmh="ajustes" aria-expanded="' + aj + '">' + (aj ? 'Fechar ajustes' : 'Ajustes da sessão') + '<em>' + window.plIco('ajustes') + '</em></button></div>' +
       (status ? '<div class="pmh-status">' + esc(status) + '</div>' : '');
