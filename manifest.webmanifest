@@ -1,10 +1,10 @@
 {
-  "name": "Lumen",
-  "short_name": "Lumen",
-  "description": "Plataforma de estudos: cronograma, questões e cartões.",
+  "name": "Gestor de Estudo",
+  "short_name": "Gestor",
+  "description": "Plataforma de estudos para Delegado de Polícia: cronograma, questões e cartões.",
   "start_url": "/",
-  "background_color": "#1f1f1d",
-  "theme_color": "#1f1f1d",
+  "background_color": "#05060B",
+  "theme_color": "#05060B",
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
