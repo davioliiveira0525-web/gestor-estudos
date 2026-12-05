@@ -26796,7 +26796,7 @@ window.plAcordeao = function (btn) {
   #plMobCartHero { margin: 2px 0 14px; }
   .pmh-data { font-size: 13px; color: var(--lu-txt3); }
   .pmh-tit { font-family: var(--pl-titulo); font-size: 28px; font-weight: 650; letter-spacing: -.4px; color: var(--lu-txt); margin: 0 0 12px; }
-  .pmh-principal { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 72px; padding: 14px 18px; border-radius: 16px; border: 0;
+  .pmh-principal { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 16px; border-radius: 16px; border: 0;
     background: linear-gradient(135deg, #E5283C, #B8142A); color: #fff; text-align: left; box-shadow: 0 10px 26px -12px rgba(229, 40, 60, .8); cursor: pointer; }
   .pmh-principal:active { transform: scale(.985); }
   .pmh-principal svg { flex: none; }
@@ -26830,7 +26830,8 @@ window.plAcordeao = function (btn) {
   #fcSessaoPlayer .fc-mob-barra { gap: 8px !important; padding: calc(6px + env(safe-area-inset-top)) 2px 8px !important; }
   #plmSair { width: 44px; height: 44px; flex: none; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .04); color: #EEF1F7; font-size: 20px; display: inline-flex; align-items: center; justify-content: center; }
   html:not(.dark) #plmSair { border-color: #DDD6C8; color: #1E2230; background: #fff; }
-  #plmProg { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+  #plmProg { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+  #plmProg .t > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   #plmProg .t { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: 14px; font-weight: 700; color: #EEF1F7; white-space: nowrap; }
   html:not(.dark) #plmProg .t { color: #1E2230; }
   #plmProg .t span { font-size: 12.5px; font-weight: 600; color: #98A0B3; overflow: hidden; text-overflow: ellipsis; }
@@ -26847,8 +26848,8 @@ window.plAcordeao = function (btn) {
   #fcSessaoPlayer .fc-stage-wrapper { justify-content: flex-start !important; }
   #fcCardShell.fc-mode-front { min-height: calc(100dvh - 92px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important; display: flex; flex-direction: column; }
   #fcCardShell.fc-mode-front #fcCardFrente:not(.fcx-int) { font-size: 1.22rem !important; line-height: 1.6 !important; text-align: left !important; text-align-last: auto !important; hyphens: manual !important; -webkit-hyphens: manual !important; }
-  #fcBarraCertoErradoPdfBase button, #fcBarraVirarCard button { min-height: 58px !important; font-size: 17px !important; font-weight: 800 !important; border-radius: 14px !important; letter-spacing: .02em; }
-  #fcBarraCertoErradoPdfBase { gap: 10px !important; }
+  #fcBarraCertoErradoPdfBase button, #fcBarraVirarCard button { min-height: 46px !important; padding-top: 0 !important; padding-bottom: 0 !important; font-size: 15.5px !important; font-weight: 800 !important; border-radius: 12px !important; letter-spacing: .03em; }
+  #fcBarraCertoErradoPdfBase { gap: 8px !important; }
 
   /* verso: leitura confortável */
   #fcCardShell.fc-mode-back #fcCardFrente { font-size: 15px !important; line-height: 1.55 !important; text-align: left !important; }
@@ -26862,16 +26863,30 @@ window.plAcordeao = function (btn) {
   #fcCardShell .fc4-tabs { display: grid !important; grid-template-columns: 1fr 1fr; gap: 6px !important; }
   #fcCardShell .fc4-tab { min-height: 44px; font-size: 13.5px !important; white-space: nowrap; padding-left: 6px !important; padding-right: 6px !important; }
   /* avaliação: grandes e fáceis de tocar */
-  #fcBarraAvaliacaoCard button { min-height: 56px !important; font-size: 14.5px !important; font-weight: 800 !important; border-radius: 14px !important; }
-  #fcBarraAvaliacaoCard > div { gap: 8px !important; }
+  #fcBarraAvaliacaoCard button { min-height: 44px !important; padding-top: 0 !important; padding-bottom: 0 !important; font-size: 14.5px !important; font-weight: 800 !important; border-radius: 12px !important; }
+  #fcBarraAvaliacaoCard > div { gap: 6px !important; }
+  /* rodapé do verso numa faixa só: Repetir · Difícil · Dominado · desfazer (ícone) */
+  #fcCardShell #fcCardRodape { display: flex; align-items: center; gap: 6px; padding-top: 8px !important; padding-bottom: calc(8px + env(safe-area-inset-bottom)) !important; }
+  #fcCardShell #fcCardRodape > * { margin-top: 0 !important; }
+  #fcCardShell #fcCardRodape > #fcBarraCertoErradoPdfBase, #fcCardShell #fcCardRodape > #fcBarraVirarCard { flex: 1 1 auto; max-width: none !important; margin: 0 !important; }
+  #fcCardShell #fcCardRodape > div:has(> #fcBtnDesfazer.hidden) { display: none; }
+  #fcCardShell.fc-mode-back #fcBarraAvaliacaoCard { flex: 1 1 auto; min-width: 0; }
+  #fcCardShell.fc-mode-back #fcBarraAvaliacaoCard > div { max-width: none !important; }
+  body.lu-mob-on #fcSessaoPlayer #fcBarraAvaliacaoCard button[data-sub]::after { display: none; }
+  body.lu-mob-on #fcSessaoPlayer #fcBtnDesfazer { min-height: 44px !important; width: 44px; padding: 0 !important; border-radius: 12px !important; display: inline-flex; align-items: center; justify-content: center; }
+  body.lu-mob-on #fcSessaoPlayer #fcBtnDesfazer::before { content: '↶' !important; font-size: 20px !important; }
+  #fcCardShell.fc-mode-front #fcCardRodape { padding-top: 8px !important; padding-bottom: calc(8px + env(safe-area-inset-bottom)) !important; }
+  /* topo da resolução mais baixo */
+  #plmSair { width: 38px !important; height: 38px !important; border-radius: 10px !important; font-size: 18px !important; }
+  #fcSessaoPlayer .fc-mob-btn-stats, #plmLetraBtn { min-width: 38px !important; min-height: 38px !important; width: 38px; height: 38px; }
+  #fcSessaoPlayer .fcm-abas button { min-height: 38px !important; font-size: 14px !important; }
   /* desfazer: discreto (no celular não existe Ctrl+Z) */
-  body.lu-mob-on #fcSessaoPlayer #fcBtnDesfazer { font-size: 0 !important; min-height: 40px; padding: 0 14px !important; }
-  body.lu-mob-on #fcSessaoPlayer #fcBtnDesfazer::before { content: '↶ Desfazer última resposta'; font-size: 13.5px; font-weight: 700; }
+  body.lu-mob-on #fcSessaoPlayer #fcBtnDesfazer { font-size: 0 !important; }
   /* avaliação com rótulo curto (o texto completo continua para leitores de tela) */
   body.lu-mob-on #fcSessaoPlayer #fcBarraAvaliacaoCard button[data-curto] { font-size: 0 !important; line-height: 1.2 !important; }
   body.lu-mob-on #fcSessaoPlayer #fcBarraAvaliacaoCard button[data-curto] > * { display: none !important; }
   body.lu-mob-on #fcSessaoPlayer #fcBarraAvaliacaoCard button[data-curto]::before { content: attr(data-curto); font-size: 15.5px; font-weight: 800; }
-  body.lu-mob-on #fcSessaoPlayer #fcBarraAvaliacaoCard button[data-sub]::after { content: attr(data-sub); display: block; font-size: 11.5px; font-weight: 600; opacity: .85; margin-top: 2px; }
+  body.lu-mob-on #fcSessaoPlayer #fcBarraAvaliacaoCard button[data-sub]::after { content: none; display: none; }
   /* resultado da resposta em duas linhas limpas */
   #fcBoxFeedbackEstruturado { padding: 12px 14px !important; gap: 8px !important; }
   #fcBoxFeedbackEstruturado > div:first-child { flex-direction: column; align-items: flex-start !important; gap: 1px !important; }
@@ -26959,7 +26974,7 @@ window.plAcordeao = function (btn) {
     #fcCardShell.fc-mode-front { min-height: calc(100dvh - 64px - env(safe-area-inset-bottom)) !important; max-width: none !important; }
     #fcCardShell.fc-mode-front #fcCardFrente:not(.fcx-int) { font-size: 1.3rem !important; max-width: 60rem; margin: 0 auto; }
     #fcBarraCertoErradoPdfBase { max-width: 40rem !important; margin: 0 auto !important; }
-    #fcBarraCertoErradoPdfBase button, #fcBarraVirarCard button { min-height: 50px !important; padding-top: 0 !important; padding-bottom: 0 !important; }
+    #fcBarraCertoErradoPdfBase button, #fcBarraVirarCard button { min-height: 42px !important; padding-top: 0 !important; padding-bottom: 0 !important; }
     /* verso: duas colunas onde cabe; avaliação + desfazer numa faixa só */
     #fcCardShell .fc4-grid2 { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 10px !important; }
     #fcCardShell .fc4-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
@@ -26967,10 +26982,8 @@ window.plAcordeao = function (btn) {
     #fcCardShell.fc-mode-back #fcCardRodape > * { margin-top: 0 !important; }
     #fcCardShell.fc-mode-back #fcBarraAvaliacaoCard { flex: 1 1 auto; }
     #fcCardShell.fc-mode-back #fcBarraAvaliacaoCard > div { max-width: none !important; }
-    #fcBarraAvaliacaoCard button { min-height: 48px !important; padding-top: 4px !important; padding-bottom: 4px !important; }
-    body.lu-mob-on #fcSessaoPlayer #fcBarraAvaliacaoCard button[data-sub]::after { display: inline; margin: 0 0 0 6px; }
-    body.lu-mob-on #fcSessaoPlayer #fcBtnDesfazer { min-height: 48px; width: 48px; padding: 0 !important; border-radius: 12px !important; }
-    body.lu-mob-on #fcSessaoPlayer #fcBtnDesfazer::before { content: '↶'; font-size: 20px; }
+    #fcBarraAvaliacaoCard button { min-height: 42px !important; padding-top: 2px !important; padding-bottom: 2px !important; }
+    body.lu-mob-on #fcSessaoPlayer #fcBtnDesfazer { min-height: 42px !important; width: 42px; }
     /* estatísticas no meio da tela, em duas colunas */
     #fcSessaoPlayer .fc-mob-stats-sheet:not([hidden]) { left: max(10%, env(safe-area-inset-left)) !important; right: max(10%, env(safe-area-inset-right)) !important; max-height: 94dvh !important; }
     #fcMobStatsResumo:not([hidden]) { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; column-gap: 12px; align-items: start; }
@@ -27316,6 +27329,130 @@ window.plAcordeao = function (btn) {
     const hc = cab && getComputedStyle(cab).position === 'sticky' ? Math.round(cab.getBoundingClientRect().height) + 'px' : '0px';
     if (document.documentElement.style.getPropertyValue('--pl-cab-h') !== hc) document.documentElement.style.setProperty('--pl-cab-h', hc);
   }, 450);
+})();
+</script>
+<style id="plLeituraEstilo">
+/* =====================================================================
+   LEITURA (05/12/2026): tamanho da letra + voltar ao topo — vale em qualquer tela
+   ===================================================================== */
+/* o mesmo ajuste de letra do cartão vale nas telas próprias do celular */
+.lu-mob, #plMobCartHero { zoom: var(--l2-zoom, 1); }
+/* voltar ao topo: pequeno, discreto, só aparece depois de rolar */
+#plTopoBtn { position: fixed; right: max(14px, env(safe-area-inset-right)); bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 100000;
+  width: 42px; height: 42px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .16); background: rgba(12, 15, 23, .86); color: #EEF1F7;
+  display: flex; align-items: center; justify-content: center; font-size: 20px; cursor: pointer; box-shadow: 0 6px 18px rgba(0, 0, 0, .35);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); opacity: 0; transform: translateY(10px) scale(.9); pointer-events: none; transition: opacity .2s ease, transform .2s ease; }
+#plTopoBtn.on { opacity: .9; transform: none; pointer-events: auto; }
+#plTopoBtn:active { transform: scale(.94); }
+html:not(.dark) #plTopoBtn { background: rgba(255, 255, 255, .94); color: #1E2230; border-color: #DDD6C8; box-shadow: 0 6px 18px rgba(30, 34, 48, .18); }
+@media (min-width: 768px) and (hover: hover), (min-width: 768px) and (pointer: fine), (min-width: 768px) and (min-height: 561px) {
+  #plTopoBtn { right: 28px; bottom: 28px; width: 44px; height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { #plTopoBtn { transition: none; } }
+
+/* controle de tamanho da letra (barra do cartão no celular e menu Mais) */
+.pl-letra { display: flex; align-items: center; gap: 6px; }
+.pl-letra button { min-width: 40px; height: 38px; padding: 0 10px; border-radius: 10px; border: 1px solid rgba(127, 133, 151, .35); background: transparent; color: inherit; font-weight: 700; cursor: pointer; }
+.pl-letra button[data-l="-1"] { font-size: 13px; } .pl-letra button[data-l="1"] { font-size: 18px; }
+.pl-letra button[data-l="0"] { font-size: 13px; font-weight: 600; }
+.pl-letra output { min-width: 48px; text-align: center; font-family: var(--pl-mono); font-size: 14px; font-weight: 700; }
+#plmLetraBtn { display: none; }
+@media (max-width: 767px), (hover: none) and (pointer: coarse) and (max-height: 560px) {
+  #plmLetraBtn { display: inline-flex; align-items: center; justify-content: center; order: 4; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .14); background: transparent; color: #EEF1F7; font-weight: 700; font-size: 15px; letter-spacing: -.02em; }
+  html:not(.dark) #plmLetraBtn { color: #1E2230; border-color: #C2C8D6; }
+  #plmLetraBtn[aria-expanded="true"] { background: #E5283C; border-color: #E5283C; color: #fff; }
+  #plmLetra { order: 12; width: 100%; justify-content: space-between; padding: 6px 8px; border-radius: 12px; background: rgba(127, 133, 151, .14); color: #EEF1F7; font-size: 14px; }
+  html:not(.dark) #plmLetra { color: #1E2230; }
+  #plmLetra[hidden] { display: none; }
+  #plmLetra > span { font-weight: 600; }
+}
+.pm-letra-mais { display: flex; flex-direction: column; align-items: stretch; gap: 10px; padding: 12px 16px; min-height: 56px; border: 1px solid var(--lu-borda); background: var(--lu-sup); border-radius: 16px; margin-bottom: 14px; color: var(--lu-txt); font-size: 16px; }
+</style>
+<script id="plLeituraJS">
+/* LEITURA (05/12/2026): tamanho da letra (um ajuste só, guardado no aparelho) e botão de voltar ao topo */
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const CH = 'L2_ZOOM_CARTAO', MIN = 0.8, MAX = 1.6;
+  const ler = () => { try { const v = Number(JSON.parse(localStorage.getItem(CH) || '1')); return v >= MIN && v <= MAX ? v : 1; } catch (e) { return 1; } };
+  const atual = () => { const v = Number(getComputedStyle(document.documentElement).getPropertyValue('--l2-zoom')); return v > 0 ? v : ler(); };
+  function aplicar(v) {
+    v = Math.max(MIN, Math.min(MAX, Math.round(v * 10) / 10));
+    document.documentElement.style.setProperty('--l2-zoom', v);
+    try { localStorage.setItem(CH, JSON.stringify(v)); } catch (e) { /* sem armazenamento */ }
+    mostrar();
+  }
+  function mostrar() {
+    const p = Math.round(atual() * 100) + '%';
+    document.querySelectorAll('.pl-letra output').forEach((o) => { if (o.textContent !== p) o.textContent = p; });
+    document.querySelectorAll('.pl-letra button[data-l="-1"]').forEach((b) => { b.disabled = atual() <= MIN; });
+    document.querySelectorAll('.pl-letra button[data-l="1"]').forEach((b) => { b.disabled = atual() >= MAX; });
+  }
+  window.plLetra = { aplicar, mais: () => aplicar(atual() + 0.1), menos: () => aplicar(atual() - 0.1), padrao: () => aplicar(1) };
+  const controle = (rotulo) => '<div class="pl-letra" role="group" aria-label="Tamanho da letra">' + (rotulo ? '<span>' + rotulo + '</span>' : '') +
+    '<div class="pl-letra" style="gap:6px"><button type="button" data-l="-1" aria-label="Diminuir a letra">A−</button><output aria-live="polite">100%</output><button type="button" data-l="1" aria-label="Aumentar a letra">A+</button><button type="button" data-l="0" aria-label="Voltar ao tamanho padrão">Padrão</button></div></div>';
+  document.addEventListener('click', (ev) => {
+    const b = ev.target.closest && ev.target.closest('.pl-letra button[data-l]'); if (!b) return;
+    const d = b.getAttribute('data-l'); if (d === '1') window.plLetra.mais(); else if (d === '-1') window.plLetra.menos(); else window.plLetra.padrao();
+  });
+  /* desktop: os botões A/A que já existiam no cabeçalho do cartão passam a atualizar o mesmo indicador */
+  document.addEventListener('click', (ev) => { if (ev.target.closest && ev.target.closest('#l2Zoom [data-z]')) setTimeout(mostrar, 0); });
+  document.documentElement.style.setProperty('--l2-zoom', ler());
+
+  /* celular: botão "Aa" na barra do cartão abre a faixa de ajuste (não cobre o cartão) */
+  function montarBarra() {
+    const bar = $('fcMobBarra'); if (!bar || $('plmLetraBtn')) return;
+    const b = document.createElement('button'); b.type = 'button'; b.id = 'plmLetraBtn'; b.textContent = 'Aa'; b.setAttribute('aria-label', 'Tamanho da letra'); b.setAttribute('aria-expanded', 'false');
+    const faixa = document.createElement('div'); faixa.id = 'plmLetra'; faixa.className = 'pl-letra'; faixa.hidden = true;
+    faixa.innerHTML = controle('Tamanho da letra').replace(/^<div class="pl-letra"[^>]*>/, '').replace(/<\/div>$/, '');
+    b.onclick = () => { faixa.hidden = !faixa.hidden; b.setAttribute('aria-expanded', String(!faixa.hidden)); mostrar(); };
+    const st = bar.querySelector('.fc-mob-btn-stats');
+    bar.insertBefore(b, st || null); bar.appendChild(faixa);
+    mostrar();
+  }
+  /* celular: linha no menu Mais */
+  function montarMais() {
+    const el = $('luMobMais'); if (!el || !el.children.length || el.querySelector('.pm-letra-mais')) return;
+    const d = document.createElement('div'); d.className = 'pm-letra-mais'; d.innerHTML = '<span>Tamanho da letra</span>' + controle('').replace('style="gap:6px"', 'style="gap:6px;justify-content:space-between;flex:1"');
+    const tit = el.querySelector('.lu-mob-titulo'); if (tit && tit.nextSibling) el.insertBefore(d, tit.nextSibling); else el.appendChild(d);
+    mostrar();
+  }
+
+  /* ---------- voltar ao topo (enquanto lê ou resolve os cartões) ---------- */
+  const topo = document.createElement('button'); topo.type = 'button'; topo.id = 'plTopoBtn'; topo.setAttribute('aria-label', 'Voltar ao topo do cartão');
+  topo.innerHTML = '<svg class="pl-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.5 11.5L12 5l6.5 6.5"/></svg>';
+  document.body.appendChild(topo);
+  const player = () => { const p = $('fcSessaoPlayer'); return p && !p.classList.contains('hidden') && p.getClientRects().length ? p : null; };
+  const rolador = (p) => { if (!p) return null; const cs = getComputedStyle(p); return (cs.overflowY === 'auto' || cs.overflowY === 'scroll') && p.scrollHeight > p.clientHeight + 4 ? p : null; };
+  function posTopo() { const p = player(); if (!p) return 0; const r = rolador(p); return r ? r.scrollTop : (window.scrollY || document.documentElement.scrollTop || 0) - Math.max(0, p.getBoundingClientRect().top + (window.scrollY || 0) - 80); }
+  let pedido = false;
+  function atualizarTopo() {
+    pedido = false;
+    /* em tela cheia de verdade, só o que está dentro do elemento em tela cheia aparece */
+    const casa = (document.fullscreenElement && document.fullscreenElement.nodeType === 1) ? document.fullscreenElement : document.body;
+    if (topo.parentElement !== casa) casa.appendChild(topo);
+    const p = player(); const sheet = $('fcMobStatsSheet');
+    const on = !!p && posTopo() > 280 && !(sheet && !sheet.hidden);
+    topo.classList.toggle('on', on);
+    /* fica sempre acima dos botões de resposta, sem cobri-los */
+    let base = '';
+    const rod = $('fcCardRodape');
+    if (topo.style.bottom) topo.style.bottom = '';
+    const padrao = parseFloat(getComputedStyle(topo).bottom) || 84, alt = topo.offsetHeight || 42;
+    if (on && rod && rod.offsetParent) { const r = rod.getBoundingClientRect(); if (r.top < innerHeight - padrao + 8 && r.bottom > innerHeight - padrao - alt - 8) base = Math.round(innerHeight - r.top + 12) + 'px'; }
+    if (topo.style.bottom !== base) topo.style.bottom = base;
+  }
+  document.addEventListener('scroll', () => { if (!pedido) { pedido = true; requestAnimationFrame(atualizarTopo); } }, { capture: true, passive: true });
+  document.addEventListener('fullscreenchange', atualizarTopo);
+  topo.addEventListener('click', () => {
+    const p = player(); if (!p) return;
+    const r = rolador(p);
+    const suave = !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto';
+    if (r) r.scrollTo({ top: 0, behavior: suave });
+    else window.scrollTo({ top: Math.max(0, p.getBoundingClientRect().top + window.scrollY - 8), behavior: suave });
+    topo.blur();
+  });
+  setInterval(() => { if (document.hidden) return; if (player()) montarBarra(); montarMais(); atualizarTopo(); }, 500);
 })();
 </script>
 </body>
