@@ -26904,12 +26904,13 @@ window.plAcordeao = function (btn) {
   /* frente: o cartão ocupa a tela e os botões ficam no alcance do polegar */
   #fcSessaoPlayer .fc-stage-wrapper { justify-content: flex-start !important; }
   #fcCardShell.fc-mode-front { min-height: calc(100dvh - 92px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important; display: flex; flex-direction: column; }
-  #fcCardShell.fc-mode-front #fcCardFrente:not(.fcx-int) { font-size: 1.22rem !important; line-height: 1.6 !important; text-align: left !important; text-align-last: auto !important; hyphens: manual !important; -webkit-hyphens: manual !important; }
+  /* (05/12/2026) proposição da frente: justificada, com a última linha centralizada */
+  #fcCardShell.fc-mode-front #fcCardFrente:not(.fcx-int) { font-size: 1.22rem !important; line-height: 1.6 !important; text-align: justify !important; text-justify: inter-word; text-align-last: center !important; hyphens: manual !important; -webkit-hyphens: manual !important; }
   #fcBarraCertoErradoPdfBase button, #fcBarraVirarCard button { min-height: 46px !important; padding-top: 0 !important; padding-bottom: 0 !important; font-size: 15.5px !important; font-weight: 800 !important; border-radius: 12px !important; letter-spacing: .03em; }
   #fcBarraCertoErradoPdfBase { gap: 8px !important; }
 
   /* verso: leitura confortável */
-  #fcCardShell.fc-mode-back #fcCardFrente { font-size: 15px !important; line-height: 1.55 !important; text-align: left !important; }
+  #fcCardShell.fc-mode-back #fcCardFrente { font-size: 15px !important; line-height: 1.55 !important; text-align: justify !important; text-align-last: center !important; }
   #fcBoxFeedbackEstruturado { font-size: 15px !important; }
   #fcBoxFeedbackEstruturado * { font-size: inherit; }
   #fcBoxFeedbackEstruturado .uppercase { font-size: 14px !important; }
