@@ -23157,7 +23157,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
   }
 
   /* ---------- celular: abas no rodapé ---------- */
-  #luTabbar, #luMobHoje, #luMobQuestoes, #luMobMais { display: none; }
+  #luTabbar, #luMobHoje, #luMobQuestoes, #luMobMais, #luMobPdfs { display: none; }
   @media (max-width: 767px) {
     #appHeaderPrincipal nav, #appHeaderPrincipal > div > div:last-child > button:not(#btnPerfilUsuario), #containerSubmenuAcoes, #statusConexaoBadge { display: none !important; }
     #appHeaderPrincipal > div { padding: 10px 16px !important; flex-wrap: nowrap !important; padding-top: calc(10px + env(safe-area-inset-top)) !important; }
@@ -23166,8 +23166,8 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
     body.lu-mob-on #luTabbar { display: flex; }
     body.lu-player-on #luTabbar { display: none !important; }
     body.lu-player-on { padding-bottom: 0; }
-    body.lu-tab-estudo #mainContainerDemaisAreas, body.lu-tab-questoes #mainContainerDemaisAreas, body.lu-tab-mais #mainContainerDemaisAreas { display: none !important; }
-    body.lu-tab-estudo #luMobHoje, body.lu-tab-questoes #luMobQuestoes, body.lu-tab-mais #luMobMais { display: block; }
+    body.lu-tab-estudo #mainContainerDemaisAreas, body.lu-tab-questoes #mainContainerDemaisAreas, body.lu-tab-mais #mainContainerDemaisAreas, body.lu-tab-pdfs #mainContainerDemaisAreas { display: none !important; }
+    body.lu-tab-estudo #luMobHoje, body.lu-tab-questoes #luMobQuestoes, body.lu-tab-mais #luMobMais, body.lu-tab-pdfs #luMobPdfs { display: block; }
   }
   #luTabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; background: var(--lu-sup); border-top: 1px solid var(--lu-borda); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); justify-content: space-around; }
   #luTabbar button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0; font-size: 11px; color: var(--lu-txt3); font-weight: 500; border-radius: 10px; min-height: 52px; position: relative; }
@@ -23456,38 +23456,40 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
     const bar = document.createElement('nav');
     bar.id = 'luTabbar'; bar.className = 'no-print'; bar.setAttribute('aria-label', 'Navegação');
     bar.innerHTML =
-      '<button type="button" data-t="estudo">' + svg('livro') + '<span>Estudo</span></button>' +
+      /* 05/12/2026: celular com Cartões · Questões · PDFs · Mais (o "Hoje" foi para o Mais) */
       '<button type="button" data-t="cartoes">' + svg('cart') + '<span>Cartões</span><i class="lu-bolinha" id="luBolCartoes" hidden></i></button>' +
       '<button type="button" data-t="questoes">' + svg('quest') + '<span>Questões</span><i class="lu-bolinha" id="luBolQuest" hidden></i></button>' +
+      '<button type="button" data-t="pdfs">' + svg('livro') + '<span>PDFs</span></button>' +
       '<button type="button" data-t="mais">' + svg('mais') + '<span>Mais</span></button>';
     document.body.appendChild(bar);
     bar.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => abrirAbaMob(b.dataset.t)));
     const main = $('mainContainerDemaisAreas');
     const criar = (id) => { const s = document.createElement('section'); s.id = id; s.className = 'lu-mob no-print'; main.parentNode.insertBefore(s, main); return s; };
-    criar('luMobHoje'); criar('luMobQuestoes'); criar('luMobMais');
+    criar('luMobHoje'); criar('luMobQuestoes'); criar('luMobMais'); criar('luMobPdfs');
   }
   function abrirAbaMob(t) {
     abaMob = t;
-    document.body.classList.remove('lu-tab-estudo', 'lu-tab-cartoes', 'lu-tab-questoes', 'lu-tab-mais', 'lu-tab-area');
+    document.body.classList.remove('lu-tab-estudo', 'lu-tab-cartoes', 'lu-tab-questoes', 'lu-tab-mais', 'lu-tab-area', 'lu-tab-pdfs');
     if (t === 'cartoes') { document.body.classList.add('lu-tab-cartoes'); origIr ? window.irParaAreaPrincipal('cartoes') : null; }
     else if (t === 'area') { document.body.classList.add('lu-tab-area'); }
     else document.body.classList.add('lu-tab-' + t);
     if (t === 'estudo') renderMobHoje();
     if (t === 'questoes') renderMobQuestoes();
     if (t === 'mais') renderMobMais();
+    if (t === 'pdfs' && typeof window.plMobPdfs === 'function') window.plMobPdfs($('luMobPdfs'));
     const bar = $('luTabbar');
-    if (bar) bar.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.t === t || (t === 'area' && b.dataset.t === 'mais')));
+    if (bar) bar.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.t === t || ((t === 'area' || t === 'estudo') && b.dataset.t === 'mais')));
     try { window.scrollTo(0, 0); } catch (e) { /* ignora */ }
   }
   /* quando o resto do site muda de área (ex.: "Resolver questões"), o celular mostra essa área */
   window.lumenAoMudarArea = function (area) {
     if (!ehMobile()) return;
-    if (area === 'cartoes' && window.__luAreaCompleta) { window.__luAreaCompleta = false; abaMob = 'area'; document.body.classList.remove('lu-tab-cartoes', 'lu-tab-estudo', 'lu-tab-questoes', 'lu-tab-mais'); document.body.classList.add('lu-tab-area'); marcarTab('mais'); return; }
-    if (area === 'cartoes') { if (abaMob !== 'cartoes') { abaMob = 'cartoes'; document.body.classList.remove('lu-tab-estudo', 'lu-tab-questoes', 'lu-tab-mais', 'lu-tab-area'); document.body.classList.add('lu-tab-cartoes'); marcarTab('cartoes'); } }
+    if (area === 'cartoes' && window.__luAreaCompleta) { window.__luAreaCompleta = false; abaMob = 'area'; document.body.classList.remove('lu-tab-cartoes', 'lu-tab-estudo', 'lu-tab-questoes', 'lu-tab-mais', 'lu-tab-pdfs'); document.body.classList.add('lu-tab-area'); marcarTab('mais'); return; }
+    if (area === 'cartoes') { if (abaMob !== 'cartoes') { abaMob = 'cartoes'; document.body.classList.remove('lu-tab-estudo', 'lu-tab-questoes', 'lu-tab-mais', 'lu-tab-pdfs', 'lu-tab-area'); document.body.classList.add('lu-tab-cartoes'); marcarTab('cartoes'); } }
     else if (abaMob === 'cartoes' || abaMob === 'area') { abaMob = 'area'; document.body.classList.remove('lu-tab-cartoes'); document.body.classList.add('lu-tab-area'); marcarTab('mais'); }
   };
   function marcarTab(t) { const bar = $('luTabbar'); if (bar) bar.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.t === t)); }
-  function irArea(area) { abaMob = 'area'; document.body.classList.remove('lu-tab-estudo', 'lu-tab-questoes', 'lu-tab-mais', 'lu-tab-cartoes'); document.body.classList.add('lu-tab-area'); marcarTab(area === 'cartoes' ? 'cartoes' : 'mais'); window.irParaAreaPrincipal(area); try { window.scrollTo(0, 0); } catch (e) { /* ignora */ } }
+  function irArea(area) { abaMob = 'area'; document.body.classList.remove('lu-tab-estudo', 'lu-tab-questoes', 'lu-tab-mais', 'lu-tab-pdfs', 'lu-tab-cartoes'); document.body.classList.add('lu-tab-area'); marcarTab(area === 'cartoes' ? 'cartoes' : 'mais'); window.irParaAreaPrincipal(area); try { window.scrollTo(0, 0); } catch (e) { /* ignora */ } }
   window.lumenIrArea = irArea;
 
   function itensDeHoje() {
@@ -23576,6 +23578,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
     if (feitas.length) h += '<div class="lu-mob-secao">Feitas hoje (' + feitas.length + ')</div>' + feitas.map((a) => linha(a, true)).join('');
     h += '<button type="button" class="lu-btn-sec" onclick="lumenIrArea(\'questoes\')">Abrir área completa de questões</button>';
     el.innerHTML = h;
+    if (typeof window.plMobQuestoesExtra === 'function') { try { window.plMobQuestoesExtra(el); } catch (e) { /* ignora */ } }
   }
   window.lumenResolverQuestoes = function (idM, idT, q) {
     irArea('questoes');
@@ -23586,7 +23589,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
     const item = (rot, acao) => '<button type="button" onclick="' + acao + '"><span>' + rot + '</span>' + svg('seta') + '</button>';
     const escuro = document.documentElement.classList.contains('dark');
     el.innerHTML = '<div class="lu-mob-titulo" style="margin-top:4px">Mais</div>' +
-      '<div class="lu-mob-menu">' + item('Desempenho', "lumenIrArea('desempenho')") + item('Cronograma completo', "lumenIrArea('organizacao')") + item('Questões (área completa)', "lumenIrArea('questoes')") + item('Gerenciar cartões (criar, importar, análise)', "window.__luAreaCompleta = true; lumenIrArea('cartoes')") + '</div>' +
+      '<div class="lu-mob-menu">' + item('Hoje · cronograma do dia', "lumenAbrirAbaMob('estudo')") + item('Desempenho', "lumenIrArea('desempenho')") + item('Cronograma completo', "lumenIrArea('organizacao')") + item('Questões (área completa)', "lumenIrArea('questoes')") + item('Gerenciar cartões (criar, importar, análise)', "window.__luAreaCompleta = true; lumenIrArea('cartoes')") + '</div>' +
       '<div class="lu-mob-menu">' + item('Matérias e tópicos', "lumenIrArea('organizacao'); irParaAba('cadastros')") + item('Configurações de estudo', "lumenIrArea('organizacao'); irParaAba('config')") + item('+ Estudei a teoria hoje', 'abrirModalTeoriaHoje()') + '</div>' +
       '<div class="lu-mob-menu">' + item('Meu perfil e personalização', 'abrirModalPerfil()') + item(escuro ? 'Modo claro' : 'Modo escuro', 'alternarTemaGlobal(); setTimeout(function(){lumenAbrirAbaMob(\'mais\')},50)') + item('Sincronizar agora', 'carregarSistema()') + item('Exportar relatório (.xlsx)', 'exportarRelatorioExcel()') + item('Credenciais Supabase', 'abrirModalConexaoSupabase()') + '</div>';
   }
@@ -23605,8 +23608,8 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
   function aplicarModo() {
     const mob = ehMobile();
     document.body.classList.toggle('lu-mob-on', mob);
-    if (mob) { montarMobile(); if (!document.body.className.match(/lu-tab-/)) abrirAbaMob('estudo'); }
-    else document.body.classList.remove('lu-tab-estudo', 'lu-tab-cartoes', 'lu-tab-questoes', 'lu-tab-mais', 'lu-tab-area');
+    if (mob) { montarMobile(); if (!document.body.className.match(/lu-tab-/)) abrirAbaMob('cartoes'); }
+    else document.body.classList.remove('lu-tab-estudo', 'lu-tab-cartoes', 'lu-tab-questoes', 'lu-tab-mais', 'lu-tab-area', 'lu-tab-pdfs');
   }
 
   function iniciar() {
@@ -26725,8 +26728,8 @@ html:not(.dark) .pl-mini { background: #FFFFFF; border-color: #e6e4dd; color: #1
 
 /* 5) Auditoria 05/12/2026 — celular */
 /* o rodapé de respostas é "grudado" no fim da tela; herdava fundo transparente do papel e o texto passava por trás dos botões */
-#fcCardShell > #fcCardRodape { background: #EFEBE2 !important; box-shadow: 0 -8px 14px -10px rgba(30, 34, 48, .35); }
 @media (max-width: 767px) {
+  #fcCardShell > #fcCardRodape { background: #EFEBE2 !important; box-shadow: 0 -8px 14px -10px rgba(30, 34, 48, .35); }
   /* mais largura útil para o texto (caixas dentro de caixas comiam a coluna) */
   #fcCardShell .fc4-box { padding: 14px 12px; border-radius: 12px; }
   #fcCardShell .fc4-sub { padding: 12px; }
@@ -27120,5 +27123,473 @@ window.plAcordeao = function (btn) {
 })();
 </script>
 
+<style id="plMobEstilo">
+/* =====================================================================
+   GESTOR DE ESTUDO · CELULAR (05/12/2026)
+   Experiência própria para iPhone/Safari: estudar cartões com uma mão.
+   Só vale até 767px; o computador não muda.
+   ===================================================================== */
+@media (max-width: 767px) {
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body.lu-mob-on { -webkit-tap-highlight-color: transparent; overflow-x: hidden; }
+  body.lu-mob-on main, body.lu-mob-on #mainContainerDemaisAreas, body.lu-mob-on .lu-mob { max-width: 100vw; }
+  /* Safari amplia a página quando o campo tem letra < 16px: todo campo fica com 16px */
+  body.lu-mob-on input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), body.lu-mob-on select, body.lu-mob-on textarea { font-size: 16px !important; }
+  body.lu-mob-on select, body.lu-mob-on input[type="number"], body.lu-mob-on input[type="text"], body.lu-mob-on input[type="search"] { min-height: 44px; }
+
+  /* leitura confortável: nada abaixo de ~13px nas áreas de estudo */
+  body.lu-mob-on #mainContainerDemaisAreas .text-\[9px\], body.lu-mob-on #mainContainerDemaisAreas .text-\[10px\] { font-size: 12px !important; line-height: 1.4 !important; }
+  body.lu-mob-on #mainContainerDemaisAreas .text-\[11px\] { font-size: 13px !important; line-height: 1.45 !important; }
+  body.lu-mob-on #mainContainerDemaisAreas .text-xs { font-size: 13.5px !important; line-height: 1.45 !important; }
+  body.lu-mob-on #mainContainerDemaisAreas .text-sm { font-size: 15px !important; line-height: 1.5 !important; }
+
+  /* telas próprias do celular ocupam a largura toda (antes encolhiam ao conteúdo) */
+  .lu-mob { width: 100%; box-sizing: border-box; padding: 16px 16px calc(28px + env(safe-area-inset-bottom)); }
+  .lu-mob-titulo { font-family: var(--pl-titulo); font-size: 28px; }
+
+  /* barra de baixo: rótulo legível e item ativo bem marcado */
+  #luTabbar { padding: 6px 6px calc(6px + env(safe-area-inset-bottom)) !important; }
+  #luTabbar button { font-size: 12px !important; font-weight: 600 !important; min-height: 54px !important; }
+  html:not(.dark) #luTabbar button.on { color: #16181D !important; }
+  #luTabbar button.on::before { content: ''; position: absolute; top: 2px; left: 50%; width: 34px; height: 3px; margin-left: -17px; border-radius: 3px; background: linear-gradient(90deg, #FF3B4E, #3D7BFF); }
+
+  /* ---------------------------------------------------------------
+     CARTÕES · tela inicial
+     --------------------------------------------------------------- */
+  #plMobCartHero { display: none; }
+  body.lu-tab-cartoes:not(.lu-player-on) #plMobCartHero { display: block; }
+  #plMobCartHero { margin: 2px 0 14px; }
+  .pmh-data { font-size: 13px; color: var(--lu-txt3); }
+  .pmh-tit { font-family: var(--pl-titulo); font-size: 28px; font-weight: 650; letter-spacing: -.4px; color: var(--lu-txt); margin: 0 0 12px; }
+  .pmh-principal { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 72px; padding: 14px 18px; border-radius: 16px; border: 0;
+    background: linear-gradient(135deg, #E5283C, #B8142A); color: #fff; text-align: left; box-shadow: 0 10px 26px -12px rgba(229, 40, 60, .8); cursor: pointer; }
+  .pmh-principal:active { transform: scale(.985); }
+  .pmh-principal svg { flex: none; }
+  .pmh-principal b { display: block; font-size: 18px; font-weight: 750; line-height: 1.2; }
+  .pmh-principal span { display: block; font-size: 13.5px; opacity: .88; margin-top: 2px; }
+  .pmh-principal[disabled] { opacity: .55; }
+  .pmh-linha { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .pmh-sec { min-height: 52px; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--lu-borda); background: var(--lu-sup); color: var(--lu-txt); font-size: 14.5px; font-weight: 650; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; }
+  .pmh-sec em { font-style: normal; font-size: 13px; font-weight: 700; min-width: 26px; height: 26px; padding: 0 7px; border-radius: 13px; display: inline-flex; align-items: center; justify-content: center; background: rgba(61, 123, 255, .16); color: #7FA6FF; }
+  html:not(.dark) .pmh-sec em { color: #214FC2; }
+  .pmh-sec[aria-expanded="true"] { border-color: rgba(61, 123, 255, .6); }
+  .pmh-status { margin-top: 10px; font-size: 13.5px; color: var(--lu-txt2); line-height: 1.45; }
+
+  /* ajustes da sessão (filtros, blocos, ordem) recolhidos até pedir */
+  body.lu-tab-cartoes:not(.pl-mob-ajustes) .pl-mob-recolhe { display: none !important; }
+  body.lu-tab-cartoes #fcPainelSelecao { padding: 0 !important; }
+  body.lu-tab-cartoes #fcPainelSelecao > div { border-radius: 16px !important; padding: 14px !important; }
+  /* abas Estudos do dia / Revisões do dia / Revisões livres: controle segmentado grande */
+  body.lu-tab-cartoes #fcxAbasAq { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px !important; padding: 4px !important; }
+  body.lu-tab-cartoes #fcxAbaEstudos, body.lu-tab-cartoes #fcxAbaRevisoes, body.lu-tab-cartoes #fcxAbaLivres { min-height: 46px; font-size: 13.5px !important; line-height: 1.2 !important; padding: 6px 6px !important; white-space: normal; }
+  /* blocos: cartões grandes, fáceis de tocar */
+  body.lu-tab-cartoes #fcGridBlocosAquecimento > * { padding: 14px !important; border-radius: 14px !important; font-size: 14px !important; }
+  body.lu-tab-cartoes #fcGridBlocosAquecimento > * * { font-size: inherit; }
+  body.lu-tab-cartoes #btnIniciarProximoBloco, body.lu-tab-cartoes #btnZerarDecorebasHoje { min-height: 48px; font-size: 15px !important; }
+
+  /* ---------------------------------------------------------------
+     RESOLUÇÃO DE CARTÕES (player) — prioridade absoluta
+     --------------------------------------------------------------- */
+  body.lu-mob-on #fcSessaoPlayer { padding-left: 10px !important; padding-right: 10px !important; padding-bottom: env(safe-area-inset-bottom) !important; }
+  /* topo: sair · progresso · cronômetro · estatísticas */
+  #fcSessaoPlayer .fc-mob-barra { gap: 8px !important; padding: calc(6px + env(safe-area-inset-top)) 2px 8px !important; }
+  #plmSair { width: 44px; height: 44px; flex: none; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .04); color: #EEF1F7; font-size: 20px; display: inline-flex; align-items: center; justify-content: center; }
+  html:not(.dark) #plmSair { border-color: #DDD6C8; color: #1E2230; background: #fff; }
+  #plmProg { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+  #plmProg .t { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: 14px; font-weight: 700; color: #EEF1F7; white-space: nowrap; }
+  html:not(.dark) #plmProg .t { color: #1E2230; }
+  #plmProg .t span { font-size: 12.5px; font-weight: 600; color: #98A0B3; overflow: hidden; text-overflow: ellipsis; }
+  #plmProg .b { height: 5px; border-radius: 5px; background: rgba(127, 133, 151, .25); overflow: hidden; display: flex; }
+  #plmProg .b i { display: block; height: 100%; }
+  #plmProg .b i.dom { background: #3D7BFF; } #plmProg .b i.dif { background: #FF3B4E; }
+  #fcSessaoPlayer .fc-mob-timer { font-size: 14px !important; order: 3; }
+  #fcSessaoPlayer .fc-mob-btn-stats { min-width: 44px; min-height: 44px; order: 4; }
+  #fcSessaoPlayer .fc-mob-btn-stats-txt { display: none; }
+  #fcSessaoPlayer .fcm-abas { order: 10; }
+  #fcSessaoPlayer .fcm-abas button { min-height: 44px; font-size: 14.5px !important; }
+
+  /* frente: o cartão ocupa a tela e os botões ficam no alcance do polegar */
+  #fcSessaoPlayer .fc-stage-wrapper { justify-content: flex-start !important; }
+  #fcCardShell.fc-mode-front { min-height: calc(100dvh - 92px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important; display: flex; flex-direction: column; }
+  #fcCardShell.fc-mode-front #fcCardFrente:not(.fcx-int) { font-size: 1.22rem !important; line-height: 1.6 !important; text-align: left !important; text-align-last: auto !important; hyphens: manual !important; -webkit-hyphens: manual !important; }
+  #fcBarraCertoErradoPdfBase button, #fcBarraVirarCard button { min-height: 58px !important; font-size: 17px !important; font-weight: 800 !important; border-radius: 14px !important; letter-spacing: .02em; }
+  #fcBarraCertoErradoPdfBase { gap: 10px !important; }
+
+  /* verso: leitura confortável */
+  #fcCardShell.fc-mode-back #fcCardFrente { font-size: 15px !important; line-height: 1.55 !important; text-align: left !important; }
+  #fcBoxFeedbackEstruturado { font-size: 15px !important; }
+  #fcBoxFeedbackEstruturado * { font-size: inherit; }
+  #fcBoxFeedbackEstruturado .uppercase { font-size: 14px !important; }
+  #fcCardShell .fc4-lbl, #fcCardShell .fc-box-lbl { font-size: 12.5px !important; letter-spacing: .06em; }
+  #fcCardShell .fc4 { font-size: 16.5px !important; }
+  #fcCardShell .fc4 p, #fcCardShell .fc4 .fc4-txt, #fcCardShell .fc4 li { line-height: 1.62 !important; }
+  /* abas internas do Detalhado: 2 por linha, altura de dedo */
+  #fcCardShell .fc4-tabs { display: grid !important; grid-template-columns: 1fr 1fr; gap: 6px !important; }
+  #fcCardShell .fc4-tab { min-height: 44px; font-size: 13.5px !important; white-space: nowrap; padding-left: 6px !important; padding-right: 6px !important; }
+  /* botões de áudio: só o ícone (o recurso continua igual) */
+  #fcSessaoPlayer .fca-btn-txt { min-height: 40px; }
+  #fcSessaoPlayer .fca-btn-bloco { min-width: 40px; min-height: 40px; }
+  /* avaliação: grandes e fáceis de tocar */
+  #fcBarraAvaliacaoCard button { min-height: 56px !important; font-size: 14.5px !important; font-weight: 800 !important; border-radius: 14px !important; }
+  #fcBarraAvaliacaoCard > div { gap: 8px !important; }
+  /* desfazer: discreto (no celular não existe Ctrl+Z) */
+  body.lu-mob-on #fcSessaoPlayer #fcBtnDesfazer { font-size: 0 !important; min-height: 40px; padding: 0 14px !important; }
+  body.lu-mob-on #fcSessaoPlayer #fcBtnDesfazer::before { content: '↶ Desfazer última resposta'; font-size: 13.5px; font-weight: 700; }
+  /* avaliação com rótulo curto (o texto completo continua para leitores de tela) */
+  body.lu-mob-on #fcSessaoPlayer #fcBarraAvaliacaoCard button[data-curto] { font-size: 0 !important; line-height: 1.2 !important; }
+  body.lu-mob-on #fcSessaoPlayer #fcBarraAvaliacaoCard button[data-curto] > * { display: none !important; }
+  body.lu-mob-on #fcSessaoPlayer #fcBarraAvaliacaoCard button[data-curto]::before { content: attr(data-curto); font-size: 15.5px; font-weight: 800; }
+  body.lu-mob-on #fcSessaoPlayer #fcBarraAvaliacaoCard button[data-sub]::after { content: attr(data-sub); display: block; font-size: 11.5px; font-weight: 600; opacity: .85; margin-top: 2px; }
+  /* resultado da resposta em duas linhas limpas */
+  #fcBoxFeedbackEstruturado { padding: 12px 14px !important; gap: 8px !important; }
+  #fcBoxFeedbackEstruturado > div:first-child { flex-direction: column; align-items: flex-start !important; gap: 1px !important; }
+  #fcBoxFeedbackEstruturado > div:first-child > span:first-child { font-size: 16px !important; }
+  #fcBoxFeedbackEstruturado > div:first-child > span + span { font-size: 13.5px !important; }
+  #fcBoxFeedbackEstruturado > span { font-size: 13px !important; }
+  /* barra superior: uma linha só */
+  #fcSessaoPlayer .fc-mob-barra { flex-wrap: wrap; row-gap: 8px !important; }
+  #fcSessaoPlayer .fc-mob-timer { font-size: 13px !important; }
+  #fcSessaoPlayer .fc-mob-timer-card { display: none !important; }
+  #fcSessaoPlayer .fc-mob-btn-stats { padding: 0 !important; width: 44px; justify-content: center; }
+  /* glossário recolhido abaixo do cartão: rótulo legível */
+  #fcPainelTermos summary { font-size: 14px !important; min-height: 44px; }
+  #fcPainelTermos li { font-size: 15px !important; line-height: 1.5 !important; }
+
+  /* ---------------------------------------------------------------
+     QUESTÕES e PDFs (telas próprias)
+     --------------------------------------------------------------- */
+  .pmq-secao { font-family: var(--pl-titulo); font-size: 13px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--lu-txt3); margin: 22px 2px 10px; }
+  .pmq-mat { border: 1px solid var(--lu-borda); background: var(--lu-sup); border-radius: 16px; margin-bottom: 10px; overflow: hidden; }
+  .pmq-mat > summary { list-style: none; display: flex; align-items: center; gap: 12px; padding: 14px 16px; min-height: 60px; cursor: pointer; }
+  .pmq-mat > summary::-webkit-details-marker { display: none; }
+  .pmq-mat > summary::after { content: ''; width: 8px; height: 8px; border-right: 2px solid var(--lu-txt3); border-bottom: 2px solid var(--lu-txt3); transform: rotate(45deg); transition: transform .2s; flex: none; margin-left: 4px; }
+  .pmq-mat[open] > summary::after { transform: rotate(-135deg); }
+  .pmq-mat-nome { flex: 1; min-width: 0; }
+  .pmq-mat-nome b { display: block; font-size: 16px; color: var(--lu-txt); line-height: 1.3; }
+  .pmq-mat-nome span { display: block; font-size: 13px; color: var(--lu-txt2); margin-top: 2px; }
+  .pmq-pct { font-family: var(--pl-mono); font-size: 15px; font-weight: 700; color: var(--lu-txt); flex: none; }
+  .pmq-corpo { padding: 2px 16px 12px; }
+  .pmq-top { padding: 12px 0; border-top: 1px solid var(--lu-borda); }
+  .pmq-top-n { font-size: 15px; font-weight: 600; color: var(--lu-txt); line-height: 1.35; }
+  .pmq-top-i { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; color: var(--lu-txt2); margin-top: 6px; }
+  .pmq-top-i b { color: var(--lu-txt); font-weight: 700; }
+  .pmq-barra { height: 7px; border-radius: 7px; background: rgba(127, 133, 151, .22); overflow: hidden; margin-top: 8px; display: flex; }
+  .pmq-barra i { display: block; height: 100%; }
+  .pmq-barra .ac { background: #3D7BFF; } .pmq-barra .er { background: #FF3B4E; }
+  .pmq-ses { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border: 1px solid var(--lu-borda); background: var(--lu-sup); border-radius: 14px; margin-bottom: 8px; }
+  .pmq-ses div { min-width: 0; }
+  .pmq-ses b { display: block; font-size: 14.5px; color: var(--lu-txt); line-height: 1.3; }
+  .pmq-ses span { display: block; font-size: 12.5px; color: var(--lu-txt2); margin-top: 2px; }
+  .pmq-ses em { font-style: normal; font-family: var(--pl-mono); font-weight: 700; font-size: 14px; flex: none; }
+  .pmq-ok { color: #7FA6FF; } .pmq-ruim { color: #FF6B78; }
+  html:not(.dark) .pmq-ok { color: #214FC2; } html:not(.dark) .pmq-ruim { color: #C21A2E; }
+
+  /* PDFs: painel de consulta (não abre arquivo nenhum) */
+  .pmp-busca { padding: 8px 0 10px; }
+  .pmp-busca input { width: 100%; box-sizing: border-box; min-height: 48px; border-radius: 14px; border: 1px solid var(--lu-borda); background: var(--lu-sup); color: var(--lu-txt); padding: 0 14px; font-size: 16px; }
+  .pmp-busca .pmp-dica { font-size: 12.5px; color: var(--lu-txt3); margin-top: 6px; }
+  .pmp-chips { margin: 4px 0 8px; }
+  .pmp-chips select { width: 100%; min-height: 48px; border-radius: 14px; border: 1px solid var(--lu-borda); background: var(--lu-sup); color: var(--lu-txt); padding: 0 12px; font-weight: 650; }
+  .pmp-chips button { min-height: 38px; padding: 0 12px; border-radius: 19px; border: 1px solid var(--lu-borda); background: var(--lu-sup); color: var(--lu-txt2); font-size: 13.5px; font-weight: 650; }
+  .pmp-chips button.on { background: #E5283C; border-color: #E5283C; color: #fff; }
+  .pmp-meta { border: 1px solid var(--lu-borda); background: var(--lu-sup); border-radius: 16px; margin-bottom: 10px; overflow: hidden; }
+  .pmp-meta.atual { border-color: rgba(229, 40, 60, .6); }
+  .pmp-meta > summary { list-style: none; display: block; padding: 13px 16px; cursor: pointer; }
+  .pmp-meta > summary::-webkit-details-marker { display: none; }
+  .pmp-cab { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--lu-txt3); }
+  .pmp-cab .sem { font-family: var(--pl-mono); font-weight: 700; color: var(--lu-txt2); }
+  .pmp-cab .st { margin-left: auto; font-weight: 700; }
+  .pmp-cab .st.ok { color: #7FA6FF; } .pmp-cab .st.at { color: #FF6B78; }
+  html:not(.dark) .pmp-cab .st.ok { color: #214FC2; } html:not(.dark) .pmp-cab .st.at { color: #C21A2E; }
+  .pmp-top { font-size: 16px; font-weight: 650; color: var(--lu-txt); line-height: 1.3; margin-top: 4px; }
+  .pmp-pags { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 14px; font-weight: 700; color: var(--lu-txt); }
+  .pmp-pags i { font-style: normal; font-family: var(--pl-mono); font-size: 13px; padding: 3px 8px; border-radius: 8px; background: rgba(61, 123, 255, .14); color: #7FA6FF; }
+  html:not(.dark) .pmp-pags i { color: #214FC2; }
+  .pmp-corpo { padding: 0 16px 14px; }
+  .pmp-l { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 9px 0; border-top: 1px dashed var(--lu-borda); font-size: 14.5px; color: var(--lu-txt); line-height: 1.4; }
+  .pmp-l span { min-width: 0; }
+  .pmp-l small { display: block; font-size: 12px; color: var(--lu-txt3); text-transform: uppercase; letter-spacing: .05em; }
+  .pmp-l b { flex: none; font-family: var(--pl-mono); font-size: 13.5px; color: var(--lu-txt); white-space: nowrap; }
+  .pmp-l.achou { background: rgba(229, 40, 60, .12); border-radius: 8px; padding-left: 8px; padding-right: 8px; }
+  .pmp-cit { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: rgba(61, 123, 255, .08); border: 1px solid rgba(61, 123, 255, .25); font-size: 14px; color: var(--lu-txt); line-height: 1.5; }
+  .pmp-cit small { display: block; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--lu-txt3); margin-bottom: 2px; }
+  .pmp-vazio { padding: 24px 8px; text-align: center; color: var(--lu-txt2); font-size: 15px; }
+}
+</style>
+<script id="plMobJS">
+/* =====================================================================
+   GESTOR DE ESTUDO · CELULAR (05/12/2026)
+   Cartões (início + resolução), Questões (feitas/pendentes/progresso) e PDFs (painel de páginas).
+   Tudo aqui só age no celular (≤ 767px). Nenhuma função do sistema foi retirada:
+   os controles completos continuam acessíveis (Ajustes da sessão, Mais).
+   ===================================================================== */
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const celular = () => window.matchMedia('(max-width: 767px)').matches;
+  const txt = (id) => { const e = $(id); return e ? String(e.textContent || '').replace(/\s+/g, ' ').trim() : ''; };
+  const tentar = (fn) => { try { return fn(); } catch (e) { console.warn('[celular]', e); return undefined; } };
+  const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  const hojeTxt = () => { const t = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }); return t.charAt(0).toUpperCase() + t.slice(1); };
+  const estado = () => { try { return (typeof ESTADO !== 'undefined' && ESTADO) || null; } catch (e) { return null; } };
+  const deck = () => { try { return (typeof FC_DECK !== 'undefined' && Array.isArray(FC_DECK)) ? FC_DECK : []; } catch (e) { return []; } };
+  const metas = () => { try { return (typeof CRON_METAS !== 'undefined' && Array.isArray(CRON_METAS)) ? CRON_METAS : []; } catch (e) { return []; } };
+  const ICO_PLAY = '<svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="rgba(255,255,255,.18)"/><path d="M10 8l6 4-6 4z" fill="#fff"/></svg>';
+
+  /* ---------------------------------------------------------------
+     1) CARTÕES · tela inicial: um botão para continuar, o resto recolhido
+     --------------------------------------------------------------- */
+  function marcarRecolhiveis() {
+    const fm = $('fcFiltroMateria'), qb = $('fcInputQtdBlocos');
+    const l1 = fm && fm.closest('.grid'), l2 = qb && qb.closest('.grid');
+    [l1, l2].forEach((e) => e && e.classList.add('pl-mob-recolhe'));
+    const cab = l1 && l1.parentElement && l1.parentElement.firstElementChild;
+    if (cab && cab !== l1) cab.classList.add('pl-mob-recolhe');
+    const sb = $('fcStatusGeralBlocosTxt'); if (sb && sb.parentElement) sb.parentElement.classList.add('pl-mob-recolhe');
+    const dl = $('decInputLimiteDiario'); if (dl && dl.parentElement) dl.parentElement.classList.add('pl-mob-recolhe');
+    const dz = $('btnZerarDecorebasHoje'); const dp = dz && dz.closest('.space-y-3'); const desc = dp && dp.querySelector('p'); if (desc) desc.classList.add('pl-mob-recolhe');
+  }
+  function montarHero() {
+    if ($('plMobCartHero')) return $('plMobCartHero');
+    const ac = $('area-cartoes'); if (!ac || !ac.parentNode) return null;
+    const h = document.createElement('section'); h.id = 'plMobCartHero'; h.className = 'no-print';
+    ac.parentNode.insertBefore(h, ac);
+    h.addEventListener('click', (ev) => {
+      const b = ev.target.closest('[data-pmh]'); if (!b) return;
+      const a = b.getAttribute('data-pmh');
+      if (a === 'bloco') { const x = $('btnIniciarProximoBloco'); if (x && !x.disabled) x.click(); }
+      if (a === 'deco') { const x = $('btnZerarDecorebasHoje'); if (x && !x.disabled) x.click(); }
+      if (a === 'ajustes') { document.body.classList.toggle('pl-mob-ajustes'); desenharHero(true); if (document.body.classList.contains('pl-mob-ajustes')) { const f = $('fcFiltroMateria'); if (f) f.closest('.grid').scrollIntoView({ behavior: 'smooth', block: 'start' }); } }
+    });
+    return h;
+  }
+  let assHero = '';
+  function desenharHero(forcar) {
+    const h = montarHero(); if (!h) return;
+    const bt = $('btnIniciarProximoBloco');
+    const rot = bt ? String(bt.textContent || '').replace(/\s+/g, ' ').trim() : '';
+    const m = rot.match(/Bloco\s+(\d+)\s*\((\d+)\s*cards?\)/i);
+    const acabou = !bt || bt.disabled || !m;
+    const status = txt('fcStatusGeralBlocosTxt').replace(/^Acompanhamento dos Blocos:\s*/i, '').replace(/\|\s*Próximo disponível:.*$/i, '').trim();
+    const est = (txt('fcEstimativaPreviaDeck').match(/~\s*\d+\s*min/) || [''])[0];
+    const deco = txt('decBtnCountHoje');
+    const aj = document.body.classList.contains('pl-mob-ajustes');
+    const sig = [rot, acabou, status, est, deco, aj].join('|');
+    if (!forcar && sig === assHero) return;
+    assHero = sig;
+    h.innerHTML = '<div class="pmh-data">' + esc(hojeTxt()) + '</div><div class="pmh-tit">Cartões</div>' +
+      '<button type="button" class="pmh-principal" data-pmh="bloco"' + (acabou ? ' disabled' : '') + '>' + ICO_PLAY +
+      '<div><b>' + (acabou ? (rot ? esc(rot) : 'Nenhum bloco disponível') : 'Começar Bloco ' + m[1]) + '</b><span>' +
+      (acabou ? 'Troque o filtro ou a aba acima para escolher outros cartões' : m[2] + (m[2] === '1' ? ' cartão' : ' cartões') + (est && !/~?0 min/.test(est) ? ' · ' + esc(est) : '')) + '</span></div></button>' +
+      '<div class="pmh-linha"><button type="button" class="pmh-sec" data-pmh="deco">Decoreba do dia<em>' + esc(deco || '0') + '</em></button>' +
+      '<button type="button" class="pmh-sec" data-pmh="ajustes" aria-expanded="' + aj + '">' + (aj ? 'Fechar ajustes' : 'Ajustes da sessão') + '<em>⚙</em></button></div>' +
+      (status ? '<div class="pmh-status">' + esc(status) + '</div>' : '');
+  }
+
+  /* ---------------------------------------------------------------
+     2) RESOLUÇÃO: topo com Sair + progresso
+     --------------------------------------------------------------- */
+  function montarTopoPlayer() {
+    const bar = $('fcMobBarra'); if (!bar || $('plmSair')) return;
+    const sair = document.createElement('button'); sair.type = 'button'; sair.id = 'plmSair'; sair.setAttribute('aria-label', 'Sair da sessão'); sair.textContent = '✕';
+    sair.onclick = () => tentar(() => encerrarSessaoFCManual());
+    const prog = document.createElement('div'); prog.id = 'plmProg';
+    prog.innerHTML = '<div class="t"><b id="plmProgN"></b></div><div class="b"><i class="dom" id="plmProgDom"></i><i class="dif" id="plmProgDif"></i></div><div class="t"><span id="plmProgD"></span></div>';
+    bar.insertBefore(prog, bar.firstChild); bar.insertBefore(sair, bar.firstChild);
+  }
+  function atualizarTopoPlayer() {
+    const n = $('plmProgN'); if (!n) return;
+    const m = txt('fcPercentualBarra').match(/In[ée]ditos\s*(\d+)\s*\+\s*Dificuldade\s*(\d+)\s*\+\s*Dominados\s*(\d+)\s*=\s*(\d+)/i);
+    const vis = txt('fcTxtVistos').match(/(\d+)\s*\/\s*(\d+)/);
+    const ined = m ? +m[1] : 0, dif = m ? +m[2] : 0, dom = m ? +m[3] : 0, tot = m ? +m[4] : (vis ? +vis[2] : 0);
+    const vistos = vis ? +vis[1] : Math.max(0, tot - ined);
+    const a = tot ? 'Cartão ' + Math.min(tot, vistos + 1) + ' de ' + tot : '';
+    const b = dom + (dom === 1 ? ' dominado' : ' dominados') + (dif ? ' · ' + dif + ' a reforçar' : '');
+    if (n.textContent !== a) n.textContent = a;
+    const d = $('plmProgD'); if (d.textContent !== b) d.textContent = b;
+    $('plmProgDom').style.width = (tot ? dom * 100 / tot : 0) + '%';
+    $('plmProgDif').style.width = (tot ? dif * 100 / tot : 0) + '%';
+    /* rótulos curtos dos botões de avaliação */
+    const bs = document.querySelectorAll('#fcBarraAvaliacaoCard button');
+    const nRep = txt('lblBtnRepetirQtd') || '3';
+    const curtos = [['Repetir', 'volta em ' + nRep + ' cartões'], ['Difícil', '+1 dificuldade'], ['Dominado', 'sai da fila']];
+    bs.forEach((b, i) => { const c = curtos[i]; if (!c) return; if (b.getAttribute('data-curto') !== c[0]) b.setAttribute('data-curto', c[0]); if (b.getAttribute('data-sub') !== c[1]) b.setAttribute('data-sub', c[1]); const al = String(b.textContent || '').replace(/\s+/g, ' ').trim(); if (al && b.getAttribute('aria-label') !== al) b.setAttribute('aria-label', al); });
+  }
+
+
+  /* ---------------------------------------------------------------
+     3) QUESTÕES: progresso por matéria e últimas sessões
+     --------------------------------------------------------------- */
+  const pct = (a, b) => (b ? Math.round(a * 100 / b) : 0);
+  let assQuest = '';
+  const assinaturaQuest = () => { const E = estado(); return E ? JSON.stringify([(E.topicos || []).map((t) => [t.id, t.resolvidasRodada, t.acertosTotal, t.errosTotal, t.totalBanco]), (E.sessoes || []).length]) : ''; };
+  window.plMobQuestoesExtra = function (el) {
+    const E = estado(); if (!el || !E) return;
+    const tops = (E.topicos || []).filter((t) => String(t.status || 'Ativo') === 'Ativo' && !(typeof ehMateriaLeiSeca_ === 'function' && ehMateriaLeiSeca_(t.materia)));
+    const metaAprov = Number((E.config && (E.config.Meta_Aproveitamento || E.config.metaAprov)) || 80);
+    let h = '';
+    if (tops.length) {
+      const porMat = new Map();
+      tops.forEach((t) => { const k = t.materia || 'Sem matéria'; if (!porMat.has(k)) porMat.set(k, []); porMat.get(k).push(t); });
+      h += '<div class="pmq-secao">Progresso por matéria</div>';
+      let i = 0;
+      porMat.forEach((lista, mat) => {
+        const tot = lista.reduce((s, t) => s + Number(t.totalBanco || 0), 0);
+        const feitas = lista.reduce((s, t) => s + Number(t.resolvidasRodada || 0), 0);
+        const ac = lista.reduce((s, t) => s + Number(t.acertosTotal || 0), 0), er = lista.reduce((s, t) => s + Number(t.errosTotal || 0), 0);
+        h += '<details class="pmq-mat"' + (i++ === 0 ? ' open' : '') + '><summary><div class="pmq-mat-nome"><b>' + esc(mat) + '</b><span>' + feitas + ' feitas · ' + Math.max(0, tot - feitas) + ' pendentes' + (ac + er ? ' · ' + pct(ac, ac + er) + '% de acerto' : '') + '</span></div><span class="pmq-pct">' + pct(feitas, tot) + '%</span></summary><div class="pmq-corpo">' +
+          lista.map((t) => {
+            const T = Number(t.totalBanco || 0), F = Number(t.resolvidasRodada || 0), A = Number(t.acertosTotal || 0), Er = Number(t.errosTotal || 0);
+            const fA = T ? Math.min(100, F * 100 / T) * (A + Er ? A / (A + Er) : 1) : 0, fE = T ? Math.min(100, F * 100 / T) * (A + Er ? Er / (A + Er) : 0) : 0;
+            const ap = A + Er ? pct(A, A + Er) : null;
+            return '<div class="pmq-top"><div class="pmq-top-n">' + esc(t.topico) + '</div><div class="pmq-top-i"><span><b>' + F + '</b> de ' + T + ' feitas</span><span><b>' + Math.max(0, T - F) + '</b> pendentes</span>' +
+              (ap != null ? '<span class="' + (ap >= metaAprov ? 'pmq-ok' : 'pmq-ruim') + '"><b class="' + (ap >= metaAprov ? 'pmq-ok' : 'pmq-ruim') + '">' + ap + '%</b> de acerto</span>' : '<span>sem questões ainda</span>') +
+              (t.rodadaAtual ? '<span>rodada ' + esc(t.rodadaAtual) + '</span>' : '') + '</div><div class="pmq-barra"><i class="ac" style="width:' + fA.toFixed(1) + '%"></i><i class="er" style="width:' + fE.toFixed(1) + '%"></i></div></div>';
+          }).join('') + '</div></details>';
+      });
+    }
+    const ses = (E.sessoes || []).filter((s) => Number(s.resolvidas || 0) > 0).slice().sort((a, b) => String(b.dataSessao).localeCompare(String(a.dataSessao))).slice(0, 8);
+    if (ses.length) {
+      const fmt = (d) => { const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] : esc(d); };
+      h += '<div class="pmq-secao">Últimas sessões</div>' + ses.map((s) => {
+        const ap = pct(Number(s.acertos || 0), Number(s.resolvidas || 0));
+        return '<div class="pmq-ses"><div><b>' + esc(s.topico) + '</b><span>' + fmt(s.dataSessao) + ' · ' + esc(s.materia) + ' · ' + Number(s.resolvidas) + ' questões</span></div><em class="' + (ap >= metaAprov ? 'pmq-ok' : 'pmq-ruim') + '">' + ap + '%</em></div>';
+      }).join('');
+    }
+    const velho = $('pmqExtra'); if (velho) velho.remove();
+    assQuest = assinaturaQuest();
+    if (!h) return;
+    const box = document.createElement('div'); box.id = 'pmqExtra'; box.innerHTML = h;
+    const alvo = el.querySelector('.lu-btn-sec:last-of-type');
+    if (alvo) el.insertBefore(box, alvo); else el.appendChild(box);
+  };
+
+  /* ---------------------------------------------------------------
+     4) PDFs: painel de consulta das páginas (sem abrir nenhum arquivo)
+     --------------------------------------------------------------- */
+  const pagNums = (s) => { const o = []; String(s || '').replace(/\(.*$/, '').replace(/(\d+)\s*(?:a|–|-)\s*(\d+)/g, (x, a, b) => { for (let i = +a; i <= Math.min(+b, +a + 400); i++) o.push(i); return ' '; }).replace(/\d+/g, (x) => { o.push(+x); return x; }); return o; };
+  const faixa = (nums) => {
+    const u = Array.from(new Set(nums)).sort((a, b) => a - b); const out = []; let i = 0;
+    while (i < u.length) { let j = i; while (j + 1 < u.length && u[j + 1] === u[j] + 1) j++; out.push(j > i ? u[i] + '–' + u[j] : String(u[i])); i = j + 1; }
+    return out.join(', ');
+  };
+  function citacoesCartoes() {
+    const ler = window.fc4LerVerso_; const E = estado();
+    const topNome = new Map(((E && E.topicos) || []).map((t) => [String(t.id), t]));
+    const out = new Map(); // chave tópico → { materia, topico, base:[], apr:[], cap:Set, pdf:[] }
+    deck().forEach((c) => {
+      if (!c || !c.verso || typeof ler !== 'function') return;
+      const v = tentar(() => ler(c.verso)) || {};
+      if (!v.pdfBase && !v.pdfAprimorado && !v.pdf) return;
+      const t = topNome.get(String(c.idTopico || c.id_topico || '')) || {};
+      const k = norm(t.materia) + '|' + norm(t.topico);
+      if (!out.has(k)) out.set(k, { materia: t.materia || '', topico: t.topico || '', base: [], apr: [], cap: new Set(), pdf: [] });
+      const o = out.get(k);
+      if (v.pdfBase && !/^\s*[—–-]?\s*$/.test(v.pdfBase)) o.base.push(...pagNums(v.pdfBase));
+      if (v.pdfAprimorado && !/^\s*[—–-]?\s*$/.test(v.pdfAprimorado)) { o.apr.push(...pagNums(v.pdfAprimorado)); const cp = String(v.pdfAprimorado).match(/\(([^)]+)\)/); if (cp) o.cap.add(cp[1].trim()); }
+      if (v.pdf && /p[áa]g/i.test(v.pdf)) { const pm = String(v.pdf).match(/p[áa]gs?\.?\s*([\d\s,ea–-]+)(?:\s*[—–-]\s*(.*))?/i); if (pm) o.pdf.push({ p: pagNums(pm[1]), assunto: (pm[2] || '').trim() }); }
+    });
+    return out;
+  }
+  function partesDaMeta(m) {
+    return (m.detalhesPartes || []).map((p, i) => {
+      const d = String(p.descricao || '');
+      const r = d.match(/(\d+)\s*a\s*(\d+)/);
+      return { n: p.parte || i + 1, ini: r ? +r[1] : null, fim: r ? +r[2] : null, pags: Number(p.paginasParte || 0), concl: !!p.concluida };
+    });
+  }
+  let filtroMat = '', busca = '', assPdfs = '';
+  window.plMobPdfs = function (el) {
+    if (!el) return;
+    if (!el.querySelector('.pmp-busca')) {
+      el.innerHTML = '<div class="lu-mob-data">Consulta rápida · sem abrir arquivos</div><div class="lu-mob-titulo">PDFs</div>' +
+        '<div class="pmp-busca"><input type="search" id="pmpBusca" inputmode="search" enterkeyhint="search" autocomplete="off" placeholder="Página, matéria ou assunto (ex.: 30, caducidade)" aria-label="Buscar página, matéria ou assunto"><div class="pmp-dica">Mostra de qual matéria e tópico é cada página das apostilas.</div></div>' +
+        '<div class="pmp-chips" id="pmpChips"></div><div id="pmpLista"></div>';
+      const inp = $('pmpBusca'); inp.value = busca;
+      inp.addEventListener('input', () => { busca = inp.value; desenharPdfs(); });
+    }
+    desenharPdfs();
+  };
+  function desenharPdfs() {
+    const lista = $('pmpLista'), chips = $('pmpChips'); if (!lista) return;
+    const M = metas().filter((m) => m.tipoSemana !== 'REVISAO' && (m.paginasTotal || (m.subtopicos || []).length));
+    const cit = citacoesCartoes();
+    const mats = []; M.forEach((m) => { if (m.materia && mats.indexOf(m.materia) < 0) mats.push(m.materia); });
+    cit.forEach((o) => { if (o.materia && mats.indexOf(o.materia) < 0) mats.push(o.materia); });
+    /* matérias num seletor (são muitas para botões) */
+    const opts = '<option value="">Todas as matérias (' + mats.length + ')</option>' + mats.map((x) => '<option value="' + esc(x) + '"' + (x === filtroMat ? ' selected' : '') + '>' + esc(x) + '</option>').join('');
+    if (chips.getAttribute('data-ops') !== opts) { chips.setAttribute('data-ops', opts); chips.innerHTML = '<select id="pmpMat" aria-label="Filtrar por matéria">' + opts + '</select>'; $('pmpMat').onchange = (ev) => { filtroMat = ev.target.value; desenharPdfs(); }; }
+    /* busca: palavras filtram (matéria, tópico, assunto); número destaca a página. Ex.: "30 penal" */
+    const toks = norm(busca).split(' ').filter(Boolean);
+    const qn = (toks.find((t) => /^\d+$/.test(t)) || null) != null ? +toks.find((t) => /^\d+$/.test(t)) : null;
+    const q = toks.filter((t) => !/^\d+$/.test(t)).join(' ');
+    const temBusca = !!(q || qn != null);
+    const semanaAtual = (() => { const p = tentar(() => window.fcxPlanoDeHoje && window.fcxPlanoDeHoje()); const l = p && p.hojeLista && p.hojeLista[0]; return l && l.m ? l.m.numeroSemana : null; })();
+    const usados = new Set();
+    let h = '', achados = 0;
+    mats.filter((x) => !filtroMat || x === filtroMat).forEach((mat) => {
+      const doMat = M.filter((m) => m.materia === mat).sort((a, b) => (a.ordemGlobal || 0) - (b.ordemGlobal || 0));
+      let bloco = '';
+      doMat.forEach((m) => {
+        const subs = m.subtopicos || [];
+        const chaves = [norm(m.topico), ...subs.map((s) => norm(s.nome))];
+        const cs = []; cit.forEach((o, k) => { if (norm(o.materia) === norm(mat) && chaves.indexOf(norm(o.topico)) >= 0) { cs.push(o); usados.add(k); } });
+        const partes = partesDaMeta(m);
+        const textoBusca = norm([m.materia, m.topico, ...subs.map((s) => s.nome), m.leiSeca, ...cs.map((o) => Array.from(o.cap).join(' '))].join(' '));
+        const pagAch = qn != null && (partes.some((p) => p.ini != null && qn >= p.ini && qn <= p.fim) || (qn >= 1 && qn <= (m.paginasTotal || 0)) || cs.some((o) => o.base.includes(qn) || o.apr.includes(qn)));
+        if ((q && !q.split(' ').every((w) => textoBusca.includes(w))) || (qn != null && !pagAch)) return;
+        achados++;
+        const st = m.status === 'Concluído' ? '<span class="st ok">Concluída</span>' : (m.partesConcluidas ? '<span class="st at">' + m.partesConcluidas + '/' + m.totalPartes + ' partes</span>' : '<span class="st">Pendente</span>');
+        let corpo = partes.map((p) => '<div class="pmp-l' + (qn != null && p.ini != null && qn >= p.ini && qn <= p.fim ? ' achou' : '') + '"><span>Parte ' + p.n + (p.concl ? ' ✓' : '') + '</span><b>' + (p.ini != null ? 'págs. ' + p.ini + '–' + p.fim : (p.pags ? p.pags + ' págs.' : '—')) + '</b></div>').join('');
+        corpo += subs.map((s) => '<div class="pmp-l"><span><small>' + (s.categoria === 'LEI_SECA' ? 'Lei seca' : 'Assunto') + '</small>' + esc(s.nome) + '</span><b>' + (Number(s.paginas) > 0 ? s.paginas + ' págs.' : '—') + '</b></div>').join('');
+        if (m.sumulas && !/^sem s[úu]mulas/i.test(m.sumulas)) corpo += '<div class="pmp-l"><span><small>' + (/s[úu]mula/i.test(m.sumulas) ? 'Súmulas' : 'Observação') + '</small>' + esc(m.sumulas) + '</span></div>';
+        cs.forEach((o) => {
+          const linhas = [];
+          if (o.base.length) linhas.push('<b>PDF Base:</b> págs. ' + faixa(o.base));
+          if (o.apr.length) linhas.push('<b>PDF Aprimorado:</b> págs. ' + faixa(o.apr) + (o.cap.size ? ' <span style="opacity:.8">(' + esc(Array.from(o.cap).slice(0, 3).join('; ')) + ')</span>' : ''));
+          o.pdf.forEach((x) => linhas.push('<b>PDF:</b> págs. ' + faixa(x.p) + (x.assunto ? ' — ' + esc(x.assunto) : '')));
+          if (linhas.length) corpo += '<div class="pmp-cit"><small>Páginas citadas nos cartões' + (norm(o.topico) !== norm(m.topico) ? ' · ' + esc(o.topico) : '') + '</small>' + linhas.join('<br>') + '</div>';
+        });
+        const aberto = temBusca || m.numeroSemana === semanaAtual;
+        bloco += '<details class="pmp-meta' + (m.numeroSemana === semanaAtual ? ' atual' : '') + '"' + (aberto ? ' open' : '') + '><summary><div class="pmp-cab"><span class="sem">S' + String(m.numeroSemana).padStart(2, '0') + ' · Meta ' + m.numeroMeta + '</span>' + (m.numeroSemana === semanaAtual ? '<span style="color:#FF6B78;font-weight:700">semana atual</span>' : '') + st + '</div>' +
+          '<div class="pmp-top">' + esc(m.topico) + '</div><div class="pmp-pags">Apostila <i>' + (m.paginasTotal ? m.paginasTotal + ' págs.' : 'sem nº de páginas') + '</i>' + (partes.length > 1 ? ' em ' + partes.length + ' partes' : '') + '</div></summary><div class="pmp-corpo">' + corpo + '</div></details>';
+      });
+      // tópicos dos cartões que não aparecem no cronograma
+      cit.forEach((o, k) => {
+        if (usados.has(k) || norm(o.materia) !== norm(mat)) return;
+        const tb = norm([o.materia, o.topico, Array.from(o.cap).join(' ')].join(' '));
+        if ((q && !q.split(' ').every((w) => tb.includes(w))) || (qn != null && !(o.base.includes(qn) || o.apr.includes(qn)))) return;
+        achados++;
+        const linhas = [];
+        if (o.base.length) linhas.push('<b>PDF Base:</b> págs. ' + faixa(o.base));
+        if (o.apr.length) linhas.push('<b>PDF Aprimorado:</b> págs. ' + faixa(o.apr) + (o.cap.size ? ' <span style="opacity:.8">(' + esc(Array.from(o.cap).slice(0, 3).join('; ')) + ')</span>' : ''));
+        o.pdf.forEach((x) => linhas.push('<b>PDF:</b> págs. ' + faixa(x.p) + (x.assunto ? ' — ' + esc(x.assunto) : '')));
+        bloco += '<details class="pmp-meta"' + (temBusca ? ' open' : '') + '><summary><div class="pmp-cab"><span class="sem">Cartões</span></div><div class="pmp-top">' + esc(o.topico || 'Tópico sem nome') + '</div></summary><div class="pmp-corpo"><div class="pmp-cit"><small>Páginas citadas nos cartões</small>' + linhas.join('<br>') + '</div></div></details>';
+      });
+      if (bloco) h += '<div class="pmq-secao">' + esc(mat) + '</div>' + bloco;
+    });
+    assPdfs = metas().length + '|' + deck().length + '|' + ((estado() && estado().topicos) || []).length;
+    if (!h && !metas().length) { lista.innerHTML = '<div class="pmp-vazio">Carregando o cronograma…</div>'; assPdfs = ''; return; }
+    lista.innerHTML = h || '<div class="pmp-vazio">' + (temBusca ? 'Nada encontrado para “' + esc(busca) + '”.' : 'Ainda não há páginas cadastradas no cronograma.') + '</div>';
+  }
+
+  /* ---------------------------------------------------------------
+     laço leve: só trabalha no celular e com a aba visível
+     --------------------------------------------------------------- */
+  setInterval(() => {
+    if (document.hidden || !celular() || !document.body.classList.contains('lu-mob-on')) return;
+    tentar(marcarRecolhiveis);
+    if (document.body.classList.contains('lu-tab-cartoes') && !document.body.classList.contains('lu-player-on')) tentar(() => desenharHero(false));
+    const pl = $('fcSessaoPlayer');
+    if (pl && !pl.classList.contains('hidden')) { tentar(montarTopoPlayer); tentar(atualizarTopoPlayer); }
+    if (document.body.classList.contains('lu-tab-questoes')) { const el = $('luMobQuestoes'); if (el && estado() && (!$('pmqExtra') || assinaturaQuest() !== assQuest)) tentar(() => window.plMobQuestoesExtra(el)); }
+    if (document.body.classList.contains('lu-tab-pdfs') && $('pmpLista') && assPdfs !== metas().length + '|' + deck().length + '|' + ((estado() && estado().topicos) || []).length) tentar(desenharPdfs);
+    const cab = $('appHeaderPrincipal');   /* altura do cabeçalho grudado: barras do celular ficam logo abaixo dele */
+    const hc = cab && getComputedStyle(cab).position === 'sticky' ? Math.round(cab.getBoundingClientRect().height) + 'px' : '0px';
+    if (document.documentElement.style.getPropertyValue('--pl-cab-h') !== hc) document.documentElement.style.setProperty('--pl-cab-h', hc);
+  }, 450);
+})();
+</script>
 </body>
 </html>
