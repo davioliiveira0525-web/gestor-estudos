@@ -23909,7 +23909,7 @@ REGRA DO GRIFO ÚNICO: cada trecho recebe UM só grifo. Nunca coloque um grifo d
   html.dark .fc-mk-risc { color: #FF8C92; }
   #fcCardShell u { text-decoration-color: #F26722; color: #9a4a06; font-weight: 600; }
   html.dark #fcCardShell u { color: #FFA597; }
-  .fc4 { --b:#e4e5e7; --t:#1f2328; --m:#57606a; --card:#ffffff; --ok:#0f6b37; --okbg:#e3f5e9; --okl:#f3faf5; --er:#b42318; --erbg:#fdecec; --az:#214FC2; --azl:#eef4ff; --azb:#d6e2fb; --lj:#9a4a06; --ljl:#fff8ef; --ljb:#f3d9b5; color: var(--t); font-size: 15px; text-align: left; }
+  .fc4 { --b:#e4e5e7; --t:#1f2328; --m:#57606a; --card:#ffffff; --ok:#214FC2; --okbg:#e0eaff; --okl:#eef4ff; --er:#C8141F; --erbg:#fdecec; --az:#214FC2; --azl:#eef4ff; --azb:#d6e2fb; --lj:#9a4a06; --ljl:#fff8ef; --ljb:#f3d9b5; color: var(--t); font-size: 15px; text-align: left; }
   html.dark .fc4 { --b:#30363d; --t:#e6edf3; --m:#9aa4ae; --card:#161b22; --ok:#6B96FF; --okbg:rgba(61, 123, 255,.16); --okl:rgba(61, 123, 255,.08); --er:#FF5C63; --erbg:rgba(245, 34, 45,.16); --az:#93B4FF; --azl:rgba(61, 123, 255,.10); --azb:rgba(61, 123, 255,.28); --lj:#FFA597; --ljl:rgba(242, 103, 34,.08); --ljb:rgba(242, 103, 34,.3); }
   .fc4 p, .fc4 .fc4-txt { margin: 0; text-align: justify; line-height: 1.6; }
   .fc4-box { background: var(--card); border: 1px solid var(--b); border-radius: 16px; padding: 18px 20px; }
@@ -26218,7 +26218,7 @@ html.dark #fcCardShell > #fcFrontBodyWrapper, html.dark #fcCardShell > #fcBackLe
 html.dark #fcCardShell > #fcCardRodape { border-top-color: rgba(22, 24, 29, .15) !important; }
 #fcCardShell.l2-passou { outline: 3px solid #F5222D !important; box-shadow: 0 0 0 7px rgba(245, 34, 45, .18), 7px 9px 0 -1px #E4DFD4, 14px 18px 0 -2px #D4CEC1 !important; }
 #fcCardShell.pl-folha-entra { animation: plFolhaEntra .55s cubic-bezier(.2, .8, .2, 1) both; }
-@keyframes plFolhaEntra { from { opacity: .35; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes plFolhaEntra { from { opacity: .35; } to { opacity: 1; } }
 #fcCardShell.pl-folha-vira { animation: plFolhaVira .28s ease-out both; }
 /* virada sem 3D: girar em perspectiva deixava o texto borrado (principalmente no iPhone) e pesava a tela */
 @keyframes plFolhaVira { from { opacity: .55; } to { opacity: 1; } }
@@ -27489,6 +27489,20 @@ html:not(.dark) #plTopoBtn { background: rgba(255, 255, 255, .94); color: #1E223
   /* voltar ao topo: aba pequena presa à borda direita */
   #plTopoBtn { right: 0 !important; width: 30px !important; height: 38px !important; border-radius: 10px 0 0 10px !important; border-right: 0 !important; font-size: 16px !important; box-shadow: -2px 3px 10px rgba(0, 0, 0, .25) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
   #plTopoBtn.on { opacity: .82 !important; }
+  /* respostas presas à borda de baixo da tela: nada do cartão aparece por baixo nem dos lados */
+  body.lu-mob-on #fcSessaoPlayer #fcCardShell > #fcCardRodape {
+    position: fixed !important; left: 0 !important; right: 0 !important; bottom: 0 !important; top: auto !important; z-index: 40 !important;
+    margin: 0 !important; border-radius: 0 !important; width: auto !important;
+    padding: 8px max(10px, env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)) !important;
+    background: #EFEBE2 !important; border-top: 1px solid #DDD6C8 !important; box-shadow: 0 -6px 16px -10px rgba(0, 0, 0, .45) !important;
+  }
+  /* o palco cresce com o cartão (antes encolhia e o conteúdo vazava por cima do espaço reservado) */
+  #fcSessaoPlayer .fc-stage-wrapper { flex: 1 0 auto !important; }
+  /* espaço no fim da rolagem do tamanho da faixa de respostas (o último conteúdo nunca fica atrás dela) */
+  body.lu-mob-on #fcSessaoPlayer:not(.hidden)::after { content: ''; display: block; flex: none; width: 100%; height: calc(70px + env(safe-area-inset-bottom)); }
+  #fcCardShell.fc-mode-front { min-height: calc(100dvh - 150px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important; }
+  #fcCardShell.fc-mode-back.fcm-vfrente #fcFrontBodyWrapper { min-height: 50dvh !important; }
+
 }
 </style>
 </body>
