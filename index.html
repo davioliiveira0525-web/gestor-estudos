@@ -69,6 +69,8 @@
     /* Dias anulados no histórico (05/12/2026): em 04/12 nenhuma atividade foi feita; os registros desse dia
        foram gerados automaticamente (datas presumidas) e não contam em histórico, frequência nem desempenho. */
     window.GR_DIAS_ANULADOS = ['2026-12-04'];
+    window.PL_ICO = {"relogio": "<circle cx=\"12\" cy=\"13\" r=\"8\"/><path d=\"M12 9v4l2.5 2M9.5 2.5h5\"/>", "grafico": "<path d=\"M4 20h16M7 16v-5M12 16V6M17 16v-8\"/>", "calendario": "<rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15.5\" rx=\"2\"/><path d=\"M3.5 10h17M8 3v4M16 3v4\"/>", "alerta": "<path d=\"M12 4l9 16H3z\"/><path d=\"M12 10v4.5M12 17.5h.01\"/>", "bloqueio": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M6 6l12 12\"/>", "repetir": "<path d=\"M4 12a8 8 0 0 1 13.7-5.6L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.7 5.6L4 15.5M4 20v-4.5h4.5\"/>", "check": "<path d=\"M5 12.5l4.5 4.5L19 7.5\"/>", "sol": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4\"/>", "lua": "<path d=\"M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10z\"/>", "lapis": "<path d=\"M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z\"/>", "lixeira": "<path d=\"M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13\"/>", "ajustes": "<path d=\"M4 7h9M17 7h3M4 17h3M11 17h9\"/><circle cx=\"15\" cy=\"7\" r=\"2\"/><circle cx=\"9\" cy=\"17\" r=\"2\"/>", "fechar": "<path d=\"M6 6l12 12M18 6L6 18\"/>", "play": "<path d=\"M8 5.5v13l10.5-6.5z\"/>", "pausa": "<path d=\"M9 5.5v13M15 5.5v13\"/>", "desfazer": "<path d=\"M9 14L4 9l5-5\"/><path d=\"M4 9h10.5a5.5 5.5 0 0 1 0 11H11\"/>"};
+    window.plIco = function (n) { return '<svg class="pl-ico" viewBox="0 0 24 24" aria-hidden="true">' + (window.PL_ICO[n] || '') + '</svg>'; };
     window.GR_DIA_ANULADO = function (d) { return (window.GR_DIAS_ANULADOS || []).indexOf(String(d || '').slice(0, 10)) >= 0; };
     /* Grifo único (05/12/2026): um trecho nunca recebe dois grifos.
        Marcadores: **negrito** ==marca-texto== __sublinhado__ ~~riscado~~ e [trecho corrigido].
@@ -157,7 +159,7 @@
       let txt, cls;
       if (!uidAtual) { txt = 'Entrar'; cls = 'bg-amber-950 text-amber-300 border-amber-700'; }
       else if (s.falhas > 0) { txt = '✕ ' + s.falhas + ' falha(s) — ver'; cls = 'bg-rose-950 text-rose-300 border-rose-700'; }
-      else if (!s.online) { txt = '⚠ Offline' + (s.pendentes ? ' · ' + s.pendentes + ' pendente(s) salvo(s) no aparelho' : ''); cls = 'bg-amber-950 text-amber-300 border-amber-700'; }
+      else if (!s.online) { txt = 'Offline' + (s.pendentes ? ' · ' + s.pendentes + ' pendente(s) salvo(s) no aparelho' : ''); cls = 'bg-amber-950 text-amber-300 border-amber-700'; }
       else if (s.pendentes > 0 || s.emEnvio) { txt = '↻ Salvando' + (s.pendentes ? ' (' + s.pendentes + ')' : '') + '…'; cls = 'bg-sky-950 text-sky-300 border-sky-700'; }
       else { const h = s.ultimoOk ? new Date(Number(s.ultimoOk)).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : ''; txt = '✓ Sincronizado' + (h ? ' ' + h : ''); cls = 'bg-emerald-950 text-emerald-400 border-emerald-700/60'; }
       b.textContent = txt;
@@ -1764,7 +1766,7 @@
 
 <body class="min-h-screen flex flex-col bg-slate-950 text-slate-100" onclick="fecharSubmenuFora(event)">
           <button type="button" id="fcRelogioCanto" class="fc-relogio-canto" hidden onclick="voltarAoCartaoFC()" title="Tempo no cartão aberto — toque para voltar a ele">
-            <span class="fc-relogio-canto-ico" aria-hidden="true">⏱</span><span id="fcRelogioCantoTxt">0s</span>
+            <span class="fc-relogio-canto-ico" aria-hidden="true"><svg class="pl-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/></svg></span><span id="fcRelogioCantoTxt">0s</span>
             <span class="fc-relogio-canto-linha" aria-hidden="true"><i id="fcRelogioCantoFill"></i></span>
           </button>
 
@@ -2014,7 +2016,7 @@
 
       <!-- Cronômetro integrado + indicador de tempo médio (preservado) -->
       <div class="ag-toolbar-timer flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-1.5 max-w-full">
-        <div id="agTimerIndicadorVisual" class="w-6 h-6 rounded-lg bg-slate-800 flex items-center justify-center text-[11px] font-bold text-slate-300 shrink-0">⏱</div>
+        <div id="agTimerIndicadorVisual" class="w-6 h-6 rounded-lg bg-slate-800 flex items-center justify-center text-[11px] font-bold text-slate-300 shrink-0"><svg class="pl-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/></svg></div>
         <div class="min-w-0 max-w-[180px] sm:max-w-[260px]">
           <div id="agTimerNomeTarefaAtiva" class="text-[11px] font-extrabold text-white truncate">Nenhuma atividade no cronômetro</div>
           <div class="flex items-center gap-1.5 text-[10px] text-slate-400 min-w-0">
@@ -2045,7 +2047,7 @@
         <button type="button" onclick="abrirModalAtividadeAgenda()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-[11px]">
           + Atividade
         </button>
-        <button type="button" onclick="abrirModalJanelaEstudoAgenda()" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-bold text-[11px]" title="Horário padrão de início e ritmo de leitura">⚙</button>
+        <button type="button" onclick="abrirModalJanelaEstudoAgenda()" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-bold text-[11px]" title="Horário padrão de início e ritmo de leitura" aria-label="Horário padrão de início e ritmo de leitura"><svg class="pl-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
       </div>
     </div>
 
@@ -2386,7 +2388,7 @@
               </button>
 
               <button type="button" onclick="fcxAbrirDatas()" title="Escolher manualmente a data de cada parte do cronograma" class="px-3 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-600 text-white font-extrabold text-[11px] transition">
-                📅 Ajustar datas
+                <svg class="pl-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg> Ajustar datas
               </button>
 
               <button type="button" onclick="exportarCronograma50SemanasExcel()" class="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-[11px] transition">
@@ -3822,22 +3824,15 @@
 
           <!-- PLAYER DE CARTÕES CENTRALIZADO -->
           <div id="fcSessaoPlayer" class="hidden p-3 md:p-5 bg-slate-950 flex flex-col items-center justify-between">
-            <!-- (MOBILE) Barra mínima: só o cronômetro + botão discreto de Estatísticas + controles do áudio quando ativo -->
+            <!-- (MOBILE) Barra mínima: só o cronômetro + botão discreto de Estatísticas -->
             <div id="fcMobBarra" class="fc-mob-barra" aria-label="Barra de estudo (celular)">
               <div class="fc-mob-timer" title="Tempo de estudo (sessão) • tempo neste cartão">
-                <span class="fc-mob-timer-ico" aria-hidden="true">⏱</span>
+                <span class="fc-mob-timer-ico" aria-hidden="true"><svg class="pl-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/></svg></span>
                 <span id="fcMobTimerSessao">00:00</span>
                 <span id="fcMobTimerCard" class="fc-mob-timer-card">0s</span>
               </div>
-              <div id="fcaPlayer" class="fca-player" hidden>
-                <span id="fcaPlayerRotulo" class="fca-player-rotulo">Áudio</span>
-                <button type="button" id="fcaBtnPlayPause" class="fca-ctl" onclick="fcaAlternarPlayPause()" aria-label="Pausar ou retomar">⏸</button>
-                <button type="button" class="fca-ctl" onclick="fcaRepetir()" aria-label="Repetir">↺</button>
-                <button type="button" id="fcaBtnVelocidade" class="fca-ctl fca-ctl-txt" onclick="fcaCiclarVelocidade()" aria-label="Velocidade">1x</button>
-                <button type="button" class="fca-ctl" onclick="fcaParar()" aria-label="Parar">■</button>
-              </div>
               <button type="button" class="fc-mob-btn-stats" onclick="fcMobAbrirEstatisticas()" aria-label="Estatísticas">
-                <span aria-hidden="true">📊</span><span class="fc-mob-btn-stats-txt">Estatísticas</span>
+                <svg class="pl-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg><span class="fc-mob-btn-stats-txt">Estatísticas</span>
               </button>
               <!-- (MOBILE) Navegação livre depois de virar o cartão: Frente • Verso rápido • Verso detalhado -->
               <div id="fcmAbas" class="fcm-abas" hidden role="tablist" aria-label="Ver frente ou verso">
@@ -3939,12 +3934,6 @@
                   </div>
                 </div>
 
-                <!-- (MOBILE) Áudio da pergunta -->
-                <div class="fca-linha-frente">
-                  <button type="button" class="fca-btn fca-btn-txt" data-fca-id="frente" data-fca-rotulo="Pergunta" onclick="fcaClicar(this)" aria-label="Ouvir a pergunta">
-                    <span class="fca-ico">🔊</span><span>Ouvir pergunta</span>
-                  </button>
-                </div>
 
                 <!-- CORPO DA FRENTE -->
                 <div id="fcFrontBodyWrapper" class="my-auto py-2">
@@ -4007,26 +3996,18 @@
             <!-- (MOBILE) Estatísticas sob demanda: a barra superior completa é exibida aqui só quando solicitada -->
             <div id="fcMobStatsFundo" class="fc-mob-stats-fundo" hidden onclick="fcMobFecharEstatisticas()"></div>
             <div id="fcMobStatsSheet" class="fc-mob-stats-sheet" hidden role="dialog" aria-label="Estatísticas do estudo">
+              <div class="fc-mob-stats-alca" aria-hidden="true"></div>
               <div class="fc-mob-stats-cab">
                 <span class="fc-mob-stats-titulo">Estatísticas</span>
-                <button type="button" class="fc-mob-stats-fechar" onclick="fcMobFecharEstatisticas()" aria-label="Fechar">✕</button>
+                <button type="button" class="fc-mob-stats-fechar" onclick="fcMobFecharEstatisticas()" aria-label="Fechar"><svg class="pl-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
               </div>
-              <div id="fcMobStatsResumo" class="fc-mob-stats-resumo"></div>
+              <div class="pms-abas" role="tablist" aria-label="Escolher estatística">
+                <button type="button" role="tab" data-pms="sessao" aria-selected="true" onclick="fcMobStatsAba('sessao')">Sessão</button>
+                <button type="button" role="tab" data-pms="cartao" aria-selected="false" onclick="fcMobStatsAba('cartao')">Cartão atual</button>
+              </div>
+              <div id="fcMobStatsResumo" class="fc-mob-stats-resumo" role="tabpanel"></div>
               <div id="fcMobStatsSlot"></div>
-              <div id="fcMobStatsCartao" class="fc-mob-stats-cartao"></div>
-              <div class="fc-mob-stats-audio">
-                <div class="fc-mob-stats-sub">Áudio (leitura em voz alta)</div>
-                <label class="fc-mob-stats-lbl">Voz
-                  <select id="fcaSelVoz" onchange="fcaEscolherVoz(this.value)"></select>
-                </label>
-                <label class="fc-mob-stats-lbl">Velocidade
-                  <select id="fcaSelVelocidade" onchange="fcaDefinirVelocidade(this.value)">
-                    <option value="0.85">0,85x</option><option value="1">1x</option><option value="1.15">1,15x</option><option value="1.3">1,3x</option><option value="1.5">1,5x</option>
-                  </select>
-                </label>
-                <button type="button" class="fca-testar" onclick="fcaTestarAudio()">🔊 Testar áudio</button>
-                <div id="fcaDiag" class="fca-diag"></div>
-              </div>
+              <div id="fcMobStatsCartao" class="fc-mob-stats-cartao" role="tabpanel" hidden></div>
             </div>
           </div>
 
@@ -15487,7 +15468,7 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
       const semCartoesBase = agBateriaSemCartoesBase_(a);
 
       const chips = [];
-      chips.push(`<span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-200 border border-slate-700 text-[10px] font-bold">⏱ ${formatarMinutosHorasCurto_(a.duracaoMin)}</span>`);
+      chips.push(`<span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-200 border border-slate-700 text-[10px] font-bold">${window.plIco('relogio')} ${formatarMinutosHorasCurto_(a.duracaoMin)}</span>`);
       if (a.tipo === 'QUESTOES' && a.questoes > 0) chips.push(`<span class="px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800 text-[10px] font-bold">${a.questoes} questões</span>`);
       if (a.tipo === 'ESTUDO' && a.paginas > 0) chips.push(`<span class="px-1.5 py-0.5 rounded bg-blue-950 text-blue-300 border border-blue-800 text-[10px] font-bold">${a.paginas} pág.</span>`);
       if (a.tipo === 'REVISAO' && a.cartoes > 0) chips.push(`<span class="px-1.5 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-800 text-[10px] font-bold">${a.cartoes} cartões</span>`);
@@ -15505,7 +15486,7 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
         const fimO = minutosParaHoraStr_(c.outro.inicioMin + c.outro.duracaoMin);
         return `
           <div class="mt-1.5 p-1.5 rounded-lg bg-rose-950/50 border border-rose-800 text-[10px] text-rose-200 flex flex-wrap items-center justify-between gap-1.5">
-            <span class="font-semibold">⚠ Conflito com ${c.tipoOutro === 'CMP' ? 'compromisso' : 'atividade'} "${esc(nomeOutro)}" (${iniO}–${fimO})</span>
+            <span class="font-semibold">${window.plIco('alerta')} Conflito com ${c.tipoOutro === 'CMP' ? 'compromisso' : 'atividade'} "${esc(nomeOutro)}" (${iniO}–${fimO})</span>
             <span class="flex items-center gap-1">
               <button type="button" onclick="resolverConflitoMoverAposAgenda('${c.chave}', event)" class="px-1.5 py-0.5 rounded bg-rose-600 hover:bg-rose-500 text-white font-bold">Mover para depois</button>
               <button type="button" onclick="ignorarConflitoAgenda('${c.chave}', event)" class="px-1.5 py-0.5 rounded border border-rose-700 text-rose-200 font-bold">Manter</button>
@@ -15543,7 +15524,7 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
                 <div class="flex items-center gap-1">
                   <button type="button" onclick="moverOrdemAtividadeAgenda('${a.id}', -1, event)" class="w-6 h-6 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-bold" title="Trocar com a atividade anterior">↑</button>
                   <button type="button" onclick="moverOrdemAtividadeAgenda('${a.id}', 1, event)" class="w-6 h-6 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-bold" title="Trocar com a atividade seguinte">↓</button>
-                  ${st.concluida ? '' : `<button type="button" onclick="iniciarOuFocarTimerAgenda('${a.id}', event)" class="w-7 h-6 rounded font-extrabold text-[11px] ${rodando ? 'bg-amber-500 text-slate-950' : 'bg-emerald-600 hover:bg-emerald-500 text-white'}" title="Cronômetro">${rodando ? '⏸' : '▶'}</button>`}
+                  ${st.concluida ? '' : `<button type="button" onclick="iniciarOuFocarTimerAgenda('${a.id}', event)" class="w-7 h-6 rounded font-extrabold text-[11px] ${rodando ? 'bg-amber-500 text-slate-950' : 'bg-emerald-600 hover:bg-emerald-500 text-white'}" title="Cronômetro" aria-label="${rodando ? 'Pausar cronômetro' : 'Iniciar cronômetro'}">${window.plIco(rodando ? 'pausa' : 'play')}</button>`}
                 </div>
                 ${acaoConclusao}
               `}
@@ -15562,7 +15543,7 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
         return;
       }
       barra.classList.remove('hidden');
-      barra.textContent = `⚠ ${total} conflito(s) de horário no período exibido. Escolha "Mover para depois" ou "Manter" em cada atividade sinalizada.`;
+      barra.innerHTML = window.plIco('alerta') + ` ${total} conflito(s) de horário no período exibido. Escolha "Mover para depois" ou "Manter" em cada atividade sinalizada.`;
     }
 
     /* Distribuição em colunas paralelas quando há sobreposição de horários */
@@ -17487,7 +17468,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
       const chips = [];
       if (ehCE(it.tipo) || fcEhInterativo_(it.tipo)) chips.push('<span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700 text-[10px] font-bold">' + a.palavras + ' / ' + limitePalavras() + ' palavras</span>');
       a.problemas.forEach((p) => {
-        chips.push('<span class="px-1.5 py-0.5 rounded text-[10px] font-bold ' + (p.nivel === 'erro' ? 'bg-rose-950 text-rose-300 border border-rose-800' : 'bg-amber-950 text-amber-300 border border-amber-800') + '">' + (p.nivel === 'erro' ? '⛔ ' : '⚠ ') + esc(p.msg) + '</span>');
+        chips.push('<span class="px-1.5 py-0.5 rounded text-[10px] font-bold ' + (p.nivel === 'erro' ? 'bg-rose-950 text-rose-300 border border-rose-800' : 'bg-amber-950 text-amber-300 border border-amber-800') + '">' + (p.nivel === 'erro' ? window.plIco('bloqueio') + ' ' : window.plIco('alerta') + ' ') + esc(p.msg) + '</span>');
       });
       if (!a.problemas.length && (ehCE(it.tipo) || fcEhInterativo_(it.tipo))) chips.push('<span class="px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800 text-[10px] font-bold">✓ Sem alertas</span>');
       q.innerHTML = chips.join('');
@@ -17638,8 +17619,8 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
     const cont = (cod) => itens.filter((x) => x.a.problemas.some((p) => p.codigo === cod)).length;
     $('fcxRevResumo').innerHTML =
       '<span class="px-2 py-1 rounded bg-slate-800 border border-slate-700 text-slate-200 font-bold">' + base.length + ' afirmações C/E analisadas</span>' +
-      '<span class="px-2 py-1 rounded bg-rose-950 border border-rose-800 text-rose-300 font-bold">⛔ ' + cont('GABARITO_X_EXPLICACAO') + ' gabarito x explicação</span>' +
-      '<span class="px-2 py-1 rounded bg-amber-950 border border-amber-800 text-amber-300 font-bold">⚠ ' + (cont('FRASE_DIVERGE') + cont('FRASE_IGUAL')) + ' frase corrigida suspeita</span>' +
+      '<span class="px-2 py-1 rounded bg-rose-950 border border-rose-800 text-rose-300 font-bold">' + window.plIco('bloqueio') + ' ' + cont('GABARITO_X_EXPLICACAO') + ' gabarito x explicação</span>' +
+      '<span class="px-2 py-1 rounded bg-amber-950 border border-amber-800 text-amber-300 font-bold">' + window.plIco('alerta') + ' ' + (cont('FRASE_DIVERGE') + cont('FRASE_IGUAL')) + ' frase corrigida suspeita</span>' +
       '<span class="px-2 py-1 rounded bg-amber-950 border border-amber-800 text-amber-300 font-bold">' + cont('LONGA') + ' longas</span>' +
       '<span class="px-2 py-1 rounded bg-amber-950 border border-amber-800 text-amber-300 font-bold">' + cont('VARIAS_IDEIAS') + ' com várias ideias</span>' +
       '<span class="px-2 py-1 rounded bg-slate-800 border border-slate-700 text-slate-300 font-bold">' + cont('SEM_GABARITO') + ' sem gabarito explícito</span>';
@@ -17657,7 +17638,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
         '<div class="flex flex-wrap items-center justify-between gap-2"><span class="font-mono text-[11px] font-bold text-slate-400">#' + x.c.ordemCriacao + '</span>' +
         '<span class="px-2 py-0.5 rounded text-[10px] font-extrabold ' + (x.a.gabaritoAtual === 'ERRADO' ? 'bg-rose-600' : 'bg-emerald-600') + ' text-white">Gabarito atual: ' + x.a.gabaritoAtual + '</span></div>' +
         '<div class="text-xs font-bold text-white">' + formatarTextoCloze_(x.c.frente, true) + '</div>' +
-        '<div class="space-y-0.5">' + x.a.problemas.map((p) => '<div class="text-[11px] ' + (p.nivel === 'erro' ? 'text-rose-300' : 'text-amber-300') + '">' + (p.nivel === 'erro' ? '⛔ ' : '⚠ ') + esc(p.msg) + '</div>').join('') + '</div>' +
+        '<div class="space-y-0.5">' + x.a.problemas.map((p) => '<div class="text-[11px] ' + (p.nivel === 'erro' ? 'text-rose-300' : 'text-amber-300') + '">' + (p.nivel === 'erro' ? window.plIco('bloqueio') + ' ' : window.plIco('alerta') + ' ') + esc(p.msg) + '</div>').join('') + '</div>' +
         '<div class="flex flex-wrap items-center gap-1.5 pt-1">' +
         '<button type="button" onclick="abrirEditorCartoes([\'' + x.c.id + '\'])" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-[11px]">Editar</button>' +
         (sug ? '<button type="button" onclick="fcxDefinirGabarito(\'' + x.c.id + '\',\'' + sug + '\')" class="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-[11px]">Aplicar gabarito sugerido (' + sug + ')</button>' : '') +
@@ -17696,7 +17677,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
           const b = document.createElement('span');
           const erro = a.problemas.some((p) => p.nivel === 'erro');
           b.className = 'px-1.5 py-0.5 rounded text-[10px] font-extrabold mr-1 ' + (erro ? 'bg-rose-950 text-rose-300 border border-rose-800' : 'bg-amber-950 text-amber-300 border border-amber-800');
-          b.textContent = (erro ? '⛔ ' : '⚠ ') + a.problemas.length;
+          b.innerHTML = window.plIco(erro ? 'bloqueio' : 'alerta') + ' ' + a.problemas.length;
           b.title = a.problemas.map((p) => p.msg).join('\n');
           btn.parentNode.insertBefore(b, btn);
         }
@@ -18200,7 +18181,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
     if (lista) {
       let html = '';
       if (plano.pendencias.length) {
-        html += '<div class="flex flex-wrap items-center justify-between gap-2"><span class="text-[10px] font-extrabold uppercase text-rose-400">⚠ Pendências de dias anteriores (' + plano.pendencias.length + ')</span>' +
+        html += '<div class="flex flex-wrap items-center justify-between gap-2"><span class="text-[10px] font-extrabold uppercase text-rose-400">' + window.plIco('alerta') + ' Pendências de dias anteriores (' + plano.pendencias.length + ')</span>' +
           (plano.pendencias.some((x) => !x.transferida) ? '<button type="button" onclick="fcxTransferirTodasPendencias()" class="px-2 py-1 rounded-lg bg-rose-700 hover:bg-rose-600 text-white text-[10px] font-extrabold">Transferir todas para hoje</button>' : '') + '</div>' +
           plano.pendencias.map((x) => '<div class="rounded-lg border border-rose-700 bg-rose-950/30 p-1 space-y-1">' + htmlLinhaCelula(x.m, x.p, x.i, x.m.materia + ' • Meta ' + x.m.numeroMeta + ' • atrasada desde ' + fmtData(x.desde)) +
             (x.transferida ? '<div class="text-[10px] text-emerald-300 px-1">Já transferida para hoje</div>' : '<button type="button" onclick="fcxTransferirPendencia(\'' + x.m.id + '\',' + x.p + ',' + x.i + ')" class="px-2 py-1 rounded bg-rose-700 hover:bg-rose-600 text-white text-[10px] font-extrabold">Transferir para hoje</button>') + '</div>').join('');
@@ -20057,7 +20038,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
       det('Tópicos estudados que serão criados', 'text-emerald-300', pl.criar, eNome) +
       det('Tópicos renomeados para o nome da trilha', 'text-sky-300', pl.renomear, (e) => esc(e.topico.topico) + ' → <strong>' + esc(e.nome) + '</strong>') +
       det('Títulos de metas ajustados', 'text-sky-300', pl.metasTitulo, (x) => esc(x.de) + ' → <strong>' + esc(x.para) + '</strong>') +
-      det('Tópicos cadastrados fora da trilha (pausados)', 'text-amber-300', pl.fora, (t) => esc(t.materia) + ' — ' + esc(t.topico) + ((t.resolvidasTotal || 0) > 0 ? ' <span class="text-amber-300">⚠ ' + t.resolvidasTotal + ' questões respondidas</span>' : '')) +
+      det('Tópicos cadastrados fora da trilha (pausados)', 'text-amber-300', pl.fora, (t) => esc(t.materia) + ' — ' + esc(t.topico) + ((t.resolvidasTotal || 0) > 0 ? ' <span class="text-amber-300">' + window.plIco('alerta') + ' ' + t.resolvidasTotal + ' questões respondidas</span>' : '')) +
       det('Tópicos da trilha ainda não estudados (aguardam)', 'text-slate-300', pl.futuros.filter((e) => e.topico.status === 'Ativo'), eNome) +
       (pl.semMateria.length ? det('Estudados, mas sem matéria cadastrada correspondente', 'text-rose-300', pl.semMateria, (e) => eNome(e) + ' — cadastre a matéria "' + esc(nomeBonito(e.materiaRaw)) + '"') : '') +
       '<details class="rounded-lg border border-slate-700 bg-slate-950/60 p-2"><summary class="cursor-pointer text-[11px] font-extrabold text-indigo-300">Colar uma nova lista (Ctrl+C / Ctrl+V da trilha)</summary>' +
@@ -20284,7 +20265,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
           '<span class="block font-bold text-rose-100 truncate">' + esc(a.titulo) + (a.materia ? ' — ' + esc(a.materia) : '') + '</span></span></label>';
       }).join('')).join('');
     return '<div class="rounded-xl border border-rose-600 bg-rose-950/30 p-3 space-y-2">' +
-      '<div class="flex flex-wrap items-center justify-between gap-2"><span class="text-[11px] font-extrabold uppercase text-rose-300">⚠ ' + l.length + ' tarefa(s) pendente(s) — nada é transferido automaticamente</span>' +
+      '<div class="flex flex-wrap items-center justify-between gap-2"><span class="text-[11px] font-extrabold uppercase text-rose-300">' + window.plIco('alerta') + ' ' + l.length + ' tarefa(s) pendente(s) — nada é transferido automaticamente</span>' +
       '<span class="flex flex-wrap items-center gap-1.5 text-[11px]"><button type="button" onclick="fcxPendTodas(true)" class="px-2 py-1 rounded border border-rose-700 text-rose-300 font-bold">Selecionar todas</button>' +
       '<button type="button" onclick="fcxPendTodas(false)" class="px-2 py-1 rounded border border-rose-700 text-rose-300 font-bold">Limpar</button></span></div>' +
       linhas +
@@ -20670,7 +20651,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
     const lista = pl.pendencias.filter((x) => !x.transferida);
     if (!lista.length) return '';
     return '<div class="rounded-xl border border-rose-600 bg-rose-950/30 p-3 space-y-2"><div class="flex flex-wrap items-center justify-between gap-2">' +
-      '<span class="text-[11px] font-extrabold uppercase text-rose-300">⚠ ' + lista.length + ' pendência(s) de dias anteriores</span>' +
+      '<span class="text-[11px] font-extrabold uppercase text-rose-300">' + window.plIco('alerta') + ' ' + lista.length + ' pendência(s) de dias anteriores</span>' +
       '<button type="button" onclick="fcxTransferirTodasPendencias()" class="px-2.5 py-1 rounded-lg bg-rose-700 hover:bg-rose-600 text-white text-[11px] font-extrabold">Transferir todas para hoje</button></div>' +
       lista.slice(0, 6).map(htmlLinhaPend).join('') +
       (lista.length > 6 ? '<details class="text-[11px]"><summary class="cursor-pointer text-rose-300 font-bold">Mostrar mais ' + (lista.length - 6) + ' pendência(s)</summary><div class="space-y-2 pt-2">' + lista.slice(6).map(htmlLinhaPend).join('') + '</div></details>' : '') + '</div>';
@@ -20727,7 +20708,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
         el.style.boxShadow = 'inset 0 0 0 1px #FF3B4E';
         el.setAttribute('data-atrasada', '1');
         const t = el.querySelector('.ag-bloco-topico');
-        if (t && t.textContent.indexOf('⚠') !== 0) t.textContent = '⚠ ' + t.textContent;
+        if (t && !t.querySelector('.pl-ico')) t.insertAdjacentHTML('afterbegin', window.plIco('alerta') + ' ');
         el.title = 'ATRASADA desde ' + fmtData(a.dataOriginal || a.data) + ' • ' + (el.title || '');
       });
     } catch (e) { /* ignora */ }
@@ -21024,7 +21005,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
     let l = [];
     try { l = auditoriaIntegracao(); } catch (e) { l = [{ n: 'alerta', t: 'Não foi possível verificar (' + String(e && e.message || e) + ').' }]; }
     return '<div class="text-[11px] p-2 rounded-lg border border-slate-800 bg-slate-900 mb-2"><strong class="text-indigo-300">Verificação de integração</strong>' +
-      l.map((x) => '<div class="' + (x.n === 'ok' ? 'text-emerald-400' : 'text-amber-400') + '">' + (x.n === 'ok' ? '✔ ' : '⚠ ') + esc(x.t) + '</div>').join('') + '</div>';
+      l.map((x) => '<div class="' + (x.n === 'ok' ? 'text-emerald-400' : 'text-amber-400') + '">' + (x.n === 'ok' ? '✔ ' : window.plIco('alerta') + ' ') + esc(x.t) + '</div>').join('') + '</div>';
   }
 
   envolver('renderizarEstatisticas', (orig, ...args) => {
@@ -21066,7 +21047,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
         b.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:10000;background:#C21A2E;color:#fff;font:700 12px sans-serif;padding:8px 12px;display:flex;gap:10px;align-items:center;justify-content:space-between';
         document.body.appendChild(b);
       }
-      b.innerHTML = '<span>⚠ ' + esc(msg) + '</span><button type="button" style="background:#fff;color:#C21A2E;border-radius:6px;padding:2px 8px;font-weight:800" onclick="this.parentNode.remove()">Fechar</button>';
+      b.innerHTML = '<span>' + window.plIco('alerta') + ' ' + esc(msg) + '</span><button type="button" style="background:#fff;color:#C21A2E;border-radius:6px;padding:2px 8px;font-weight:800" onclick="this.parentNode.remove()">Fechar</button>';
     } catch (e) { /* ignora */ }
   }
   async function dbq(fn) {
@@ -21257,8 +21238,8 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
       const box = document.createElement('div');
       box.id = 'fcxFormTopicoAcoes';
       box.className = 'flex flex-wrap gap-2 mt-1';
-      box.innerHTML = '<button type="button" onclick="fcxRenomearTopicoForm()" class="px-2.5 py-1 rounded-lg border border-slate-700 text-slate-300 hover:bg-slate-800 text-[11px] font-bold">✎ Renomear tópico</button>' +
-        '<button type="button" onclick="fcxExcluirTopicoForm()" class="px-2.5 py-1 rounded-lg border border-rose-800 text-rose-300 hover:bg-rose-950 text-[11px] font-bold">🗑 Excluir tópico</button>';
+      box.innerHTML = '<button type="button" onclick="fcxRenomearTopicoForm()" class="px-2.5 py-1 rounded-lg border border-slate-700 text-slate-300 hover:bg-slate-800 text-[11px] font-bold">' + window.plIco('lapis') + ' Renomear tópico</button>' +
+        '<button type="button" onclick="fcxExcluirTopicoForm()" class="px-2.5 py-1 rounded-lg border border-rose-800 text-rose-300 hover:bg-rose-950 text-[11px] font-bold">' + window.plIco('lixeira') + ' Excluir tópico</button>';
       sel.parentNode.appendChild(box);
     } catch (e) { /* ignora */ }
   }
@@ -21766,7 +21747,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
     const b = $('fcxBtnTema');
     if (!b) return;
     const escuro = document.documentElement.classList.contains('dark');
-    b.textContent = escuro ? '☀ Modo claro' : '☾ Modo escuro';
+    b.innerHTML = escuro ? window.plIco('sol') + ' Modo claro' : window.plIco('lua') + ' Modo escuro';
     b.title = (escuro ? 'Mudar para o modo claro' : 'Mudar para o modo escuro') + ' (tecla T)';
   }
   function montarBotaoTema() {
@@ -22083,7 +22064,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
     const etapa = (I.rep && I.rep[c.id] != null) ? 'Repetição' : (inedito ? (h.v ? '1ª passagem' : 'Inédito') : 'Revisão');
     el.className = 'ml-1 px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-[10px] font-bold text-slate-300 whitespace-nowrap';
     el.title = 'Histórico do cartão em todas as sessões e modalidades';
-    el.textContent = `${etapa} • ⚠ ${h.d} dificuldade(s) • 🔁 ${h.r} repetição(ões) • ✓ ${h.m} domínio(s)`;
+    el.innerHTML = String(etapa).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])) + ` • ${window.plIco('alerta')} ${h.d} dificuldade(s) • ${window.plIco('repetir')} ${h.r} repetição(ões) • ${window.plIco('check')} ${h.m} domínio(s)`;
   }
   envolver('renderizarCardAtualNoPlayerFC_', (orig) => {
     const r = orig();
@@ -22213,7 +22194,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
         : (i === proximo ? 'bg-purple-900/60 border-purple-400 text-white ring-1 ring-purple-400/60' : 'bg-slate-950 border-slate-700 text-slate-200');
       return '<button type="button" onclick="fcDecIniciarBloco(' + i + ')" class="px-2.5 py-1.5 rounded-lg border text-[10px] font-bold text-left ' + cor + '">' +
         (b.concluido ? '✓ ' : '') + 'Bloco ' + (i + 1) + ' • ' + b.totalBloco + ' cartões' +
-        '<span class="block font-normal opacity-90">Passados ' + feitos + '/' + b.totalBloco + ' • Dominados ' + dom + ' • ⚠ ' + dif + '</span></button>';
+        '<span class="block font-normal opacity-90">Passados ' + feitos + '/' + b.totalBloco + ' • Dominados ' + dom + ' • ' + window.plIco('alerta') + ' ' + dif + '</span></button>';
     }).join('');
   }
   window.renderizarBlocosDecoreba_ = renderizarBlocosDecoreba;
@@ -22285,12 +22266,10 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
      e nenhuma regra existente é alterada.
      1) Minimalismo: na tela de estudo, só o cartão e o cronômetro.
      2) Estatísticas sob demanda: a barra superior completa abre num painel.
-     3) Estudo por áudio: pergunta, verso inteiro e cada retângulo do verso.
      ========================================================================== -->
 <style>
   /* Fora do celular: nada novo aparece */
-  .fc-mob-barra, .fca-linha-frente, .fca-btn, .fca-barra-verso,
-  .fc-mob-stats-sheet, .fc-mob-stats-fundo { display: none !important; }
+  .fc-mob-barra, .fc-mob-stats-sheet, .fc-mob-stats-fundo { display: none !important; }
 
   @media (max-width: 767px), (hover: none) and (pointer: coarse) and (max-height: 560px) {
     /* ---------- palco em tela inteira, sem distrações ---------- */
@@ -22377,34 +22356,6 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
     html:not(.dark) .fc-mob-timer { color: #161A26; }
     html:not(.dark) .fc-mob-btn-stats { color: #4A5164; border-color: #C2C8D6; }
 
-    /* mini-player de áudio (aparece só enquanto há áudio) */
-    .fca-player { display: flex; align-items: center; gap: 0.25rem; min-width: 0; padding: 0.15rem 0.3rem; border-radius: 999px; background: rgba(43, 99, 232,.18); border: 1px solid rgba(61, 123, 255,.5); }
-    .fca-player[hidden] { display: none; }
-    .fca-player-rotulo { font-size: 0.66rem; font-weight: 800; color: #93B4FF; max-width: 6.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 0.2rem; }
-    .fca-ctl { width: 1.9rem; height: 1.9rem; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.85rem; color: #DCE7FF; background: rgba(11, 14, 22,.6); }
-    .fca-ctl-txt { font-size: 0.66rem; font-weight: 800; width: auto; padding: 0 0.45rem; }
-    html:not(.dark) .fca-player-rotulo { color: #214FC2; }
-    html:not(.dark) .fca-ctl { color: #1C3877; background: #DCE7FF; }
-
-    /* ---------- botões de áudio no cartão ---------- */
-    #fcSessaoPlayer .fca-linha-frente { display: flex !important; justify-content: flex-end; margin-bottom: -0.3rem; }
-    #fcSessaoPlayer .fca-btn {
-      display: inline-flex !important; align-items: center; justify-content: center; gap: 0.3rem;
-      min-width: 2rem; height: 2rem; padding: 0 0.45rem; border-radius: 999px;
-      border: 1px solid rgba(111, 119, 137,.45); background: rgba(11, 14, 22,.55); color: #C2C8D6;
-      font-size: 0.7rem; font-weight: 700; line-height: 1; flex-shrink: 0;
-    }
-    #fcSessaoPlayer .fca-btn .fca-ico { font-size: 0.9rem; }
-    #fcSessaoPlayer .fca-btn.fca-tocando { background: #2B63E8; border-color: #2B63E8; color: #fff; }
-    #fcSessaoPlayer .fca-btn.fca-pausado { background: rgba(249, 95, 78,.2); border-color: #F95F4E; color: #FFC8BF; }
-    html:not(.dark) #fcSessaoPlayer .fca-btn { background: #fff; color: #2A3040; border-color: #C2C8D6; }
-    html:not(.dark) #fcSessaoPlayer .fca-btn.fca-tocando { background: #2B63E8; color: #fff; border-color: #2B63E8; }
-    html:not(.dark) #fcSessaoPlayer .fca-btn.fca-pausado { background: #FFE3DE; color: #952E27; border-color: #F95F4E; }
-
-    #fcSessaoPlayer .fca-barra-verso { display: flex !important; flex-wrap: wrap; gap: 0.4rem; justify-content: flex-end; }
-    #fcSessaoPlayer .fca-alvo { position: relative; padding-right: 2.7rem !important; }
-    #fcSessaoPlayer .fca-alvo > .fca-btn-bloco { position: absolute; top: 0.45rem; right: 0.45rem; }
-    #fcSessaoPlayer .fca-alvo.fca-lendo { outline: 2px solid #3D7BFF; outline-offset: 2px; }
 
     /* ---------- painel de Estatísticas ---------- */
     #fcSessaoPlayer .fc-mob-stats-fundo:not([hidden]) { display: block !important; position: fixed; inset: 0; background: rgba(5, 6, 11,.6); z-index: 100000; }
@@ -22434,12 +22385,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
     .fc-mob-stats-cartao { margin-top: 0.6rem; font-size: 0.75rem; display: flex; flex-direction: column; gap: 0.3rem; }
     .fc-mob-stats-cartao:empty { display: none; }
     .fc-mob-stats-sub { font-size: 0.65rem; font-weight: 900; text-transform: uppercase; letter-spacing: .05em; color: #98A0B3; margin-bottom: 0.2rem; }
-    .fc-mob-stats-audio { margin-top: 0.8rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
-    .fc-mob-stats-audio .fc-mob-stats-sub { grid-column: 1 / -1; }
     .fc-mob-stats-lbl { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.68rem; font-weight: 700; color: #98A0B3; }
-    .fca-testar { grid-column: 1 / -1; padding: 0.55rem; border-radius: 0.6rem; background: #2B63E8; color: #fff; font-weight: 800; font-size: 0.78rem; }
-    .fca-diag { grid-column: 1 / -1; font-size: 0.68rem; color: #98A0B3; }
-    .fca-diag:empty { display: none; }
     .fc-mob-stats-lbl select { width: 100%; border-radius: 0.5rem; padding: 0.35rem 0.4rem; font-size: 0.75rem; }
 
     /* ---------- celular deitado (paisagem): aproveita a largura ---------- */
@@ -22480,7 +22426,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
     const ms = $('fcMobTimerSessao'), mc = $('fcMobTimerCard');
     if (ms && sess) ms.textContent = sess.textContent || '00:00';
     if (mc && card) { mc.textContent = card.textContent || '0s'; mc.style.color = card.style.color || ''; }
-    if (!$('fcMobStatsSheet').hidden) preencherResumoStats_();
+    if (!$('fcMobStatsSheet').hidden) { preencherResumoStats_(); preencherCartaoStats_(); }
   }, 500);
 
   /* =====================================================================
@@ -22491,46 +22437,78 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
    * ===================================================================== */
   let barraOrigemPai = null, barraOrigemProx = null;
 
+  /* 05/12/2026: painel enxuto (indicadores, anel de progresso, acerto, tempo) no padrão visual do computador */
+  const TXT = (id) => { const n = $(id); return n ? String(n.textContent || '').replace(/\s+/g, ' ').trim() : ''; };
+  function numerosBloco_() {
+    const m = TXT('fcPercentualBarra').match(/In[ée]ditos\s*(\d+)\s*\+\s*Dificuldade\s*(\d+)\s*\+\s*Dominados\s*(\d+)\s*=\s*(\d+)/i);
+    const vis = TXT('fcTxtVistos').match(/(\d+)\s*\/\s*(\d+)/);
+    const ined = m ? +m[1] : 0, dif = m ? +m[2] : 0, dom = m ? +m[3] : 0, tot = m ? +m[4] : (vis ? +vis[2] : 0);
+    return { ined, dif, dom, tot, vistos: vis ? +vis[1] : Math.max(0, tot - ined) };
+  }
+  function anel_(n) {
+    const R = 40, C = 2 * Math.PI * R; let off = 0;
+    const seg = (v, cor) => { if (!n.tot || !v) return ''; const L = C * v / n.tot; const s = '<circle cx="50" cy="50" r="' + R + '" fill="none" stroke="' + cor + '" stroke-width="11" stroke-dasharray="' + L.toFixed(2) + ' ' + (C - L).toFixed(2) + '" stroke-dashoffset="' + (-off).toFixed(2) + '" transform="rotate(-90 50 50)"/>'; off += L; return s; };
+    const pctDom = n.tot ? Math.round(n.dom * 100 / n.tot) : 0;
+    return '<svg class="pms-anel" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="' + R + '" fill="none" stroke="var(--pms-trilho)" stroke-width="11"/>' +
+      seg(n.dom, '#3D7BFF') + seg(n.dif, '#FF3B4E') + '<text x="50" y="49" text-anchor="middle" class="pms-anel-n">' + pctDom + '%</text><text x="50" y="64" text-anchor="middle" class="pms-anel-r">dominado</text></svg>';
+  }
   function preencherResumoStats_() {
     const S = sessao();
     const el = $('fcMobStatsResumo');
     if (!el) return;
+    const n = numerosBloco_();
     const resp = S ? (S.respostasComputadas || 0) : 0;
     const ac = S ? (S.acertosSessao || 0) : 0, er = S ? (S.errosSessao || 0) : 0;
-    const pct = (ac + er) > 0 ? Math.round(ac * 100 / (ac + er)) : 0;
+    const pct = (ac + er) > 0 ? Math.round(ac * 100 / (ac + er)) : null;
+    const fase = TXT('fcBadgeFaseAtual').replace(/BLOCO\s*(\d+)\s*\/\s*(\d+)/i, 'Bloco $1 de $2');
+    const restante = TXT('fcTempoRestanteEstimado'), media = TXT('fcTempoMedioCard') || '—', este = TXT('fcTimerCardAtual') || '0s';
+    const leg = (cls, rot, v) => '<div class="pms-leg ' + cls + '"><i></i><span>' + rot + '</span><b>' + v + '</b></div>';
     el.innerHTML =
-      `<div class="fc-mob-stats-kpi"><span>Tempo de estudo</span><b>${($('fcTimerSessao') || {}).textContent || '00:00'}</b></div>` +
-      `<div class="fc-mob-stats-kpi"><span>Respondidos</span><b>${resp}</b></div>` +
-      `<div class="fc-mob-stats-kpi"><span>Acertos C/E</span><b>${ac}C/${er}E${(ac + er) ? ' · ' + pct + '%' : ''}</b></div>`;
+      '<div class="pms-topo"><span>' + escHtml(fase || 'Sessão') + '</span><b>' + escHtml(TXT('fcTituloTopicoSessao')) + '</b></div>' +
+      '<div class="pms-prog">' + anel_(n) + '<div class="pms-legs"><div class="pms-cartao">Cartão ' + Math.min(n.tot, n.vistos + 1) + ' de ' + n.tot + '</div>' +
+        leg('ined', 'Inéditas', n.ined) + leg('dif', 'Dificuldades', n.dif) + leg('dom', 'Dominados', n.dom) + '</div></div>' +
+      '<div class="pms-kpis">' +
+        '<div class="pms-kpi"><span>Tempo de estudo</span><b>' + escHtml(TXT('fcTimerSessao') || '00:00') + '</b></div>' +
+        '<div class="pms-kpi"><span>Respondidos</span><b>' + resp + '</b></div>' +
+        '<div class="pms-kpi"><span>Acerto</span><b class="' + (pct == null ? '' : pct >= 80 ? 'ok' : 'er') + '">' + (pct == null ? '—' : pct + '%') + '</b><small>' + ac + ' certos · ' + er + ' erros</small></div>' +
+        '<div class="pms-kpi"><span>Média por cartão</span><b>' + escHtml(media) + '</b><small>este: ' + escHtml(este) + '</small></div>' +
+      '</div>' +
+      ((ac + er) ? '<div class="pms-barra" aria-label="Certos e erros"><i class="ok" style="width:' + (ac * 100 / (ac + er)).toFixed(1) + '%"></i><i class="er" style="width:' + (er * 100 / (ac + er)).toFixed(1) + '%"></i></div>' : '') +
+      (restante ? '<div class="pms-linha"><span>Tempo estimado para terminar o bloco</span><b>' + escHtml(restante) + '</b></div>' : '') +
+      '<button type="button" class="pms-sair" onclick="encerrarSessaoFCManual()">Sair do bloco</button>';
   }
 
   function preencherCartaoStats_() {
     const el = $('fcMobStatsCartao');
     if (!el) return;
-    const txt = (id) => { const n = $(id); return n && !n.classList.contains('hidden') ? (n.textContent || '').trim() : ''; };
+    const txt = (id) => { const n = $(id); return n && !n.classList.contains('hidden') ? (n.textContent || '').replace(/\s+/g, ' ').trim() : ''; };
     const linhas = [
       ['Tipo', txt('fcCardBadgeTipo')],
-      ['Matéria • Tópico', txt('fcCardMateriaTopicoLabel')],
-      ['Cartão', txt('fcCardHistoricoBadge')],
-      ['Situação', txt('fcCardBadgeReincidencia')],
-      ['', txt('fcCardTags')]
+      ['Matéria e tópico', txt('fcCardMateriaTopicoLabel')],
+      ['Histórico', txt('fcCardHistoricoBadge')],
+      ['Situação', txt('fcCardBadgeReincidencia')]
     ].filter(l => l[1]);
-    el.innerHTML = linhas.length
-      ? `<div class="fc-mob-stats-sub">Cartão atual</div>` + linhas.map(l => `<div>${l[0] ? `<b>${l[0]}:</b> ` : ''}${escHtml(l[1])}</div>`).join('')
-      : '';
+    const tags = txt('fcCardTags').replace(/^\s*tags\s*:\s*/i, '').split(/[,;]+/).map(x => x.trim()).filter(Boolean);
+    el.innerHTML = (linhas.length || tags.length)
+      ? linhas.map(l => '<div class="pms-linha col"><span>' + l[0] + '</span><b>' + escHtml(l[1]) + '</b></div>').join('') +
+        (tags.length ? '<div class="pms-tags">' + tags.map(t => '<span>' + escHtml(t) + '</span>').join('') + '</div>' : '')
+      : '<div class="pms-linha"><span>Sem informações deste cartão.</span></div>';
   }
+  let abaStats = 'sessao';
+  window.fcMobStatsAba = function (a) {
+    abaStats = a === 'cartao' ? 'cartao' : 'sessao';
+    const r = $('fcMobStatsResumo'), c = $('fcMobStatsCartao');
+    if (r) r.hidden = abaStats !== 'sessao';
+    if (c) c.hidden = abaStats !== 'cartao';
+    document.querySelectorAll('#fcMobStatsSheet [data-pms]').forEach((b) => b.setAttribute('aria-selected', String(b.getAttribute('data-pms') === abaStats)));
+  };
 
   function escHtml(t) { return String(t || '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])); }
 
   window.fcMobAbrirEstatisticas = function () {
-    const barra = $('fcBarraSuperiorPlayer'), slot = $('fcMobStatsSlot');
-    if (barra && slot && barra.parentNode !== slot) {
-      barraOrigemPai = barra.parentNode; barraOrigemProx = barra.nextSibling;
-      slot.appendChild(barra);
-    }
+    window.fcMobStatsAba(abaStats);
     preencherResumoStats_();
     preencherCartaoStats_();
-    preencherVozes_();
     $('fcMobStatsFundo').hidden = false;
     $('fcMobStatsSheet').hidden = false;
     $('fcMobStatsSheet').scrollTop = 0;
@@ -22547,349 +22525,8 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
   };
 
   /* se a tela deixar de ser "celular" (ex.: girar um tablet), devolve tudo ao normal */
-  const aoMudarMQ = () => { if (!ehMobile()) { window.fcMobFecharEstatisticas(); fcaParar(); } };
+  const aoMudarMQ = () => { if (!ehMobile()) window.fcMobFecharEstatisticas(); };
   if (MQ.addEventListener) MQ.addEventListener('change', aoMudarMQ); else if (MQ.addListener) MQ.addListener(aoMudarMQ);
-
-  /* =====================================================================
-   * 3) ESTUDO POR ÁUDIO (Web Speech API, pt-BR)
-   *    - A fala é dividida em frases curtas: pausar/retomar funciona no
-   *      Android, iPhone e desktop (retoma da frase onde parou).
-   *    - Cada bloco tem reprodução independente.
-   * ===================================================================== */
-  const TTS = window.speechSynthesis || null;
-  const FCA = { fila: [], idx: 0, origem: null, rotulo: '', estado: 'parado', geracao: 0, voz: null, fonte: null };
-  let RATE = parseFloat(lerLS('GR_FC_AUDIO_RATE', '1')) || 1;
-  const VELOCIDADES = [0.85, 1, 1.15, 1.3, 1.5];
-
-  function vozesPt_() {
-    if (!TTS) return [];
-    return TTS.getVoices().filter(v => /^pt([-_]|$)/i.test(v.lang || ''));
-  }
-  function pontuarVoz_(v) {
-    let p = 0;
-    if (/pt[-_]BR/i.test(v.lang)) p += 5;
-    if (/natural|neural|online|premium|enhanced|aprimorad/i.test(v.name)) p += 4;
-    if (/google/i.test(v.name)) p += 3;
-    if (/luciana|francisca|thalita|antonio|ant[oô]nio|daniel|felipe|fernanda|vitória|vitoria/i.test(v.name)) p += 2;
-    if (v.localService !== false) p += 3; /* voz instalada no aparelho: não depende de internet */
-    if (v.default) p += 1;
-    return p;
-  }
-  function escolherVoz_() {
-    const lista = vozesPt_();
-    if (!lista.length) { FCA.voz = null; return; }
-    const salva = lerLS('GR_FC_AUDIO_VOZ', '');
-    FCA.voz = lista.find(v => v.voiceURI === salva) || lista.slice().sort((a, b) => pontuarVoz_(b) - pontuarVoz_(a))[0];
-  }
-  function preencherVozes_() {
-    const sel = $('fcaSelVoz');
-    if (!sel) return;
-    escolherVoz_();
-    const lista = vozesPt_();
-    sel.innerHTML = lista.length
-      ? lista.map(v => `<option value="${escHtml(v.voiceURI)}"${FCA.voz && v.voiceURI === FCA.voz.voiceURI ? ' selected' : ''}>${escHtml(v.name)} (${escHtml(v.lang)})</option>`).join('')
-      : '<option value="">Voz padrão do aparelho</option>';
-    const sv = $('fcaSelVelocidade');
-    if (sv) sv.value = String(VELOCIDADES.reduce((a, b) => Math.abs(b - RATE) < Math.abs(a - RATE) ? b : a, 1));
-  }
-  if (TTS) {
-    escolherVoz_();
-    if ('onvoiceschanged' in TTS) TTS.onvoiceschanged = () => { escolherVoz_(); };
-  }
-  window.fcaEscolherVoz = function (uri) { gravarLS('GR_FC_AUDIO_VOZ', uri || ''); FCA.semVoz = false; escolherVoz_(); if (FCA.estado === 'tocando') reiniciarTrecho_(); };
-  window.fcaDefinirVelocidade = function (v) {
-    RATE = parseFloat(v) || 1; gravarLS('GR_FC_AUDIO_RATE', String(RATE));
-    atualizarUI_(); if (FCA.estado === 'tocando') reiniciarTrecho_();
-  };
-  window.fcaCiclarVelocidade = function () {
-    const i = VELOCIDADES.findIndex(x => Math.abs(x - RATE) < 0.01);
-    window.fcaDefinirVelocidade(VELOCIDADES[(i + 1) % VELOCIDADES.length]);
-  };
-
-  /* --- texto falável: rótulo + conteúdo, com símbolos convertidos --- */
-  function textoFalavel_(el) {
-    if (!el) return '';
-    const c = el.cloneNode(true);
-    c.querySelectorAll('.fca-btn, .fca-barra-verso, .fca-linha-frente, script, style, .fcx-conferir, .fc-faces-barra').forEach(n => n.remove());
-    c.querySelectorAll('br').forEach(b => b.replaceWith('\n'));
-    c.querySelectorAll('.fcx-num').forEach(n => n.append(') '));
-    c.querySelectorAll('.fcx-lac').forEach(n => { if (!(n.textContent || '').replace(/[()\d\s]/g, '')) n.textContent = ' lacuna '; });
-    c.querySelectorAll('.fc-box-lbl, summary').forEach(n => n.append('.\n'));
-    c.querySelectorAll('.fc-analise-tag').forEach(n => n.append(': '));
-    c.querySelectorAll('div, p, li, ul, ol, h1, h2, h3, h4, h5, h6, tr, details, button, .fcx-alt').forEach(n => n.append('\n'));
-    let t = c.textContent || '';
-    t = t
-      .replace(/\{\{c\d+::(.*?)(::.*?)?\}\}/gi, '$1')
-      .replace(/\*\*|==|__|~~/g, '')
-      .replace(/[✔✓]\s*CERTO/g, 'Certo').replace(/[✘✗✖]\s*ERRADO/g, 'Errado')
-      .replace(/[✔✓]/g, 'certo: ').replace(/[✘✗✖]/g, 'errado: ')
-      .replace(/\s*(→|->|⇒|=>)\s*/g, ', ')
-      .replace(/[①②③④⑤⑥⑦⑧⑨]/g, '')
-      .replace(/[•▪◦·]/g, '\n')
-      .replace(/\bC\/E\b/g, 'certo ou errado')
-      .replace(/\bCF\/88\b/gi, 'Constituição Federal de 1988')
-      .replace(/\bCF\b/g, 'Constituição Federal')
-      .replace(/\bCPP\b/g, 'Código de Processo Penal')
-      .replace(/\bCP\b/g, 'Código Penal')
-      .replace(/\barts?\.\s*/gi, (m) => /s\./i.test(m) ? 'artigos ' : 'artigo ')
-      .replace(/\binc\.\s*/gi, 'inciso ')
-      .replace(/\bal\.\s*/gi, 'alínea ')
-      .replace(/§§\s*/g, 'parágrafos ').replace(/§\s*/g, 'parágrafo ')
-      .replace(/\bp\.\s*ex\./gi, 'por exemplo')
-      .replace(/\bex\.:\s*/gi, 'exemplo: ')
-      .replace(/\s\/\s/g, '. ')
-      .replace(/[\[\]{}<>|#*_]/g, ' ');
-    return t.split(/\n+/).map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean)
-      .map(l => /[.!?;:,]$/.test(l) ? l : l + '.')
-      .join(' ')
-      .replace(/\s+([.,;:!?])/g, '$1')
-      .replace(/([.,;:!?])\1+/g, '$1');
-  }
-
-  function dividirTrechos_(texto) {
-    const frases = String(texto || '').match(/[^.!?;:]+[.!?;:]*\s*/g) || [];
-    const out = [];
-    let buf = '';
-    const empurrar = (s) => { s = s.trim(); if (s) out.push(s); };
-    frases.forEach(f => {
-      if (f.length > 220) {
-        empurrar(buf); buf = '';
-        let resto = f;
-        while (resto.length > 220) {
-          let k = resto.lastIndexOf(',', 220); if (k < 80) k = resto.lastIndexOf(' ', 220); if (k < 40) k = 220;
-          empurrar(resto.slice(0, k + 1)); resto = resto.slice(k + 1);
-        }
-        buf = resto;
-      } else if ((buf + f).length > 220) { empurrar(buf); buf = f; }
-      else buf += f;
-    });
-    empurrar(buf);
-    return out;
-  }
-
-  function avisar_(msg, erro) { try { notificar(msg, Boolean(erro)); } catch (e) { console.warn(msg); } }
-  function ocupado_() { try { return Boolean(TTS && (TTS.speaking || TTS.pending)); } catch (e) { return false; } }
-
-  function falarTrechoAtual_() {
-    if (!TTS) return;
-    if (FCA.idx >= FCA.fila.length) { finalizar_(); return; }
-    const g = FCA.geracao;
-    const u = new SpeechSynthesisUtterance(FCA.fila[FCA.idx]);
-    u.lang = 'pt-BR';
-    if (FCA.voz && !FCA.semVoz) {
-      try { u.voice = FCA.voz; u.lang = FCA.voz.lang || 'pt-BR'; } catch (e) { /* usa a voz padrão pt-BR */ }
-    }
-    u.rate = RATE; u.pitch = 1; u.volume = 1;
-    FCA.uAtual = u;            /* mantém referência (no Chrome, sem isso o fim da fala pode se perder) */
-    FCA.iniciou = false;
-    const seguir = () => {
-      if (g !== FCA.geracao || FCA.estado !== 'tocando') return;
-      FCA.idx += 1; falarTrechoAtual_();
-    };
-    u.onstart = () => { if (g === FCA.geracao) { FCA.iniciou = true; FCA.ultimoErro = ''; } };
-    u.onend = seguir;
-    u.onerror = (ev) => {
-      const er = (ev && ev.error) || 'erro';
-      if (er === 'interrupted' || er === 'canceled' || g !== FCA.geracao) return;
-      FCA.ultimoErro = er;
-      if (er === 'not-allowed') {
-        FCA.estado = 'pausado'; atualizarUI_();
-        avisar_('O navegador bloqueou o áudio. Toque de novo no ▶ para liberar a voz.', true);
-        return;
-      }
-      if (FCA.voz && !FCA.semVoz) { FCA.semVoz = true; falarTrechoAtual_(); return; } /* tenta o mesmo trecho com a voz padrão */
-      seguir();
-    };
-    try {
-      if (TTS.paused) TTS.resume();
-      TTS.speak(u);
-    } catch (e) { FCA.ultimoErro = String(e && e.message || e); }
-    /* vigia: se o aparelho não começar a falar, avisa em vez de ficar em silêncio */
-    clearTimeout(FCA.vigia);
-    FCA.vigia = setTimeout(() => {
-      if (g !== FCA.geracao || FCA.estado !== 'tocando' || FCA.iniciou || ocupado_()) return;
-      if (FCA.voz && !FCA.semVoz) { FCA.semVoz = true; FCA.geracao += 1; try { TTS.cancel(); } catch (e) {} falarTrechoAtual_(); return; }
-      FCA.estado = 'pausado'; atualizarUI_();
-      avisar_('O aparelho não reproduziu a voz. Confira o volume de MÍDIA, o modo silencioso e se há voz em português instalada (Configurações › Texto para fala). Use "Testar áudio" em Estatísticas.', true);
-    }, 3000);
-  }
-
-  /* Para a fala atual. Retorna true se havia algo falando (aí o próximo início espera um instante). */
-  function cancelarFala_() {
-    FCA.geracao += 1;
-    clearTimeout(FCA.vigia);
-    const estava = ocupado_();
-    if (estava) { try { TTS.cancel(); } catch (e) { /* ignora */ } }
-    return estava;
-  }
-  /* Começa a falar: se nada estava tocando, fala NA HORA (dentro do toque — exigência do iPhone/Android);
-     se estava tocando, espera o cancelamento terminar. */
-  function comecar_(estavaFalando) {
-    if (estavaFalando) setTimeout(falarTrechoAtual_, 120);
-    else falarTrechoAtual_();
-  }
-  function reiniciarTrecho_() { comecar_(cancelarFala_()); }
-
-  function finalizar_() {
-    clearTimeout(FCA.vigia);
-    FCA.estado = 'parado';
-    atualizarUI_();
-  }
-
-  function iniciar_(origem, rotulo, texto, fonteEl) {
-    if (!TTS || typeof window.SpeechSynthesisUtterance !== 'function') { avisar_('Este navegador não oferece leitura em voz alta. Use o Chrome (Android) ou o Safari (iPhone).', true); return; }
-    const estava = cancelarFala_();
-    FCA.fila = dividirTrechos_(texto);
-    FCA.idx = 0;
-    FCA.origem = origem; FCA.rotulo = rotulo; FCA.fonte = fonteEl || null;
-    if (!FCA.fila.length) { FCA.estado = 'parado'; atualizarUI_(); avisar_('Este bloco não tem texto para ler.', true); return; }
-    if (!FCA.voz) escolherVoz_();
-    FCA.estado = 'tocando';
-    atualizarUI_();
-    comecar_(estava);
-  }
-
-  /* Teste rápido do áudio (painel de Estatísticas) com diagnóstico */
-  window.fcaTestarAudio = function () {
-    escolherVoz_();
-    const diag = $('fcaDiag');
-    const nVozes = TTS ? TTS.getVoices().length : 0;
-    const nPt = vozesPt_().length;
-    iniciar_('teste', 'Teste', 'Teste de áudio. Se você está ouvindo esta frase, a leitura dos cartões está funcionando.', null);
-    setTimeout(() => {
-      if (!diag) return;
-      diag.textContent = !TTS ? 'Navegador sem leitura em voz alta.'
-        : `Vozes no aparelho: ${nVozes} (português: ${nPt}) • Voz usada: ${FCA.semVoz || !FCA.voz ? 'padrão pt-BR' : FCA.voz.name}` +
-          ` • ${FCA.iniciou || ocupado_() ? 'Falando ✓' : 'Não começou a falar'}${FCA.ultimoErro ? ' • erro: ' + FCA.ultimoErro : ''}`;
-    }, 1500);
-  };
-
-  /* No primeiro toque na tela de estudo, carrega a lista de vozes (alguns aparelhos só liberam depois de um toque) */
-  document.addEventListener('pointerdown', function preparar() {
-    try { if (TTS) { TTS.getVoices(); escolherVoz_(); } } catch (e) { /* ignora */ }
-    document.removeEventListener('pointerdown', preparar, true);
-  }, true);
-
-  window.fcaPausar = function () { if (FCA.estado !== 'tocando') return; FCA.estado = 'pausado'; cancelarFala_(); atualizarUI_(); };
-  window.fcaRetomar = function () { if (FCA.estado !== 'pausado') return; FCA.estado = 'tocando'; atualizarUI_(); reiniciarTrecho_(); };
-  window.fcaAlternarPlayPause = function () { if (FCA.estado === 'tocando') window.fcaPausar(); else if (FCA.estado === 'pausado') window.fcaRetomar(); else window.fcaRepetir(); };
-  window.fcaRepetir = function () {
-    if (!FCA.fila.length) return;
-    FCA.idx = 0; FCA.estado = 'tocando'; atualizarUI_(); reiniciarTrecho_();
-  };
-  function fcaParar() { cancelarFala_(); clearTimeout(FCA.vigia); FCA.estado = 'parado'; FCA.fila = []; FCA.idx = 0; FCA.origem = null; FCA.fonte = null; atualizarUI_(); }
-  window.fcaParar = fcaParar;
-
-  function atualizarUI_() {
-    const p = $('fcaPlayer');
-    if (p) p.hidden = FCA.estado === 'parado';
-    const pp = $('fcaBtnPlayPause');
-    if (pp && pp.textContent !== (FCA.estado === 'tocando' ? '⏸' : '▶')) pp.textContent = FCA.estado === 'tocando' ? '⏸' : '▶';
-    const rot = $('fcaPlayerRotulo');
-    if (rot && rot.textContent !== (FCA.rotulo || 'Áudio')) rot.textContent = FCA.rotulo || 'Áudio';
-    const vel = $('fcaBtnVelocidade');
-    const velTxt = String(RATE).replace('.', ',') + 'x';
-    if (vel && vel.textContent !== velTxt) vel.textContent = velTxt;
-    /* só mexe no DOM quando algo muda (evita laço com o observador do verso) */
-    const setTxt = (n, t) => { if (n && n.textContent !== t) n.textContent = t; };
-    const setCls = (n, c, on) => { if (n && n.classList.contains(c) !== on) n.classList.toggle(c, on); };
-    document.querySelectorAll('#fcSessaoPlayer .fca-btn').forEach(b => {
-      const meu = FCA.estado !== 'parado' && b.getAttribute('data-fca-id') === FCA.origem;
-      setCls(b, 'fca-tocando', meu && FCA.estado === 'tocando');
-      setCls(b, 'fca-pausado', meu && FCA.estado === 'pausado');
-      setTxt(b.querySelector('.fca-ico'), meu ? (FCA.estado === 'tocando' ? '⏸' : '▶') : '🔊');
-    });
-    const lendo = (FCA.estado !== 'parado' && FCA.fonte && FCA.fonte.classList && FCA.fonte.classList.contains('fca-alvo')) ? FCA.fonte : null;
-    document.querySelectorAll('#fcSessaoPlayer .fca-alvo').forEach(n => setCls(n, 'fca-lendo', n === lendo));
-  }
-
-  /* --- o que cada botão lê --- */
-  function blocosDoVerso_() {
-    const lista = [];
-    const fb = $('fcBoxFeedbackEstruturado');
-    if (fb && (fb.textContent || '').trim()) lista.push(fb);
-    const verso = $('fcCardVersoTexto');
-    if (verso) {
-      const boxes = verso.querySelectorAll('.fc-box');
-      if (boxes.length) boxes.forEach(b => lista.push(b));
-      else Array.prototype.forEach.call(verso.children, ch => { if ((ch.textContent || '').trim() && !ch.classList.contains('fca-barra-verso')) lista.push(ch); });
-    }
-    return lista;
-  }
-  function rotuloDoBloco_(el) {
-    if (el.id === 'fcBoxFeedbackEstruturado') return 'Resultado';
-    if (el.id === 'fcPainelTermos') return 'Termos jurídicos';
-    const lbl = el.querySelector('.fc-box-lbl');
-    const t = lbl ? Array.prototype.filter.call(lbl.childNodes, n => !(n.classList && (n.classList.contains('fca-btn') || n.classList.contains('fc-chip-peg')))).map(n => n.textContent).join(' ') : '';
-    return (t || 'Trecho').replace(/\s+/g, ' ').trim().split('—')[0].trim().slice(0, 40);
-  }
-
-  window.fcaClicar = function (btn) {
-    const id = btn.getAttribute('data-fca-id');
-    if (FCA.origem === id && FCA.estado === 'tocando') { window.fcaPausar(); return; }
-    if (FCA.origem === id && FCA.estado === 'pausado') { window.fcaRetomar(); return; }
-    if (id === 'frente') {
-      iniciar_('frente', 'Pergunta', textoFalavel_($('fcFrontBodyWrapper')), null);
-    } else if (id === 'verso-inteiro') {
-      const partes = blocosDoVerso_().map(b => textoFalavel_(b)).filter(Boolean);
-      iniciar_('verso-inteiro', 'Verso inteiro', partes.join(' '), null);
-    } else {
-      const alvo = document.querySelector(`#fcSessaoPlayer [data-fca-bloco="${id}"]`);
-      if (!alvo) return;
-      iniciar_(id, btn.getAttribute('data-fca-rotulo') || 'Trecho', textoFalavel_(alvo), alvo);
-    }
-  };
-
-  /* --- injeta os botões de áudio no verso (um por retângulo) --- */
-  let contadorBlocos = 0;
-  function novoBotao_(id, rotulo, comTexto) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'fca-btn' + (comTexto ? ' fca-btn-txt' : ' fca-btn-bloco');
-    b.setAttribute('data-fca-id', id);
-    b.setAttribute('data-fca-rotulo', rotulo);
-    b.setAttribute('aria-label', 'Ouvir: ' + rotulo);
-    b.setAttribute('onclick', 'fcaClicar(this)');
-    b.innerHTML = '<span class="fca-ico">🔊</span>' + (comTexto ? `<span>${escHtml(comTexto)}</span>` : '');
-    return b;
-  }
-  function marcarBloco_(el) {
-    if (!el) return;
-    let id = el.getAttribute('data-fca-bloco');
-    if (id && el.querySelector(':scope > .fca-btn') && el.classList.contains('fca-alvo')) return;
-    if (!id) { id = 'bloco-' + (++contadorBlocos); el.setAttribute('data-fca-bloco', id); }
-    if (!el.classList.contains('fca-alvo')) el.classList.add('fca-alvo');
-    if (!el.querySelector(':scope > .fca-btn')) el.appendChild(novoBotao_(id, rotuloDoBloco_(el)));
-  }
-  function injetarAudioVerso_() {
-    const corpo = $('fcBackLessonContainer');
-    if (!corpo || corpo.classList.contains('hidden')) return;
-    if (!corpo.querySelector(':scope > .fca-barra-verso')) {
-      const barra = document.createElement('div');
-      barra.className = 'fca-barra-verso';
-      barra.appendChild(novoBotao_('verso-inteiro', 'Verso inteiro', 'Ouvir verso inteiro'));
-      corpo.insertBefore(barra, corpo.firstChild);
-    }
-    blocosDoVerso_().forEach(marcarBloco_);
-    const termos = $('fcPainelTermos');
-    if (termos && !termos.classList.contains('hidden') && (termos.textContent || '').trim()) marcarBloco_(termos);
-    atualizarUI_();
-  }
-  let agendado = false;
-  const agendarInjecao = () => { if (agendado) return; agendado = true; requestAnimationFrame(() => { agendado = false; try { injetarAudioVerso_(); } catch (e) { console.warn('Áudio do verso:', e); } }); };
-  const obs = new MutationObserver(agendarInjecao);
-  ['fcBackLessonContainer', 'fcPainelTermos'].forEach(id => { const n = $(id); if (n) obs.observe(n, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }); });
-
-  /* o feedback é recriado a cada cartão: limpa a marcação antiga para receber o botão de novo */
-  function limparMarcasAntigas_() {
-    ['fcBoxFeedbackEstruturado', 'fcPainelTermos'].forEach(id => {
-      const n = $(id);
-      if (!n) return;
-      n.removeAttribute('data-fca-bloco');
-      n.classList.remove('fca-alvo', 'fca-lendo');
-      n.querySelectorAll(':scope > .fca-btn').forEach(b => b.remove());
-    });
-  }
 
   /* =====================================================================
    * 4) NAVEGAÇÃO LIVRE NO CELULAR: Frente • Verso (rápido) • Detalhado
@@ -22938,10 +22575,8 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
   const obsAbas = new MutationObserver(agendarAbas);
   if ($('fcCardShell')) obsAbas.observe($('fcCardShell'), { attributes: true, subtree: true, attributeFilter: ['class'] });
 
-  /* troca de cartão / saída do bloco: para o áudio e fecha o painel */
+  /* troca de cartão: volta para o verso rápido e para o topo */
   envolver('renderizarCardAtualNoPlayerFC_', (orig, ...args) => {
-    fcaParar();
-    limparMarcasAntigas_();
     const shell = $('fcCardShell');
     if (shell) shell.classList.remove('fcm-vfrente');
     const r = orig(...args);
@@ -22961,12 +22596,9 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
     });
   });
   ['encerrarSessaoFCManual', 'voltarParaDeckFC', 'finalizarSessaoEPersistirSupabase_'].forEach(nome => {
-    envolver(nome, (orig, ...args) => { fcaParar(); window.fcMobFecharEstatisticas(); return orig(...args); });
+    envolver(nome, (orig, ...args) => { window.fcMobFecharEstatisticas(); return orig(...args); });
   });
 
-  /* ao sair da página, não deixa a voz falando sozinha */
-  window.addEventListener('pagehide', () => { try { TTS && TTS.cancel(); } catch (e) { /* ignora */ } });
-  atualizarUI_();
 })();
 </script>
 
@@ -23158,7 +22790,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
 
   /* ---------- celular: abas no rodapé ---------- */
   #luTabbar, #luMobHoje, #luMobQuestoes, #luMobMais, #luMobPdfs { display: none; }
-  @media (max-width: 767px) {
+  @media (max-width: 767px), (hover: none) and (pointer: coarse) and (max-height: 560px) {
     #appHeaderPrincipal nav, #appHeaderPrincipal > div > div:last-child > button:not(#btnPerfilUsuario), #containerSubmenuAcoes, #statusConexaoBadge { display: none !important; }
     #appHeaderPrincipal > div { padding: 10px 16px !important; flex-wrap: nowrap !important; padding-top: calc(10px + env(safe-area-inset-top)) !important; }
     #perfilNomeCabecalho { display: none !important; }
@@ -23178,7 +22810,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
   .lu-mob { padding: 18px 16px 24px; max-width: 560px; margin: 0 auto; }
   .lu-mob-data { font-size: 13px; color: var(--lu-txt3); }
   /* celular · aba Cartões: só o essencial para estudar (o completo continua em Mais › Gerenciar cartões e no PC) */
-  @media (max-width: 767px) {
+  @media (max-width: 767px), (hover: none) and (pointer: coarse) and (max-height: 560px) {
     body.lu-tab-cartoes #area-cartoes > div:first-child,
     body.lu-tab-cartoes #containerDeckFlashcards > div:first-child,
     body.lu-tab-cartoes #fcxEstudosTopo > div:nth-child(2) { display: none !important; }
@@ -23224,7 +22856,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
   const fmtBR = (ymd) => { const [y, m, d] = String(ymd).split('-'); return d + '/' + m; };
   const fmtDur = (s) => { s = Math.round(s || 0); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return h ? h + 'h ' + String(m).padStart(2, '0') + 'm' : (m ? m + 'min' : s + 's'); };
   const num = (n) => Number(n || 0).toLocaleString('pt-BR');
-  const ehMobile = () => window.matchMedia('(max-width: 767px)').matches;
+  const ehMobile = () => window.matchMedia('(max-width: 767px), (hover: none) and (pointer: coarse) and (max-height: 560px)').matches;
   const ICO = {
     cron: '<path d="M4 7h16M4 12h10M4 17h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/>',
     quest: '<path d="M9 6h11M9 12h11M9 18h11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
@@ -23616,7 +23248,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
     prepararNav();
     criarAreaDesempenho();
     aplicarModo();
-    window.matchMedia('(max-width: 767px)').addEventListener('change', aplicarModo);
+    window.matchMedia('(max-width: 767px), (hover: none) and (pointer: coarse) and (max-height: 560px)').addEventListener('change', aplicarModo);
     setInterval(() => {
       vigiarPlayer();
       if (!ehMobile()) return;
@@ -24587,12 +24219,12 @@ REGRA DO GRIFO ÚNICO: cada trecho recebe UM só grifo. Nunca coloque um grifo d
   html.dark { --l2-ok: #6B96FF; --l2-okbg: rgba(61, 123, 255,.14); --l2-er: #FF6B78; --l2-erbg: rgba(255, 59, 78,.14); --l2-erforte: #FF3B4E; }
 
   /* ---------- navegação: some o que foi movido (continua acessível por Ajustes) ---------- */
-  @media (min-width: 768px) {
+  @media (min-width: 768px) and (hover: hover), (min-width: 768px) and (pointer: fine), (min-width: 768px) and (min-height: 561px) {
     #nav-area-agenda, #btnToggleTemaGlobal, #containerSubmenuAcoes,
     #appHeaderPrincipal > div > div:last-child > button[onclick^="abrirModalTeoriaHoje"] { display: none !important; }
   }
   #nav-area-hoje, #nav-area-ajustes { display: none; }
-  @media (min-width: 768px) { #nav-area-hoje, #nav-area-ajustes { display: flex; } }
+  @media (min-width: 768px) and (hover: hover), (min-width: 768px) and (pointer: fine), (min-width: 768px) and (min-height: 561px) { #nav-area-hoje, #nav-area-ajustes { display: flex; } }
 
   /* ---------- componentes ---------- */
   .l2 { color: var(--lu-txt); }
@@ -24716,7 +24348,7 @@ REGRA DO GRIFO ÚNICO: cada trecho recebe UM só grifo. Nunca coloque um grifo d
   /* Questões: modo novo esconde a navegação antiga (as seções antigas abrem pelo menu ⋯) */
   #area-questoes.l2-modo-novo > :not(#l2Questoes) { display: none !important; }
   #area-questoes:not(.l2-modo-novo) #l2QuestoesLista { display: none; }
-  @media (min-width: 768px) { #area-questoes > div:has(> div > #subnav-que-painel) { display: none !important; } }
+  @media (min-width: 768px) and (hover: hover), (min-width: 768px) and (pointer: fine), (min-width: 768px) and (min-height: 561px) { #area-questoes > div:has(> div > #subnav-que-painel) { display: none !important; } }
   .l2-menu { position: relative; }
   .l2-menu-box { position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; min-width: 250px; background: var(--lu-sup); border: 1px solid var(--lu-borda); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.12); padding: 6px; display: flex; flex-direction: column; }
   .l2-menu-box[hidden] { display: none; }
@@ -24755,7 +24387,7 @@ REGRA DO GRIFO ÚNICO: cada trecho recebe UM só grifo. Nunca coloque um grifo d
   #l2Atalhos .l2-at-lista[hidden] { display: none; }
   #l2Atalhos kbd { display: inline-block; min-width: 20px; padding: 1px 6px; margin-right: 4px; border-radius: 5px; border: 1px solid var(--lu-borda); border-bottom-width: 2px; background: var(--lu-sup); color: var(--lu-txt); font: 600 11px Inter, system-ui, sans-serif; text-align: center; }
   #l2Atalhos .l2-at-btn { height: 32px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--lu-borda); background: var(--lu-sup); color: var(--lu-txt2); font-size: 12px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
-  @media (max-width: 767px) { #l2Atalhos { display: none !important; } }
+  @media (max-width: 767px), (hover: none) and (pointer: coarse) and (max-height: 560px) { #l2Atalhos { display: none !important; } }
 </style>
 
 <div id="l2Atalhos" aria-live="polite">
@@ -24785,7 +24417,7 @@ REGRA DO GRIFO ÚNICO: cada trecho recebe UM só grifo. Nunca coloque um grifo d
   const pill = (p) => (p == null ? '<span class="l2-pill nv">novo</span>' : '<span class="l2-pill ' + (p >= 80 ? 'ok' : 'er') + '">' + p + '%</span>');
   const corTxt = (p) => (p == null ? '' : (p >= 80 ? 'l2-ok' : 'l2-er'));
   const dur = (s) => { s = Math.round(s || 0); const t = Math.round(s / 60); return t >= 60 ? Math.floor(t / 60) + 'h' + String(t % 60).padStart(2, '0') : (t ? t + ' min' : (s ? s + 's' : '—')); };
-  const ehPC = () => window.matchMedia('(min-width: 768px)').matches;
+  const ehPC = () => window.matchMedia('(min-width: 768px) and (hover: hover), (min-width: 768px) and (pointer: fine), (min-width: 768px) and (min-height: 561px)').matches;
   const tentar = (fn) => { try { return fn(); } catch (e) { console.warn('[Lumen 2]', e); return undefined; } };
   /* cor fixa por matéria (não usa verde nem vermelho, que são do desempenho) */
   const CORES_MAT = [['processual penal', '#2B63E8'], ['penal', '#B9362C'], ['constitucional', '#2B63E8'], ['administrativo', '#2B63E8'], ['extravagante', '#B9362C'], ['legisla', '#B9362C'], ['criminolog', '#E5283C'], ['revis', '#57534e'], ['portugu', '#2B63E8'], ['racioc', '#2B63E8'], ['inform', '#2B63E8'], ['civil', '#214FC2'], ['humanos', '#C21A2E'], ['eleitoral', '#4d7c0f']];
@@ -25853,7 +25485,7 @@ REGRA DO GRIFO ÚNICO: cada trecho recebe UM só grifo. Nunca coloque um grifo d
   .l2k-bloco:first-child { border-top: 0; }
   .l2k-bloco.feito { opacity: .7; }
   /* ===== sessão de cartões no formato aprovado (PC) ===== */
-  @media (min-width: 768px) {
+  @media (min-width: 768px) and (hover: hover), (min-width: 768px) and (pointer: fine), (min-width: 768px) and (min-height: 561px) {
     body.l2-ses-on #fcBarraSuperiorPlayer { display: none !important; }
     #l2Ses { display: none; }
     body.l2-ses-on #l2Ses { display: block; position: sticky; top: 0; z-index: 30; width: 100%; margin: -12px 0 18px; }
@@ -26194,7 +25826,7 @@ REGRA DO GRIFO ÚNICO: cada trecho recebe UM só grifo. Nunca coloque um grifo d
   const paraSeg = (s) => { s = String(s || ''); let t = 0; const h = s.match(/(\d+)\s*h/); const m = s.match(/(\d+)\s*min/); if (h) t += 3600 * Number(h[1]); if (m) t += 60 * Number(m[1]); return t; };
   function atualizarSessao() {
     const pl = $('fcSessaoPlayer');
-    const on = !!(pl && !pl.classList.contains('hidden') && pl.getClientRects().length > 0) && window.matchMedia('(min-width: 768px)').matches;
+    const on = !!(pl && !pl.classList.contains('hidden') && pl.getClientRects().length > 0) && window.matchMedia('(min-width: 768px) and (hover: hover), (min-width: 768px) and (pointer: fine), (min-width: 768px) and (min-height: 561px)').matches;
     document.body.classList.toggle('l2-ses-on', on);
     if (!on) return;
     montarSessao();
@@ -26302,7 +25934,7 @@ REGRA DO GRIFO ÚNICO: cada trecho recebe UM só grifo. Nunca coloque um grifo d
   }
   /* editar o link: só um ícone pequeno e discreto (usado na tela Questões) */
   function editarIcone(id) {
-    return '<button type="button" data-tec-edit="' + escA(id) + '" title="Trocar o link do TEC" aria-label="Trocar o link do TEC" style="border:0;background:none;padding:0 2px;font-size:11px;line-height:1;color:var(--lu-txt3,#999);opacity:.55;cursor:pointer">✎</button>';
+    return '<button type="button" data-tec-edit="' + escA(id) + '" title="Trocar o link do TEC" aria-label="Trocar o link do TEC" style="border:0;background:none;padding:0 2px;font-size:11px;line-height:1;color:var(--lu-txt3,#999);opacity:.55;cursor:pointer">' + window.plIco('lapis') + '</button>';
   }
   document.addEventListener('click', (ev) => {
     const b = ev.target.closest && ev.target.closest('[data-tec-edit]');
@@ -26485,7 +26117,7 @@ html:not(.dark) .pl-sem { border-color: #d8d6cf; }
 
 .pl-sem.rev::before { content: ""; position: absolute; top: 4px; right: 4px; width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .85; }
 .pl-trilha-leg i.rev { width: 6px; height: 6px; border-radius: 50%; border: 0; background: var(--lu-txt2); margin-right: -8px; }
-@media (max-width: 767px) { .pl-trilha-linha { flex-direction: column; align-items: stretch; gap: 6px; } .pl-trilha-grade { grid-template-columns: repeat(10, minmax(0, 1fr)); } .pl-sem { height: 34px; } }
+@media (max-width: 767px), (hover: none) and (pointer: coarse) and (max-height: 560px) { .pl-trilha-linha { flex-direction: column; align-items: stretch; gap: 6px; } .pl-trilha-grade { grid-template-columns: repeat(10, minmax(0, 1fr)); } .pl-sem { height: 34px; } }
 
 /* ---------- revisões do dia (Sinalizador) ---------- */
 .pl-sinal { position: relative; padding: 22px 24px; margin-bottom: 16px; display: flex; flex-direction: column; gap: 16px; border: 1px solid var(--lu-borda); border-radius: 6px; background: var(--lu-sup); }
@@ -26579,7 +26211,7 @@ html:not(.dark) .pl-pz-tom { color: #C21A2E; }
   border: 1px solid rgba(0, 0, 0, .10) !important; border-radius: 4px !important; color: #16181D;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 7px 9px 0 -1px #E4DFD4, 7px 9px 0 0 rgba(0, 0, 0, .12), 14px 18px 0 -2px #D4CEC1, 14px 18px 0 -1px rgba(0, 0, 0, .12), 0 40px 80px -30px rgba(0, 0, 0, .9) !important;
 }
-html.dark #fcCardShell > #fcCardTopo, html.dark #fcCardShell > .fca-linha-frente,
+html.dark #fcCardShell > #fcCardTopo,
 html.dark #fcCardShell > #fcFrontBodyWrapper, html.dark #fcCardShell > #fcBackLessonContainer { filter: invert(1) hue-rotate(180deg); }
 html.dark #fcCardShell > #fcCardRodape { border-top-color: rgba(22, 24, 29, .15) !important; }
 #fcCardShell.l2-passou { outline: 3px solid #FF3B4E !important; box-shadow: 0 0 0 7px rgba(255, 59, 78, .18), 7px 9px 0 -1px #E4DFD4, 14px 18px 0 -2px #D4CEC1 !important; }
@@ -26649,7 +26281,7 @@ html body :is(#fcCardShell, *) u u {
 
 /* 2) Barra de contagem (Inéditas · Dificuldades · Dominados): fica no topo da sessão, opaca e no fluxo da página —
       ao rolar ela sobe junto (não flutua sobre os cartões). Nas telas largas a contagem passa para a coluna lateral. */
-@media (min-width: 768px) {
+@media (min-width: 768px) and (hover: hover), (min-width: 768px) and (pointer: fine), (min-width: 768px) and (min-height: 561px) {
   body.l2-ses-on #l2Ses { position: relative !important; top: auto !important; z-index: 1 !important; }
   html.dark #l2Ses .l2s-barra { background: #0C0F17 !important; }
   html.dark #l2Ses .l2s-faixa { background: #0A0D14 !important; }
@@ -26728,7 +26360,7 @@ html:not(.dark) .pl-mini { background: #FFFFFF; border-color: #e6e4dd; color: #1
 
 /* 5) Auditoria 05/12/2026 — celular */
 /* o rodapé de respostas é "grudado" no fim da tela; herdava fundo transparente do papel e o texto passava por trás dos botões */
-@media (max-width: 767px) {
+@media (max-width: 767px), (hover: none) and (pointer: coarse) and (max-height: 560px) {
   #fcCardShell > #fcCardRodape { background: #EFEBE2 !important; box-shadow: 0 -8px 14px -10px rgba(30, 34, 48, .35); }
   /* mais largura útil para o texto (caixas dentro de caixas comiam a coluna) */
   #fcCardShell .fc4-box { padding: 14px 12px; border-radius: 12px; }
@@ -27124,12 +26756,15 @@ window.plAcordeao = function (btn) {
 </script>
 
 <style id="plMobEstilo">
+/* ícones de traço (substituem os emojis da interface) */
+.pl-ico { width: 1.05em; height: 1.05em; display: inline-block; vertical-align: -0.17em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
 /* =====================================================================
    GESTOR DE ESTUDO · CELULAR (05/12/2026)
    Experiência própria para iPhone/Safari: estudar cartões com uma mão.
    Só vale até 767px; o computador não muda.
    ===================================================================== */
-@media (max-width: 767px) {
+@media (max-width: 767px), (hover: none) and (pointer: coarse) and (max-height: 560px) {
   html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   body.lu-mob-on { -webkit-tap-highlight-color: transparent; overflow-x: hidden; }
   body.lu-mob-on main, body.lu-mob-on #mainContainerDemaisAreas, body.lu-mob-on .lu-mob { max-width: 100vw; }
@@ -27226,9 +26861,6 @@ window.plAcordeao = function (btn) {
   /* abas internas do Detalhado: 2 por linha, altura de dedo */
   #fcCardShell .fc4-tabs { display: grid !important; grid-template-columns: 1fr 1fr; gap: 6px !important; }
   #fcCardShell .fc4-tab { min-height: 44px; font-size: 13.5px !important; white-space: nowrap; padding-left: 6px !important; padding-right: 6px !important; }
-  /* botões de áudio: só o ícone (o recurso continua igual) */
-  #fcSessaoPlayer .fca-btn-txt { min-height: 40px; }
-  #fcSessaoPlayer .fca-btn-bloco { min-width: 40px; min-height: 40px; }
   /* avaliação: grandes e fáceis de tocar */
   #fcBarraAvaliacaoCard button { min-height: 56px !important; font-size: 14.5px !important; font-weight: 800 !important; border-radius: 14px !important; }
   #fcBarraAvaliacaoCard > div { gap: 8px !important; }
@@ -27254,6 +26886,101 @@ window.plAcordeao = function (btn) {
   /* glossário recolhido abaixo do cartão: rótulo legível */
   #fcPainelTermos summary { font-size: 14px !important; min-height: 44px; }
   #fcPainelTermos li { font-size: 15px !important; line-height: 1.5 !important; }
+
+
+  /* ---------------------------------------------------------------
+     ESTATÍSTICAS (painel que sobe de baixo) — padrão visual do computador
+     --------------------------------------------------------------- */
+  #fcSessaoPlayer .fc-mob-stats-sheet:not([hidden]) { --pms-trilho: rgba(127, 133, 151, .22); background: #0B0D13 !important; border-top: 1px solid rgba(255, 255, 255, .09) !important; border-radius: 18px 18px 0 0 !important; padding: 6px 16px calc(18px + env(safe-area-inset-bottom)) !important; color: #EEF1F7 !important; }
+  html:not(.dark) #fcSessaoPlayer .fc-mob-stats-sheet:not([hidden]) { background: #FFFFFF !important; color: #16181D !important; border-top-color: #E4DFD4 !important; }
+  .fc-mob-stats-alca { width: 40px; height: 4px; border-radius: 4px; background: rgba(127, 133, 151, .45); margin: 4px auto 10px; }
+  .fc-mob-stats-cab { margin-bottom: 12px !important; }
+  .fc-mob-stats-titulo { font-family: var(--pl-titulo); font-size: 15px !important; letter-spacing: .14em !important; color: inherit !important; }
+  .fc-mob-stats-fechar { width: 40px !important; height: 40px !important; display: inline-flex; align-items: center; justify-content: center; border-color: rgba(127, 133, 151, .35) !important; color: inherit; font-size: 18px; }
+  .pms-abas { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 12px; background: rgba(127, 133, 151, .14); margin-bottom: 14px; }
+  .pms-abas button { min-height: 40px; border-radius: 9px; font-size: 14px; font-weight: 700; color: var(--lu-txt2); }
+  .pms-abas button[aria-selected="true"] { background: #E5283C; color: #fff; }
+  #fcMobStatsResumo { display: block !important; grid-template-columns: none !important; }
+  #fcMobStatsResumo[hidden], #fcMobStatsCartao[hidden] { display: none !important; }
+  .pms-topo { margin-bottom: 12px; }
+  .pms-topo span { display: block; font-family: var(--pl-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #FF6B78; }
+  .pms-topo b { display: block; font-size: 16px; line-height: 1.3; margin-top: 2px; }
+  .pms-prog { display: flex; align-items: center; gap: 16px; padding: 14px; border-radius: 14px; border: 1px solid rgba(127, 133, 151, .22); }
+  .pms-anel { width: 104px; height: 104px; flex: none; }
+  .pms-anel-n { font-family: var(--pl-mono); font-size: 19px; font-weight: 700; fill: currentColor; }
+  .pms-anel-r { font-size: 9px; fill: #98A0B3; letter-spacing: .04em; }
+  .pms-legs { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+  .pms-cartao { font-size: 15px; font-weight: 750; margin-bottom: 2px; }
+  .pms-leg { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+  .pms-leg i { width: 9px; height: 9px; border-radius: 50%; flex: none; background: #7D8597; }
+  .pms-leg.dif i { background: #FF3B4E; } .pms-leg.dom i { background: #3D7BFF; }
+  .pms-leg span { flex: 1; color: var(--lu-txt2); }
+  .pms-leg b { font-family: var(--pl-mono); font-size: 15px; }
+  .pms-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .pms-kpi { padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(127, 133, 151, .22); min-width: 0; }
+  .pms-kpi span { display: block; font-size: 12px; font-weight: 600; color: var(--lu-txt2); }
+  .pms-kpi b { display: block; font-family: var(--pl-mono); font-size: 24px; font-weight: 700; line-height: 1.15; margin-top: 4px; }
+  .pms-kpi b.ok { color: #7FA6FF; } .pms-kpi b.er { color: #FF6B78; }
+  html:not(.dark) .pms-kpi b.ok { color: #214FC2; } html:not(.dark) .pms-kpi b.er { color: #C21A2E; }
+  .pms-kpi small { display: block; font-size: 12px; color: var(--lu-txt3); margin-top: 2px; }
+  .pms-barra { display: flex; height: 6px; border-radius: 6px; overflow: hidden; background: var(--pms-trilho); margin-top: 10px; }
+  .pms-barra i.ok { background: #3D7BFF; } .pms-barra i.er { background: #FF3B4E; }
+  .pms-linha { display: flex; justify-content: space-between; gap: 12px; padding: 12px 2px; border-bottom: 1px solid rgba(127, 133, 151, .18); font-size: 14px; }
+  .pms-linha span { color: var(--lu-txt2); } .pms-linha b { text-align: right; font-weight: 650; }
+  .pms-linha.col { flex-direction: column; gap: 2px; } .pms-linha.col b { text-align: left; font-size: 15px; line-height: 1.4; }
+  .pms-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .pms-tags span { font-size: 12.5px; font-weight: 650; padding: 4px 10px; border-radius: 12px; border: 1px solid rgba(127, 133, 151, .3); color: var(--lu-txt2); }
+  .pms-sair { width: 100%; min-height: 48px; margin-top: 14px; border-radius: 12px; border: 1px solid rgba(255, 59, 78, .5); color: #FF6B78; font-size: 15px; font-weight: 700; background: transparent; }
+  html:not(.dark) .pms-sair { color: #C21A2E; }
+  .fc-mob-stats-cartao { font-size: 14px !important; gap: 0 !important; margin-top: 0 !important; }
+  #fcSessaoPlayer .fc-mob-btn-stats { display: inline-flex !important; align-items: center; justify-content: center; font-size: 19px; }
+  #fcSessaoPlayer .fc-mob-timer { display: inline-flex !important; align-items: center; gap: 5px; font-family: var(--pl-mono); }
+  #fcSessaoPlayer .fc-mob-timer-ico { display: inline-flex; font-size: 15px; opacity: .8; }
+
+  /* ---------------------------------------------------------------
+     CELULAR DEITADO (paisagem): aproveita a largura, poupa a altura
+     --------------------------------------------------------------- */
+  @media (orientation: landscape) {
+    body.lu-mob-on #fcSessaoPlayer { padding-left: max(12px, env(safe-area-inset-left)) !important; padding-right: max(12px, env(safe-area-inset-right)) !important; }
+    body.lu-mob-on .lu-mob, body.lu-mob-on #mainContainerDemaisAreas, body.lu-mob-on #plMobCartHero { padding-left: max(16px, env(safe-area-inset-left)) !important; padding-right: max(16px, env(safe-area-inset-right)) !important; }
+    body.lu-mob-on .lu-mob { max-width: 920px !important; }
+    #appHeaderPrincipal > div { padding-top: 6px !important; padding-bottom: 6px !important; }
+    /* barra de baixo baixinha: ícone e rótulo lado a lado */
+    #luTabbar button { flex-direction: row !important; gap: 8px !important; min-height: 44px !important; padding: 4px 0 !important; }
+    #luTabbar button svg { width: 21px !important; height: 21px !important; }
+    body.lu-mob-on { padding-bottom: calc(56px + env(safe-area-inset-bottom)) !important; }
+    /* topo da resolução numa linha só: sair · progresso · Frente/Verso/Detalhado · tempo · estatísticas */
+    #fcSessaoPlayer .fc-mob-barra { flex-wrap: nowrap !important; padding-top: 6px !important; padding-bottom: 6px !important; }
+    #fcSessaoPlayer .fcm-abas { order: 2 !important; width: auto !important; flex: 0 1 360px; }
+    #fcSessaoPlayer .fcm-abas button { min-height: 40px; }
+    #plmProg { order: 1; }
+    #plmSair { width: 40px; height: 40px; }
+    /* frente: enunciado largo e confortável, botões logo abaixo */
+    #fcCardShell.fc-mode-front { min-height: calc(100dvh - 64px - env(safe-area-inset-bottom)) !important; max-width: none !important; }
+    #fcCardShell.fc-mode-front #fcCardFrente:not(.fcx-int) { font-size: 1.3rem !important; max-width: 60rem; margin: 0 auto; }
+    #fcBarraCertoErradoPdfBase { max-width: 40rem !important; margin: 0 auto !important; }
+    #fcBarraCertoErradoPdfBase button, #fcBarraVirarCard button { min-height: 50px !important; padding-top: 0 !important; padding-bottom: 0 !important; }
+    /* verso: duas colunas onde cabe; avaliação + desfazer numa faixa só */
+    #fcCardShell .fc4-grid2 { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 10px !important; }
+    #fcCardShell .fc4-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+    #fcCardShell.fc-mode-back #fcCardRodape { display: flex; align-items: center; gap: 8px; padding-top: 8px !important; padding-bottom: calc(8px + env(safe-area-inset-bottom)) !important; }
+    #fcCardShell.fc-mode-back #fcCardRodape > * { margin-top: 0 !important; }
+    #fcCardShell.fc-mode-back #fcBarraAvaliacaoCard { flex: 1 1 auto; }
+    #fcCardShell.fc-mode-back #fcBarraAvaliacaoCard > div { max-width: none !important; }
+    #fcBarraAvaliacaoCard button { min-height: 48px !important; padding-top: 4px !important; padding-bottom: 4px !important; }
+    body.lu-mob-on #fcSessaoPlayer #fcBarraAvaliacaoCard button[data-sub]::after { display: inline; margin: 0 0 0 6px; }
+    body.lu-mob-on #fcSessaoPlayer #fcBtnDesfazer { min-height: 48px; width: 48px; padding: 0 !important; border-radius: 12px !important; }
+    body.lu-mob-on #fcSessaoPlayer #fcBtnDesfazer::before { content: '↶'; font-size: 20px; }
+    /* estatísticas no meio da tela, em duas colunas */
+    #fcSessaoPlayer .fc-mob-stats-sheet:not([hidden]) { left: max(10%, env(safe-area-inset-left)) !important; right: max(10%, env(safe-area-inset-right)) !important; max-height: 94dvh !important; }
+    #fcMobStatsResumo:not([hidden]) { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; column-gap: 12px; align-items: start; }
+    /* verso deitado: a frente e o resultado ficam compactos para sobrar altura para a resposta */
+    #fcCardShell.fc-mode-back #fcCardFrente { font-size: 14px !important; padding: 8px 12px !important; }
+    #fcBoxFeedbackEstruturado { padding: 8px 12px !important; }
+    #fcCardShell.fc-mode-back > * + * { margin-top: 8px !important; }
+    .pms-topo, .pms-sair, .pms-linha, .pms-barra { grid-column: 1 / -1; }
+    .pms-kpis { margin-top: 0; }
+  }
 
   /* ---------------------------------------------------------------
      QUESTÕES e PDFs (telas próprias)
@@ -27327,7 +27054,7 @@ window.plAcordeao = function (btn) {
   'use strict';
   const $ = (id) => document.getElementById(id);
   const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const celular = () => window.matchMedia('(max-width: 767px)').matches;
+  const celular = () => window.matchMedia('(max-width: 767px), (hover: none) and (pointer: coarse) and (max-height: 560px)').matches;
   const txt = (id) => { const e = $(id); return e ? String(e.textContent || '').replace(/\s+/g, ' ').trim() : ''; };
   const tentar = (fn) => { try { return fn(); } catch (e) { console.warn('[celular]', e); return undefined; } };
   const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -27383,7 +27110,7 @@ window.plAcordeao = function (btn) {
       '<div><b>' + (acabou ? (rot ? esc(rot) : 'Nenhum bloco disponível') : 'Começar Bloco ' + m[1]) + '</b><span>' +
       (acabou ? 'Troque o filtro ou a aba acima para escolher outros cartões' : m[2] + (m[2] === '1' ? ' cartão' : ' cartões') + (est && !/~?0 min/.test(est) ? ' · ' + esc(est) : '')) + '</span></div></button>' +
       '<div class="pmh-linha"><button type="button" class="pmh-sec" data-pmh="deco">Decoreba do dia<em>' + esc(deco || '0') + '</em></button>' +
-      '<button type="button" class="pmh-sec" data-pmh="ajustes" aria-expanded="' + aj + '">' + (aj ? 'Fechar ajustes' : 'Ajustes da sessão') + '<em>⚙</em></button></div>' +
+      '<button type="button" class="pmh-sec" data-pmh="ajustes" aria-expanded="' + aj + '">' + (aj ? 'Fechar ajustes' : 'Ajustes da sessão') + '<em>' + window.plIco('ajustes') + '</em></button></div>' +
       (status ? '<div class="pmh-status">' + esc(status) + '</div>' : '');
   }
 
@@ -27392,7 +27119,7 @@ window.plAcordeao = function (btn) {
      --------------------------------------------------------------- */
   function montarTopoPlayer() {
     const bar = $('fcMobBarra'); if (!bar || $('plmSair')) return;
-    const sair = document.createElement('button'); sair.type = 'button'; sair.id = 'plmSair'; sair.setAttribute('aria-label', 'Sair da sessão'); sair.textContent = '✕';
+    const sair = document.createElement('button'); sair.type = 'button'; sair.id = 'plmSair'; sair.setAttribute('aria-label', 'Sair da sessão'); sair.innerHTML = window.plIco('fechar');
     sair.onclick = () => tentar(() => encerrarSessaoFCManual());
     const prog = document.createElement('div'); prog.id = 'plmProg';
     prog.innerHTML = '<div class="t"><b id="plmProgN"></b></div><div class="b"><i class="dom" id="plmProgDom"></i><i class="dif" id="plmProgDif"></i></div><div class="t"><span id="plmProgD"></span></div>';

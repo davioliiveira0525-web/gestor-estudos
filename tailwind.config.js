@@ -11,7 +11,9 @@ module.exports = {
   content: ['./index.html'],
   /* segurança: cores usadas em textos montados pelo JavaScript */
   safelist: [{ pattern: new RegExp('^(bg|text|border)-(' + familias + ')-(50|100|200|300|400|500|600|700|800|900|950)$'), variants: ['dark', 'hover'] }],
-  theme: { extend: { colors: { slate: neutro, gray: neutro, zinc: neutro, neutral: neutro, stone: neutro,
+  /* "md" = computador/tablet. Celular deitado (tela baixa e touch) continua com o layout de celular. */
+  theme: { screens: { sm: '640px', md: { raw: '(min-width: 768px) and (hover: hover), (min-width: 768px) and (pointer: fine), (min-width: 768px) and (min-height: 561px)' }, lg: '1024px', xl: '1280px', '2xl': '1536px' },
+    extend: { colors: { slate: neutro, gray: neutro, zinc: neutro, neutral: neutro, stone: neutro,
     indigo: azul, violet: azul, purple: azul, sky: azul, blue: azul, cyan: azul, teal: azul, emerald: azul, green: azul,
     rose: vermelho, red: vermelho, pink: vermelho, fuchsia: vermelho, amber: coral, orange: coral, yellow: coral } } }
 };
