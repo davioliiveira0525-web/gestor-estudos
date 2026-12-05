@@ -66,6 +66,12 @@
     .fc-relogio-canto.alerta .fc-relogio-canto-linha > i { background: #FF3B4E; }
 </style>
   <script>
+    /* Dias anulados no histórico (05/12/2026): em 04/12 nenhuma atividade foi feita; os registros desse dia
+       foram gerados automaticamente (datas presumidas) e não contam em histórico, frequência nem desempenho. */
+    window.GR_DIAS_ANULADOS = ['2026-12-04'];
+    window.GR_DIA_ANULADO = function (d) { return (window.GR_DIAS_ANULADOS || []).indexOf(String(d || '').slice(0, 10)) >= 0; };
+  </script>
+  <script>
   (function () {
     'use strict';
 
@@ -558,6 +564,7 @@
             res.dias[d][dev] = o;
           });
         });
+        (window.GR_DIAS_ANULADOS || []).forEach((d) => { delete res.dias[d]; });
         return res;
       } },
       GR_PERFIL_JSON: { ler: () => LS.get('GR_PERFIL_V1', null), gravar: (v) => { LS.set('GR_PERFIL_V1', v); try { window.dispatchEvent(new CustomEvent('gr-perfil-atualizado')); } catch (e) { /* ignora */ } }, mesclar: mesclarSecoes, carimba: true }
@@ -17836,6 +17843,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
       const antigo = Array.isArray(st.partesStatus) ? st.partesStatus : null;
       if (antigo && antigo.length === n) {
         st.partesStatus = antigo.map((x) => ({ concluida: Boolean(x && x.concluida), data: (x && x.data) || '' }));
+        limparDatasAnuladas_(m, st);
         return;
       }
       const novo = [];
@@ -17850,7 +17858,16 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
         novo.push({ concluida: c, data: d });
       }
       st.partesStatus = novo;
+      limparDatasAnuladas_(m, st);
     });
+  }
+  /* 05/12/2026: datas de dias anulados (ex.: 04/12, gravadas sem ter havido leitura) viram "sem data" — a parte continua concluída */
+  function limparDatasAnuladas_(m, st) {
+    const anul = window.GR_DIA_ANULADO || (() => false);
+    (st.partesStatus || []).forEach((c) => { if (c && c.data && anul(c.data)) c.data = ''; });
+    if (st.dataConclusao && anul(st.dataConclusao)) st.dataConclusao = '';
+    (m.detalhesPartes || []).forEach((pt) => { if (pt.dataConclusaoParte && anul(pt.dataConclusaoParte)) pt.dataConclusaoParte = ''; if (pt.dataInicio && anul(pt.dataInicio)) pt.dataInicio = ''; });
+    if (m.dataConclusao && anul(m.dataConclusao)) m.dataConclusao = '';
   }
 
   function derivarStatusMeta(m) {
@@ -17906,7 +17923,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
     if (completa) {
       const datas = m.subtopicos.map((s) => s.dataConclusao).filter(Boolean).sort();
       if (datas.length) m.dataConclusao = datas[datas.length - 1];
-      else if (!m.dataConclusao) m.dataConclusao = ontemYMD();
+      /* sem data registrada, fica sem data (antes virava "ontem" e criava atividade que não existiu) */
     } else {
       m.dataConclusao = '';
     }
@@ -20468,8 +20485,8 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
     const pt = m.detalhesPartes && m.detalhesPartes[p];
     if (pt && pt.dataConclusaoParte && pt.dataConclusaoParte < hoje) return pt.dataConclusaoParte;
     if (m.dataConclusao && m.dataConclusao < hoje) return m.dataConclusao;
-    if (pt && pt.dataPlanejada && pt.dataPlanejada < hoje) return pt.dataPlanejada;
-    return ontemYMD();
+    /* 05/12/2026: sem prova de quando foi lido, não inventa data (antes usava a data planejada ou "ontem") */
+    return '';
   }
 
   function evidenciaHoje(m, st, p, i) {
@@ -23213,7 +23230,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
   function histPorDia() {
     const doc = lerJ(K_HIST, null) || { dias: {} };
     const out = {};
-    Object.keys(doc.dias || {}).forEach((d) => {
+    Object.keys(doc.dias || {}).filter((d) => !(window.GR_DIA_ANULADO && window.GR_DIA_ANULADO(d))).forEach((d) => {
       const t = { r: 0, a: 0, e: 0, s: 0, n: 0, v: 0 };
       Object.values(doc.dias[d] || {}).forEach((o) => Object.keys(t).forEach((f) => { t[f] += Number(o[f] || 0); }));
       out[d] = t;
@@ -24092,9 +24109,9 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
     } else {
       if (a.geral.length) corpo += '<div class="fc-box fc-box-neu"><div class="fc-box-txt text-[13.5px]">' + F(a.geral.join('\n')) + '</div></div>';
       if (a.bancas.length) {
-        corpo += '<div class="fc3-bancas">' + a.bancas.map((b) =>
-          '<div class="fc-box fc3-banca"><span class="fc3-banca-nome">' + escH(b.nome.toUpperCase()) + '</span>' +
-          '<div class="fc3-banca-txt">' + F(b.linhas.join('\n')) + '</div></div>').join('') + '</div>';
+        corpo += '<div class="fc3-bancas pl-acc-lista">' + a.bancas.map((b) => { const n = b.linhas.filter((x) => String(x).trim()).length;
+          return '<div class="fc-box fc3-banca pl-acc"><button type="button" class="pl-acc-cab" aria-expanded="false" onclick="plAcordeao(this)"><span class="fc3-banca-nome">' + escH(b.nome.toUpperCase()) + '</span>' + (n ? '<span class="pl-acc-qtd">' + n + (n > 1 ? ' proposições' : ' proposição') + '</span>' : '') + '<i class="pl-acc-seta" aria-hidden="true"></i></button>' +
+          '<div class="pl-acc-corpo"><div><div class="fc3-banca-txt">' + F(b.linhas.join('\n')) + '</div></div></div></div>'; }).join('') + '</div>';
       }
       if (a.transv.length) {
         corpo += '<div class="fc-box fc3-transv"><span class="fc3-transv-nome">Para qualquer banca — abordagem transversal</span>' +
@@ -24423,15 +24440,19 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
       m = l.match(/^((?:banca\s+)?[A-Za-zÀ-ú0-9.\- ]{2,30}?)\s*:\s*([\s\S]*)$/);
       if (m) {
         const nome = m[1].replace(/^banca\s+/i, '');
-        let frs = '', peg = '', solto = [], nq = 0;
+        let frs = '', peg = '', solto = [], nq = 0, nfr = 0;
         segmentos(m[2]).forEach((sg) => {
           let k;
           if ((k = sg.match(RE_PROP))) { nq++; frs += proposicao(k); }
-          else if ((k = sg.match(/^(CERTO|ERRADO)\s*[:\-–]?\s*["“]([\s\S]*?)["”]\s*\.?$/i))) { const c = /^c/i.test(k[1]); frs += '<div class="fc4-fr"><span class="fc4-chip ' + (c ? 'c' : 'e') + '">' + (c ? IV(null, 11) + 'CERTO' : IX(null, 11) + 'ERRADO') + '</span><p>“' + MK(k[2]) + '”</p></div>'; }
+          else if ((k = sg.match(/^(CERTO|ERRADO)\s*[:\-–]?\s*["“]([\s\S]*?)["”]\s*\.?$/i))) { const c = /^c/i.test(k[1]); nfr++; frs += '<div class="fc4-fr"><span class="fc4-chip ' + (c ? 'c' : 'e') + '">' + (c ? IV(null, 11) + 'CERTO' : IX(null, 11) + 'ERRADO') + '</span><p>“' + MK(k[2]) + '”</p></div>'; }
           else if ((k = sg.match(/^pegadinha\s*:\s*([\s\S]*)$/i))) peg = k[1];
           else solto.push(sg);
         });
-        h += '<div class="fc4-banca"><div class="fc4-banca-n">' + escH(nome) + (nq ? '<span>' + nq + (nq > 1 ? ' proposições' : ' proposição') + ' da matriz</span>' : frs ? '<span>frases que a banca usou</span>' : '') + '</div>' + frs + (solto.length ? P(solto.join('; ')) : '') + (peg ? '<p class="fc4-peg"><b>Pegadinha:</b> ' + MK(peg) + '</p>' : '') + '</div>';
+        { /* 05/12/2026: bancas recolhíveis — só o nome e a quantidade; clique abre só as proposições dessa banca */
+          const qtd = nq ? nq + (nq > 1 ? ' proposições' : ' proposição') + ' da matriz' : (nfr ? nfr + (nfr > 1 ? ' frases que a banca usou' : ' frase que a banca usou') : (frs ? 'frases que a banca usou' : ''));
+          h += '<div class="fc4-banca pl-acc"><button type="button" class="fc4-banca-n pl-acc-cab" aria-expanded="false" onclick="plAcordeao(this)">' + escH(nome) + (qtd ? '<span>' + qtd + '</span>' : '') + '<i class="pl-acc-seta" aria-hidden="true"></i></button>' +
+            '<div class="pl-acc-corpo"><div>' + frs + (solto.length ? P(solto.join('; ')) : '') + (peg ? '<p class="fc4-peg"><b>Pegadinha:</b> ' + MK(peg) + '</p>' : '') + '</div></div></div>';
+        }
         return;
       }
       transv.push(l);
@@ -24748,7 +24769,7 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
   function histCartoes() {
     const doc = lerJ('GR_LUMEN_HIST_V1', null) || { dias: {} };
     const out = {};
-    Object.keys(doc.dias || {}).forEach((d) => {
+    Object.keys(doc.dias || {}).filter((d) => !(window.GR_DIA_ANULADO && window.GR_DIA_ANULADO(d))).forEach((d) => {
       const t = { r: 0, a: 0, e: 0, s: 0, n: 0 };
       Object.values(doc.dias[d] || {}).forEach((o) => Object.keys(t).forEach((f) => { t[f] += Number(o[f] || 0); }));
       out[d] = t;
@@ -24760,6 +24781,7 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
     sessoes().forEach((x) => {
       const d = String(x.dataSessao || '').slice(0, 10);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || Number(x.resolvidas || 0) <= 0) return;
+      if (window.GR_DIA_ANULADO && window.GR_DIA_ANULADO(d)) return;
       const o = out[d] || (out[d] = { q: 0, a: 0 });
       o.q += Number(x.resolvidas || 0); o.a += Number(x.acertos || 0);
     });
@@ -24771,6 +24793,7 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
     metas().forEach((m) => (m.subtopicos || []).forEach((st) => (st.partesStatus || []).forEach((ps, p) => {
       if (!ps || !ps.concluida || !ps.data) return;
       const d = String(ps.data).slice(0, 10);
+      if (window.GR_DIA_ANULADO && window.GR_DIA_ANULADO(d)) return;
       const dia = out[d] = out[d] || [];
       let g = dia.find((x) => x.id === m.id);
       if (!g) { g = { id: m.id, materia: m.materia, meta: m.numeroMeta, semana: m.numeroSemana, partes: [] }; dia.push(g); }
@@ -26548,7 +26571,101 @@ html.dark .lu-mob-resumo > div { background: rgba(255, 255, 255, .04); border: 1
 .pl-entra { animation: plEntra .45s cubic-bezier(.2, .8, .2, 1) both; animation-delay: var(--pl-d, 0ms); }
 @keyframes plEntra { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
+/* =====================================================================
+   05/12/2026 · LEITURA SEM OBSTÁCULOS
+   Regra: nenhum componente flutuante fica na frente do cartão, esconde texto ou atrapalha a resolução.
+   ===================================================================== */
+/* 1) Grifo único: grifo dentro de grifo (**==x==**, ==**x**==, __==x==__…) não ganha um segundo fundo/traço */
+html body #fcCardShell.fc-card-shell mark.fc-mk-hl .fc-destaque-conceito,
+html body #fcCardShell.fc-card-shell .fc-destaque-conceito mark.fc-mk-hl,
+html body #fcCardShell.fc-card-shell mark.fc-mk-hl mark.fc-mk-hl,
+html body #fcCardShell.fc-card-shell .fc-destaque-conceito .fc-destaque-conceito,
+html body #fcCardShell.fc-card-shell u mark.fc-mk-hl,
+html body #fcCardShell.fc-card-shell u .fc-destaque-conceito,
+html body #fcCardShell.fc-card-shell mark.fc-mk-hl u,
+html body #fcCardShell.fc-card-shell .fc-destaque-conceito u,
+html body #fcCardShell.fc-card-shell u u {
+  background: none !important; color: inherit !important; padding: 0 !important; margin: 0 !important; border: 0 !important;
+  border-radius: 0 !important; box-shadow: none !important; text-decoration: none !important; font-weight: inherit !important;
+}
+
+/* 2) Barra de contagem (Inéditas · Dificuldades · Dominados): fica no topo da sessão, opaca e no fluxo da página —
+      ao rolar ela sobe junto (não flutua sobre os cartões). Nas telas largas a contagem passa para a coluna lateral. */
+@media (min-width: 768px) {
+  body.l2-ses-on #l2Ses { position: relative !important; top: auto !important; z-index: 1 !important; }
+  html.dark #l2Ses .l2s-barra { background: #0C0F17 !important; }
+  html.dark #l2Ses .l2s-faixa { background: #0A0D14 !important; }
+  html:not(.dark) #l2Ses .l2s-barra { background: #FFFFFF !important; }
+  html:not(.dark) #l2Ses .l2s-faixa { background: #F3F2EE !important; }
+}
+
+/* coluna lateral do palco (à direita do cartão, nunca por cima dele) */
+#fcSessaoPlayer .pl-lateral { grid-column: 3; align-self: stretch; justify-self: start; width: 100%; max-width: 19rem; min-width: 0; }
+#fcSessaoPlayer .pl-lateral-in { position: sticky; top: 12px; display: flex; flex-direction: column; gap: 10px; max-height: calc(100vh - 24px); }
+#fcSessaoPlayer .pl-lateral #fcPainelTermos { max-width: none; max-height: none; min-height: 0; flex: 0 1 auto; overflow-y: auto; overscroll-behavior: contain; }
+#fcSessaoPlayer:has(#fcCardShell.fc-mode-back.fcm-vfrente) #fcPainelTermos { display: none !important; }
+/* o quadro dos cartões cortava com overflow:hidden, o que impedia a coluna lateral de acompanhar a rolagem; clip corta igual sem travar */
+#containerDeckFlashcards:has(#fcSessaoPlayer:not(.hidden)) { overflow: clip !important; }
+/* botão "Atalhos" deixa de flutuar sobre o cartão: vai para a coluna lateral (ou para baixo do cartão nas telas menores) */
+#fcSessaoPlayer #l2Atalhos { position: static; left: auto; right: auto; bottom: auto; z-index: auto; align-items: flex-start; pointer-events: auto; flex: none; }
+#fcSessaoPlayer #l2Atalhos .l2-at-lista { justify-content: flex-start; gap: 6px 14px; font-size: 12px; box-shadow: none; }
+@media (max-width: 1279px) { #fcSessaoPlayer #l2Atalhos { grid-column: 1; justify-self: center; align-items: center; } #fcSessaoPlayer #l2Atalhos .l2-at-lista { justify-content: center; } }
+
+/* contagem que desliza para a lateral quando a barra do topo sai da tela */
+.pl-mini { display: none; border-radius: 10px; padding: 11px 13px 12px; font-size: 12px; line-height: 1.35;
+  background: #0C0F17; border: 1px solid rgba(255, 255, 255, .09); color: #EEF1F7; box-shadow: 0 8px 22px rgba(0, 0, 0, .35); }
+html:not(.dark) .pl-mini { background: #FFFFFF; border-color: #e6e4dd; color: #1c1c1a; box-shadow: 0 6px 18px rgba(31, 31, 29, .10); }
+.pl-mini.on { display: block; animation: plMiniEntra .32s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes plMiniEntra { from { opacity: 0; transform: translateX(22px); } to { opacity: 1; transform: none; } }
+.pl-mini-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px; padding-bottom: 7px; border-bottom: 1px solid rgba(127, 133, 151, .22); }
+.pl-mini-top b { font-size: 13px; }
+.pl-mini-top span { font-family: var(--pl-mono); font-variant-numeric: tabular-nums; font-weight: 700; }
+.pl-mini-l { display: flex; justify-content: space-between; gap: 8px; margin-top: 7px; }
+.pl-mini-l span { font-weight: 700; }
+.pl-mini-l em { font-style: normal; opacity: .72; text-align: right; font-variant-numeric: tabular-nums; }
+.pl-mini .tr { height: 5px; border-radius: 99px; background: rgba(127, 133, 151, .22); overflow: hidden; margin-top: 4px; }
+.pl-mini .tr i { display: block; height: 100%; border-radius: 99px; width: 0; transition: width .3s ease; }
+.pl-mini .ined span { color: inherit; } .pl-mini .ined + .tr i { background: #7D8597; }
+.pl-mini .dif span { color: var(--l2-er, #FF6B78); } .pl-mini .dif + .tr i { background: var(--l2-erforte, #FF3B4E); }
+.pl-mini .dom span { color: var(--l2-ok, #7FA6FF); } .pl-mini .dom + .tr i { background: var(--l2-ok, #7FA6FF); }
+
+/* 3) Glossário como bilhete de papel na coluna lateral: acompanha a rolagem e recolhe com um clique */
+@media (min-width: 1280px) {
+  #fcSessaoPlayer .pl-lateral #fcPainelTermos { background: linear-gradient(180deg, #F7F4ED, #EFEBE2) !important; border: 1px solid #DDD6C8 !important;
+    border-top: 3px solid #E5283C !important; border-radius: 8px !important; box-shadow: 0 6px 18px rgba(0, 0, 0, .28) !important; padding: 10px 12px !important; }
+  #fcSessaoPlayer .pl-lateral #fcPainelTermos summary { color: #C21A2E !important; }
+  #fcSessaoPlayer .pl-lateral #fcPainelTermos li { color: #1E2230 !important; }
+  #fcSessaoPlayer .pl-lateral #fcPainelTermos li > span:first-child { color: #214FC2 !important; }
+  #fcSessaoPlayer .pl-lateral #fcPainelTermos li + li { border-top: 1px dashed rgba(30, 34, 48, .14); padding-top: 6px; }
+}
+#fcPainelTermos summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#fcPainelTermos summary::-webkit-details-marker { display: none; }
+#fcPainelTermos summary::after { content: ''; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); transition: transform .2s; margin-right: 3px; flex: none; }
+#fcPainelTermos details[open] > summary::after { transform: rotate(-135deg); }
+/* telas estreitas: sem coluna lateral — o glossário fica logo abaixo do cartão, recolhido, e a contagem continua no topo */
+@media (max-width: 1279px) {
+  #fcSessaoPlayer .pl-lateral, #fcSessaoPlayer .pl-lateral-in { display: contents; }
+  .pl-mini, .pl-mini.on { display: none !important; }
+}
+
+/* 4) Bancas recolhíveis: só o nome e a quantidade; abre uma por vez */
+.pl-acc-cab { display: flex; align-items: center; gap: 8px; width: 100%; margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; border-radius: 8px; }
+.fc4-banca > .pl-acc-cab.fc4-banca-n { margin: 0; align-items: center; }
+.fc3-banca > .pl-acc-cab .fc3-banca-nome { margin: 0; }
+.pl-acc-qtd { font-size: 12px; font-weight: 600; opacity: .7; }
+.pl-acc-cab:focus-visible { outline: 2px solid #3D7BFF; outline-offset: 3px; }
+.pl-acc-seta { margin-left: auto; width: 8px; height: 8px; flex: none; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); opacity: .55; transition: transform .22s ease; }
+.pl-acc.aberta > .pl-acc-cab .pl-acc-seta { transform: translateY(2px) rotate(-135deg); }
+.pl-acc-corpo { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .28s ease; }
+.pl-acc-corpo > div { overflow: hidden; min-height: 0; }
+.pl-acc-corpo > div > :first-child { margin-top: 10px; }
+.pl-acc.aberta > .pl-acc-corpo { grid-template-rows: 1fr; }
+.fc4-banca.pl-acc, .fc3-banca.pl-acc { transition: border-color .2s ease; }
+.fc4-banca.pl-acc:not(.aberta):hover, .fc3-banca.pl-acc:not(.aberta):hover { border-color: rgba(61, 123, 255, .55); }
+@media print { .pl-acc-corpo { grid-template-rows: 1fr !important; } .pl-acc-seta { display: none; } }
+
 @media (prefers-reduced-motion: reduce) {
+  .pl-mini.on { animation: none !important; } .pl-acc-corpo, .pl-acc-seta, .pl-mini .tr i { transition: none !important; }
   #plLuz .giro, .l2-card-escuro::after, .pl-sem.atual { animation: none !important; }
   #plTransicao { display: none !important; }
   .pl-entra, .pl-sem, .pl-pz-item, .pl-led i, #fcCardShell.pl-folha-entra, #fcCardShell.pl-folha-vira { animation: none !important; }
@@ -26858,6 +26975,71 @@ html.dark .lu-mob-resumo > div { background: rgba(255, 255, 255, .04); border: 1
   montarFundo();
   setTimeout(() => ['plPaizao', 'plPaizaoMob'].forEach((id) => { const b = $(id); if (b && !b.innerHTML) paizao(id); }), 0);
   window.PLANTAO = { paizao, atualizarPaizao: () => carregar(true).then(redesenhar, redesenhar), transicao: tocarTransicao };
+})();
+
+/* ===== 05/12/2026 · bancas recolhíveis, coluna lateral da sessão (contagem + glossário) ===== */
+window.plAcordeao = function (btn) {
+  const item = btn && btn.closest('.pl-acc'); if (!item) return;
+  const abrir = !item.classList.contains('aberta');
+  if (item.parentElement) Array.prototype.forEach.call(item.parentElement.children, (o) => {
+    if (o !== item && o.classList.contains('pl-acc') && o.classList.contains('aberta')) {
+      o.classList.remove('aberta'); const b = o.querySelector(':scope > .pl-acc-cab'); if (b) b.setAttribute('aria-expanded', 'false');
+    }
+  });
+  item.classList.toggle('aberta', abrir);
+  btn.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+  try { btn.blur(); } catch (e) { /* ignora */ }   /* espaço/Enter continuam sendo dos atalhos do cartão */
+};
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const largo = () => window.matchMedia('(min-width: 1280px)').matches;
+  function montar() {
+    const termos = $('fcPainelTermos'); if (!termos || !termos.parentNode) return false;
+    if (termos.closest('.pl-lateral')) return true;
+    const lat = document.createElement('div'); lat.className = 'pl-lateral';
+    const inn = document.createElement('div'); inn.className = 'pl-lateral-in';
+    lat.appendChild(inn);
+    termos.parentNode.insertBefore(lat, termos);
+    inn.appendChild(termos);
+    const mini = document.createElement('div'); mini.id = 'plMiniCont'; mini.className = 'pl-mini'; mini.setAttribute('aria-label', 'Contagem da sessão');
+    mini.innerHTML = '<div class="pl-mini-top"><b id="plmCartao"></b><span id="plmSes"></span></div>' +
+      '<div class="pl-mini-l ined"><span>Inéditas</span><em id="plmTI"></em></div><div class="tr"><i id="plmBI"></i></div>' +
+      '<div class="pl-mini-l dif"><span>Dificuldades</span><em id="plmTD"></em></div><div class="tr"><i id="plmBD"></i></div>' +
+      '<div class="pl-mini-l dom"><span>Dominados</span><em id="plmTM"></em></div><div class="tr"><i id="plmBM"></i></div>';
+    inn.appendChild(mini);
+    const at = $('l2Atalhos'); if (at) inn.appendChild(at);
+    return true;
+  }
+  let fora = false;
+  function copiar() {
+    if (!fora) return;
+    [['plmCartao', 'l2sCartao'], ['plmSes', 'l2sSessao'], ['plmTI', 'l2sTI'], ['plmTD', 'l2sTD'], ['plmTM', 'l2sTM']].forEach(([a, b]) => {
+      const x = $(a), y = $(b); if (x && y && x.textContent !== y.textContent) x.textContent = y.textContent;
+    });
+    [['plmBI', 'l2sBI'], ['plmBD', 'l2sBD'], ['plmBM', 'l2sBM']].forEach(([a, b]) => { const x = $(a), y = $(b); if (x && y && x.style.width !== y.style.width) x.style.width = y.style.width; });
+  }
+  function medir() {
+    const ses = $('l2Ses'), mini = $('plMiniCont');
+    const on = document.body.classList.contains('l2-ses-on') && ses && ses.getClientRects().length > 0 && largo();
+    const agora = !!(on && ses.getBoundingClientRect().bottom < 6);
+    if (agora !== fora) { fora = agora; if (mini) mini.classList.toggle('on', fora); copiar(); }
+  }
+  let pedido = false;
+  document.addEventListener('scroll', () => { if (pedido || !document.body.classList.contains('l2-ses-on')) return; pedido = true; requestAnimationFrame(() => { pedido = false; medir(); }); }, { capture: true, passive: true });
+  /* telas estreitas: glossário recolhido abaixo do cartão (abre com um toque) */
+  let ultimoGlossario = null;
+  function ajustarGlossario() {
+    const d = document.querySelector('#fcPainelTermos > details.fc-termos-box');
+    if (!d || d === ultimoGlossario) return;
+    ultimoGlossario = d;
+    if (!largo()) d.open = false;
+  }
+  setInterval(() => {
+    if (document.hidden) return;
+    const pl = $('fcSessaoPlayer'); if (!pl || pl.classList.contains('hidden')) return;
+    montar(); ajustarGlossario(); medir(); copiar();
+  }, 400);
 })();
 </script>
 
