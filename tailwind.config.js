@@ -3,8 +3,8 @@
    npx tailwindcss@3.4.17 -c tailwind.config.js -i tailwind.entrada.css -o tailwind.css --minify */
 const neutro = { 50: '#F7F8FB', 100: '#EEF1F7', 200: '#DDE1EA', 300: '#C2C8D6', 400: '#98A0B3', 500: '#6F7789', 600: '#4A5164', 700: '#2A3040', 800: '#161A26', 900: '#0B0E16', 950: '#05060B' };
 const azul = { 50: '#EEF4FF', 100: '#DCE7FF', 200: '#BCD2FF', 300: '#93B4FF', 400: '#6B96FF', 500: '#3D7BFF', 600: '#2B63E8', 700: '#214FC2', 800: '#1D4199', 900: '#1C3877', 950: '#0F1C42' };
-const vermelho = { 50: '#FFF0F2', 100: '#FFDDE1', 200: '#FFBEC6', 300: '#FF94A0', 400: '#FF6B78', 500: '#FF3B4E', 600: '#E5283C', 700: '#C21A2E', 800: '#9C1727', 900: '#7E1626', 950: '#460811' };
-const coral = { 50: '#FFF3F1', 100: '#FFE3DE', 200: '#FFC8BF', 300: '#FFA597', 400: '#FF8070', 500: '#F95F4E', 600: '#E0473A', 700: '#B9362C', 800: '#952E27', 900: '#7A2924', 950: '#42110E' };
+const vermelho = { 50: '#FFF0F2', 100: '#FFDDE1', 200: '#FFBEC6', 300: '#FF8C92', 400: '#FF5C63', 500: '#F5222D', 600: '#DC1C28', 700: '#B71520', 800: '#951219', 900: '#7E1626', 950: '#460811' };
+const coral = { 50: '#FFF3F1', 100: '#FFE3DE', 200: '#FFC8BF', 300: '#FFA597', 400: '#FF8A3D', 500: '#F26722', 600: '#D9541A', 700: '#B9362C', 800: '#952E27', 900: '#7A2924', 950: '#42110E' };
 const familias = 'slate|gray|zinc|neutral|stone|indigo|violet|purple|sky|blue|cyan|teal|emerald|green|rose|red|pink|fuchsia|amber|orange|yellow';
 module.exports = {
   darkMode: 'class',
