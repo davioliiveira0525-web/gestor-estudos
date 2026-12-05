@@ -26905,7 +26905,7 @@ window.plAcordeao = function (btn) {
   #fcSessaoPlayer .fc-stage-wrapper { justify-content: flex-start !important; }
   #fcCardShell.fc-mode-front { min-height: calc(100dvh - 92px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important; display: flex; flex-direction: column; }
   /* (05/12/2026) proposição da frente: justificada, com a última linha centralizada */
-  #fcCardShell.fc-mode-front #fcCardFrente:not(.fcx-int) { font-size: 1.22rem !important; line-height: 1.6 !important; text-align: justify !important; text-justify: inter-word; text-align-last: center !important; hyphens: manual !important; -webkit-hyphens: manual !important; }
+  #fcCardShell.fc-mode-front #fcCardFrente:not(.fcx-int) { font-size: 1.22rem !important; line-height: 1.6 !important; text-align: justify !important; text-justify: inter-word; text-align-last: center !important; hyphens: auto !important; -webkit-hyphens: auto !important; }
   #fcBarraCertoErradoPdfBase button, #fcBarraVirarCard button { min-height: 46px !important; padding-top: 0 !important; padding-bottom: 0 !important; font-size: 15.5px !important; font-weight: 800 !important; border-radius: 12px !important; letter-spacing: .03em; }
   #fcBarraCertoErradoPdfBase { gap: 8px !important; }
 
@@ -27654,5 +27654,87 @@ html:not(.dark) #plTopoBtn { background: rgba(255, 255, 255, .94); color: #1E223
 
 }
 </style>
+<style id="plFrenteJustificada">
+/* =====================================================================
+   FRENTE DO CARTÃO (05/12/2026) — mesma regra no computador e no celular:
+   proposição justificada, última linha centralizada e SEM os espaços largos entre as palavras.
+   Os espaços largos somem porque as palavras longas ganham pontos de quebra silábica
+   (hífen só aparece quando a palavra realmente é dividida no fim da linha).
+   ===================================================================== */
+#fcCardShell #fcCardFrente:not(.fcx-int) {
+  text-align: justify !important; text-justify: inter-word; text-align-last: center !important;
+  hyphens: auto !important; -webkit-hyphens: auto !important; overflow-wrap: break-word;
+  hyphenate-limit-chars: 5 3 2; -webkit-hyphenate-limit-before: 3; -webkit-hyphenate-limit-after: 2;
+  text-wrap: pretty;
+}
+/* computador: o mesmo enunciado grande e confortável do celular, centralizado no cartão */
+@media (min-width: 768px) and (hover: hover), (min-width: 768px) and (pointer: fine), (min-width: 768px) and (min-height: 561px) {
+  #fcCardShell.fc-mode-front #fcCardFrente:not(.fcx-int) { font-size: 1.25rem !important; line-height: 1.6 !important; max-width: 46rem; margin-left: auto !important; margin-right: auto !important; }
+  #fcCardShell.fc-mode-back #fcCardFrente:not(.fcx-int) { line-height: 1.55 !important; }
+}
+</style>
+<script id="plFrenteSilabas">
+/* Quebra silábica do português para a frente do cartão: insere hifens invisíveis (U+00AD) nas palavras longas.
+   Regras: nunca separa vogais; ch/lh/nh/qu/gu ficam juntos; consoante + l/r (pr, bl, tr...) fica junta;
+   pelo menos 3 letras antes e 2 depois da quebra. O texto exibido não muda — só ganha lugares possíveis de quebra. */
+(function () {
+  'use strict';
+  const SHY = '­';
+  const VOG = 'aeiouáéíóúâêôãõàüy';
+  const ehV = (c) => VOG.indexOf(c) >= 0;
+  const JUNTOS = { ch: 1, lh: 1, nh: 1, qu: 1, gu: 1 };
+  const grupo = (a, b) => JUNTOS[a + b] || ('bcdfgkptv'.indexOf(a) >= 0 && (b === 'l' || b === 'r'));
+  function quebras(w) {
+    const l = w.toLowerCase();
+    const v = [];
+    for (let i = 0; i < l.length; i++) {
+      let vog = ehV(l[i]);
+      if (vog && l[i] === 'u' && i > 0 && (l[i - 1] === 'q' || l[i - 1] === 'g') && i + 1 < l.length && ehV(l[i + 1])) vog = false; /* qu/gu + vogal */
+      v.push(vog);
+    }
+    const nucleos = [];
+    for (let i = 0; i < l.length; i++) if (v[i] && (i === 0 || !v[i - 1])) { let f = i; while (f + 1 < l.length && v[f + 1]) f++; nucleos.push([i, f]); i = f; }
+    const pos = [];
+    for (let k = 0; k + 1 < nucleos.length; k++) {
+      const ini = nucleos[k][1] + 1, fim = nucleos[k + 1][0];
+      const c = l.slice(ini, fim);
+      let corte;
+      if (c.length === 1) corte = ini;
+      else if (c.length === 2) corte = grupo(c[0], c[1]) ? ini : ini + 1;
+      else { const a = c[c.length - 2], b = c[c.length - 1]; corte = grupo(a, b) ? fim - 2 : fim - 1; }
+      if (/^(sub|ab|ob)/.test(l) && ini <= 3 && corte < 3 && /^(sub|ab|ob)[lr]/.test(l)) corte = l.indexOf(l.match(/^(sub|ab|ob)/)[1]) + l.match(/^(sub|ab|ob)/)[1].length; /* sub-lin..., ab-rogar */
+      if (corte >= 3 && l.length - corte >= 2) pos.push(corte);
+    }
+    return pos;
+  }
+  function hifenizar(palavra) {
+    if (palavra.indexOf(SHY) >= 0 || /[A-ZÀ-Ý]{2,}/.test(palavra)) return palavra; /* siglas ficam inteiras */
+    const p = quebras(palavra);
+    if (!p.length) return palavra;
+    let out = '', ant = 0;
+    p.forEach((i) => { out += palavra.slice(ant, i) + SHY; ant = i; });
+    return out + palavra.slice(ant);
+  }
+  const RE = /[A-Za-zÀ-ÖØ-öø-ÿ]{5,}/g;
+  function tratar(el) {
+    if (!el || el.classList.contains('fcx-int')) return;
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement && n.parentElement.closest('button, input, textarea, select, code')) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+    const nos = []; while (w.nextNode()) nos.push(w.currentNode);
+    nos.forEach((n) => { const t = n.nodeValue; if (!RE.test(t)) { RE.lastIndex = 0; return; } RE.lastIndex = 0; const novo = t.replace(RE, hifenizar); if (novo !== t) n.nodeValue = novo; });
+  }
+  window.plHifenizarFrente_ = tratar;
+  window.plQuebrasSilabicas_ = quebras;
+  let obs = null;
+  function ligar() {
+    const el = document.getElementById('fcCardFrente');
+    if (!el) return false;
+    const rodar = () => { obs.disconnect(); try { tratar(el); } catch (e) { /* ignora */ } obs.observe(el, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class'] }); };
+    obs = new MutationObserver(rodar);
+    rodar();
+    return true;
+  }
+  if (!ligar()) document.addEventListener('DOMContentLoaded', ligar);
+})();
+</script>
 </body>
 </html>
