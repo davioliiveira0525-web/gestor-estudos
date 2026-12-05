@@ -70,6 +70,42 @@
        foram gerados automaticamente (datas presumidas) e não contam em histórico, frequência nem desempenho. */
     window.GR_DIAS_ANULADOS = ['2026-12-04'];
     window.GR_DIA_ANULADO = function (d) { return (window.GR_DIAS_ANULADOS || []).indexOf(String(d || '').slice(0, 10)) >= 0; };
+    /* Grifo único (05/12/2026): um trecho nunca recebe dois grifos.
+       Marcadores: **negrito** ==marca-texto== __sublinhado__ ~~riscado~~ e [trecho corrigido].
+       Quando um grifo fica dentro de outro (ou cruza com outro), vale o de fora; os marcadores de dentro
+       são retirados, sem mexer em nenhuma palavra. Pareamento igual ao dos conversores (esquerda para direita). */
+    window.fcGrifoUnico = function (txt, comColchete) {
+      const s = String(txt == null ? '' : txt);
+      if (!/\*\*|==|__|~~|\[/.test(s)) return s;
+      const RE = comColchete === false ? /\*\*|==|(?<!_)__(?!_)|~~/g : /\*\*|==|(?<!_)__(?!_)|~~|\[|\]/g;
+      const trecho = (seg) => {
+        const tk = []; let m; RE.lastIndex = 0;
+        while ((m = RE.exec(seg))) tk.push({ i: m.index, t: m[0], par: -1 });
+        if (tk.length < 4) return seg;
+        // pareia cada tipo como os conversores: 1º com 2º, 3º com 4º… ; colchete com o próximo "]"
+        let colch = -1;
+        tk.forEach((k, n) => {
+          if (k.t === '[') { if (colch < 0) colch = n; return; }
+          if (k.t === ']') { if (colch >= 0 && k.i > tk[colch].i + 1) { tk[colch].par = n; k.par = colch; } colch = -1; return; }
+        });
+        ['**', '==', '__', '~~'].forEach((tipo) => {
+          let ab = -1;
+          tk.forEach((k, n) => { if (k.t !== tipo) return; if (ab < 0) ab = n; else if (k.i > tk[ab].i + 2) { tk[ab].par = n; k.par = ab; ab = -1; } });
+        });
+        // percorre: grifo que abre com outro grifo ativo é retirado (vale o de fora)
+        const ativos = new Set(), tirar = new Set();
+        tk.forEach((k, n) => {
+          if (k.par < 0) return;
+          if (k.par > n) { if (ativos.size) { tirar.add(n); tirar.add(k.par); } else ativos.add(n); }
+          else ativos.delete(k.par);
+        });
+        if (!tirar.size) return seg;
+        let out = '', pos = 0;
+        tk.forEach((k, n) => { if (tirar.has(n)) { out += seg.slice(pos, k.i); pos = k.i + k.t.length; } });
+        return out + seg.slice(pos);
+      };
+      return s.split(/(\r?\n|\s\|\s)/).map((seg, n) => (n % 2 ? seg : trecho(seg))).join('');
+    };
   </script>
   <script>
   (function () {
@@ -10176,7 +10212,7 @@
 
     function formatarTextoDidaticoEmAula_(textoBruto) {
       if (!textoBruto) return '';
-      const linhas = String(textoBruto)
+      const linhas = window.fcGrifoUnico(String(textoBruto), true)
         .split(/\r?\n/)
         .map(l => l.trim())
         .filter(Boolean);
@@ -12118,8 +12154,8 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
             id_materia: item.idMateria,
             id_topico: item.idTopico,
             tipo: item.tipo,
-            frente: item.frente.trim(),
-            verso: item.verso.trim(),
+            frente: (window.fcGrifoUnico ? window.fcGrifoUnico(item.frente.trim(), true) : item.frente.trim()), /* grifo único já na gravação */
+            verso: (window.fcGrifoUnico ? window.fcGrifoUnico(item.verso.trim(), true) : item.verso.trim()),
             tags: tagsFinais,
             opcoes: [],
             etapa: 1,
@@ -12340,8 +12376,8 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
           id_materia,
           id_topico,
           tipo,
-          frente,
-          verso,
+          frente: (window.fcGrifoUnico ? window.fcGrifoUnico(frente, true) : frente),
+          verso: (window.fcGrifoUnico ? window.fcGrifoUnico(verso, true) : verso),
           tags: tagsFinais,
           opcoes: [],
           etapa: 1,
@@ -16895,11 +16931,11 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
   const RE_TEM_MARKUP = /\*\*|==|__|~~|\{\{(?:vm|vd|az|lj|rx|cz)::/;
 
   function aplicarMarkupEscapado(s) {
-    return String(s)
+    return window.fcGrifoUnico(String(s), false)
       .replace(/\{\{(vm|vd|az|lj|rx|cz)::([\s\S]*?)\}\}/g, '<span class="fc-mk-$1">$2</span>')
       .replace(/\*\*([\s\S]+?)\*\*/g, '<span class="fc-destaque-conceito">$1</span>')
       .replace(/==([\s\S]+?)==/g, '<mark class="fc-mk-hl">$1</mark>')
-      .replace(/__([\s\S]+?)__/g, '<u>$1</u>')
+      .replace(/(?<!_)__(?!_)([\s\S]+?)(?<!_)__(?!_)/g, '<u>$1</u>') /* lacunas "____" de enunciado não viram sublinhado */
       .replace(/~~([\s\S]+?)~~/g, '<span class="fc-mk-risc">$1</span>');
   }
 
@@ -16915,7 +16951,7 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
 
   window.formatarTextoDidaticoEmAula_ = function (textoBruto) {
     if (!textoBruto) return '';
-    const linhas = String(textoBruto).split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    const linhas = window.fcGrifoUnico(String(textoBruto), true).split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
     return linhas.map((linha) => {
       let f = esc(linha).replace(/\[([^\]]+)\]/g, '<span class="fc-destaque-correto">$1</span>');
       f = aplicarMarkupEscapado(f);
@@ -17568,7 +17604,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
     for (const it of alterados) {
       const tags = [it.seqTag, String(it.tags || '').trim()].filter(Boolean).join(', ');
       const { error } = await supabaseClient.from('flashcards').update({
-        tipo: it.tipo, frente: String(it.frente).trim(), verso: montarVerso(it.tipo, it), tags
+        tipo: it.tipo, frente: (window.fcGrifoUnico ? window.fcGrifoUnico(String(it.frente).trim(), true) : String(it.frente).trim()), verso: (window.fcGrifoUnico ? window.fcGrifoUnico(montarVerso(it.tipo, it), true) : montarVerso(it.tipo, it)), tags
       }).eq('id', it.id);
       if (error) falhas++; else ok++;
     }
@@ -24063,7 +24099,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
 
   const escH = (s) => (typeof esc === 'function' ? esc(s) : String(s == null ? '' : s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])));
   const F = (t) => window.formatarTextoDidaticoEmAula_(String(t || '').replace(/^\s*\*\s+/gm, '• ').replace(/\s+\/\s+(?=(•|✔|✘|Em uma frase|Não confunda|Pergunta-atalho|Resposta))/g, '\n'));
-  const MD = (t) => (typeof window.fcxAplicarMarkupEscapado === 'function' ? window.fcxAplicarMarkupEscapado(escH(t)) : escH(t))
+  const MD = (t) => (typeof window.fcxAplicarMarkupEscapado === 'function' ? window.fcxAplicarMarkupEscapado(escH(window.fcGrifoUnico(t, true))) : escH(window.fcGrifoUnico(t, true)))
     .replace(/\[([^\]]+)\]/g, '<span class="fc-destaque-correto">$1</span>');
 
   /* ---------- origem dupla ---------- */
@@ -24205,7 +24241,8 @@ FORMATO (uma linha por cartão, separador ;): TIPO;FRENTE;VERSO;TAGS
 Frente C/E: até 25 palavras. Decoreba: contexto + pergunta, até 30 palavras.
 VERSO (rótulos separados por " | "; nunca use "|" dentro do texto; grifos obrigatórios em TODOS os campos: **negrito**, ==marca-texto==, __sublinhado__):
 Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirmação correta: frase com o trecho corrigido (ou o núcleo verdadeiro) entre [colchetes] | Bizu: claro e autoexplicativo, com as palavras-chave grifadas | Análise: ✔/✘ "trecho" → explicação simples (uma linha por trecho) e "Em uma frase: ..." | Exemplo: caso concreto em 3 parágrafos | Atenção à prova: uma linha por banca ("Cebraspe: ...", "FGV: ...", "Vunesp: ...") + "Para qualquer banca: ..." (síntese transversal, com Pergunta-atalho: e Resposta:) | Fundamento: dispositivo | PDF Base: pág. X | PDF Aprimorado: pág. Y | Termos Jurídicos: termo: definição.
-(Decoreba usa "Resumo:" como resposta e "Explicação:" no lugar de "Análise:"; sem Gabarito.)`;
+(Decoreba usa "Resumo:" como resposta e "Explicação:" no lugar de "Análise:"; sem Gabarito.)
+REGRA DO GRIFO ÚNICO: cada trecho recebe UM só grifo. Nunca coloque um grifo dentro de outro nem cruzado com outro: proibido [**x**], **[x]**, **==x==**, ==**x**==, __**x**__, **__x__**. Na Afirmação correta, o trecho corrigido vai só entre [colchetes], sem ** nem == dentro. Lacunas de enunciado: ____ (4 ou mais sublinhados), nunca __.`;
   };
 
   /* ---------- defesa: nenhum cartão de tipo excluído entra no baralho local ---------- */
@@ -24315,7 +24352,7 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
   'use strict';
   const escH = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   const MK = (t) => {
-    let h = escH(t)
+    let h = escH(window.fcGrifoUnico(t, true))
       .replace(/~~([\s\S]+?)~~/g, '<span class="fc-mk-risc">$1</span>');
     h = typeof window.fcxAplicarMarkupEscapado === 'function' ? window.fcxAplicarMarkupEscapado(h) : h;
     return h.replace(/\[([^\]]+)\]/g, '<span class="fc-destaque-correto">$1</span>');
@@ -24450,7 +24487,7 @@ Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirm
         });
         { /* 05/12/2026: bancas recolhíveis — só o nome e a quantidade; clique abre só as proposições dessa banca */
           const qtd = nq ? nq + (nq > 1 ? ' proposições' : ' proposição') + ' da matriz' : (nfr ? nfr + (nfr > 1 ? ' frases que a banca usou' : ' frase que a banca usou') : (frs ? 'frases que a banca usou' : ''));
-          h += '<div class="fc4-banca pl-acc"><button type="button" class="fc4-banca-n pl-acc-cab" aria-expanded="false" onclick="plAcordeao(this)">' + escH(nome) + (qtd ? '<span>' + qtd + '</span>' : '') + '<i class="pl-acc-seta" aria-hidden="true"></i></button>' +
+          h += '<div class="fc4-banca pl-acc"><button type="button" class="fc4-banca-n pl-acc-cab" aria-expanded="false" onclick="plAcordeao(this)"><span class="pl-acc-nome">' + escH(nome) + '</span>' + (qtd ? '<span>' + qtd + '</span>' : '') + '<i class="pl-acc-seta" aria-hidden="true"></i></button>' +
             '<div class="pl-acc-corpo"><div>' + frs + (solto.length ? P(solto.join('; ')) : '') + (peg ? '<p class="fc4-peg"><b>Pegadinha:</b> ' + MK(peg) + '</p>' : '') + '</div></div></div>';
         }
         return;
@@ -26575,16 +26612,34 @@ html.dark .lu-mob-resumo > div { background: rgba(255, 255, 255, .04); border: 1
    05/12/2026 · LEITURA SEM OBSTÁCULOS
    Regra: nenhum componente flutuante fica na frente do cartão, esconde texto ou atrapalha a resolução.
    ===================================================================== */
-/* 1) Grifo único: grifo dentro de grifo (**==x==**, ==**x**==, __==x==__…) não ganha um segundo fundo/traço */
-html body #fcCardShell.fc-card-shell mark.fc-mk-hl .fc-destaque-conceito,
-html body #fcCardShell.fc-card-shell .fc-destaque-conceito mark.fc-mk-hl,
-html body #fcCardShell.fc-card-shell mark.fc-mk-hl mark.fc-mk-hl,
-html body #fcCardShell.fc-card-shell .fc-destaque-conceito .fc-destaque-conceito,
-html body #fcCardShell.fc-card-shell u mark.fc-mk-hl,
-html body #fcCardShell.fc-card-shell u .fc-destaque-conceito,
-html body #fcCardShell.fc-card-shell mark.fc-mk-hl u,
-html body #fcCardShell.fc-card-shell .fc-destaque-conceito u,
-html body #fcCardShell.fc-card-shell u u {
+/* 1) Grifo único: grifo dentro de grifo ([**x**], **==x==**, ==**x**==, __==x==__…) não ganha um segundo fundo/traço.
+      A correção de verdade está em window.fcGrifoUnico (retira os marcadores de dentro antes de converter);
+      esta regra é só a rede de segurança para qualquer HTML que chegue pronto. */
+html body :is(#fcCardShell, *) .fc-destaque-conceito .fc-destaque-conceito,
+html body :is(#fcCardShell, *) .fc-destaque-conceito mark.fc-mk-hl,
+html body :is(#fcCardShell, *) .fc-destaque-conceito .fc-destaque-correto,
+html body :is(#fcCardShell, *) .fc-destaque-conceito .fc-mk-risc,
+html body :is(#fcCardShell, *) .fc-destaque-conceito u,
+html body :is(#fcCardShell, *) mark.fc-mk-hl .fc-destaque-conceito,
+html body :is(#fcCardShell, *) mark.fc-mk-hl mark.fc-mk-hl,
+html body :is(#fcCardShell, *) mark.fc-mk-hl .fc-destaque-correto,
+html body :is(#fcCardShell, *) mark.fc-mk-hl .fc-mk-risc,
+html body :is(#fcCardShell, *) mark.fc-mk-hl u,
+html body :is(#fcCardShell, *) .fc-destaque-correto .fc-destaque-conceito,
+html body :is(#fcCardShell, *) .fc-destaque-correto mark.fc-mk-hl,
+html body :is(#fcCardShell, *) .fc-destaque-correto .fc-destaque-correto,
+html body :is(#fcCardShell, *) .fc-destaque-correto .fc-mk-risc,
+html body :is(#fcCardShell, *) .fc-destaque-correto u,
+html body :is(#fcCardShell, *) .fc-mk-risc .fc-destaque-conceito,
+html body :is(#fcCardShell, *) .fc-mk-risc mark.fc-mk-hl,
+html body :is(#fcCardShell, *) .fc-mk-risc .fc-destaque-correto,
+html body :is(#fcCardShell, *) .fc-mk-risc .fc-mk-risc,
+html body :is(#fcCardShell, *) .fc-mk-risc u,
+html body :is(#fcCardShell, *) u .fc-destaque-conceito,
+html body :is(#fcCardShell, *) u mark.fc-mk-hl,
+html body :is(#fcCardShell, *) u .fc-destaque-correto,
+html body :is(#fcCardShell, *) u .fc-mk-risc,
+html body :is(#fcCardShell, *) u u {
   background: none !important; color: inherit !important; padding: 0 !important; margin: 0 !important; border: 0 !important;
   border-radius: 0 !important; box-shadow: none !important; text-decoration: none !important; font-weight: inherit !important;
 }
@@ -26663,6 +26718,25 @@ html:not(.dark) .pl-mini { background: #FFFFFF; border-color: #e6e4dd; color: #1
 .fc4-banca.pl-acc, .fc3-banca.pl-acc { transition: border-color .2s ease; }
 .fc4-banca.pl-acc:not(.aberta):hover, .fc3-banca.pl-acc:not(.aberta):hover { border-color: rgba(61, 123, 255, .55); }
 @media print { .pl-acc-corpo { grid-template-rows: 1fr !important; } .pl-acc-seta { display: none; } }
+.pl-acc-nome { white-space: nowrap; }
+.fc4-banca-n .pl-acc-nome { font-size: inherit; font-weight: inherit; color: inherit; }
+.pl-acc-cab { flex-wrap: wrap; row-gap: 2px; }
+.pl-acc-cab > span:not(.pl-acc-nome), .pl-acc-qtd { white-space: nowrap; }
+
+/* 5) Auditoria 05/12/2026 — celular */
+/* o rodapé de respostas é "grudado" no fim da tela; herdava fundo transparente do papel e o texto passava por trás dos botões */
+#fcCardShell > #fcCardRodape { background: #EFEBE2 !important; box-shadow: 0 -8px 14px -10px rgba(30, 34, 48, .35); }
+@media (max-width: 767px) {
+  /* mais largura útil para o texto (caixas dentro de caixas comiam a coluna) */
+  #fcCardShell .fc4-box { padding: 14px 12px; border-radius: 12px; }
+  #fcCardShell .fc4-sub { padding: 12px; }
+  #fcCardShell .fc4-banca { padding: 11px 12px; }
+  #fcCardShell .fc4-transv { padding: 12px; }
+  #fcCardShell .fc4-engana { padding: 10px 12px; }
+  /* barra do cronômetro + abas Frente/Verso/Detalhado: grudava em top:0, escondida atrás do cabeçalho; agora fica logo abaixo dele, opaca */
+  #fcSessaoPlayer .fc-mob-barra { top: var(--pl-cab-h, 0px) !important; }
+  html body #fcCardShell .fc4 p, html body #fcCardShell .fc4 .fc4-txt, html body #fcCardShell .fc4 li { text-align: left !important; text-align-last: auto !important; hyphens: auto; -webkit-hyphens: auto; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .pl-mini.on { animation: none !important; } .pl-acc-corpo, .pl-acc-seta, .pl-mini .tr i { transition: none !important; }
@@ -27039,6 +27113,9 @@ window.plAcordeao = function (btn) {
     if (document.hidden) return;
     const pl = $('fcSessaoPlayer'); if (!pl || pl.classList.contains('hidden')) return;
     montar(); ajustarGlossario(); medir(); copiar();
+    const cab = $('appHeaderPrincipal');   /* altura do cabeçalho grudado (celular), para a barra do cartão ficar logo abaixo */
+    const h = cab && getComputedStyle(cab).position === 'sticky' ? Math.round(cab.getBoundingClientRect().height) + 'px' : '0px';
+    if (document.documentElement.style.getPropertyValue('--pl-cab-h') !== h) document.documentElement.style.setProperty('--pl-cab-h', h);
   }, 400);
 })();
 </script>
