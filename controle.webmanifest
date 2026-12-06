@@ -1,0 +1,17 @@
+{
+  "name": "Controle · Gestor de Estudo",
+  "short_name": "Controle",
+  "description": "Controle remoto da plataforma de estudos: responda os cartões e navegue pelo celular ou tablet enquanto o conteúdo fica no monitor.",
+  "id": "/controle.html",
+  "start_url": "/controle.html",
+  "scope": "/controle",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#05060B",
+  "theme_color": "#05060B",
+  "lang": "pt-BR",
+  "icons": [
+    { "src": "/controle-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/controle-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

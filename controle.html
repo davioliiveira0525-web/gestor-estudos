@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Controle · Gestor de Estudo</title>
+  <meta name="theme-color" content="#05060B">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="/controle.webmanifest">
+  <link rel="icon" type="image/png" href="/controle-icon-192.png">
+  <link rel="apple-touch-icon" href="/controle-icon-192.png">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+/* =====================================================================
+   CONTROLE REMOTO DO GESTOR DE ESTUDO (06/12/2026)
+   O conteúdo fica no monitor; aqui ficam só os botões.
+   Identidade: preto, vermelho (#F5222D) e azul (#3D7BFF).
+   ===================================================================== */
+:root {
+  --bg: #05060B; --sup: #0C0E16; --sup2: #141824; --sup3: #1C2130; --borda: rgba(255, 255, 255, .08);
+  --txt: #EEF1F7; --txt2: #A3AABB; --txt3: #6E768A;
+  --azul: #3D7BFF; --azul2: #7FA6FF; --verm: #F5222D; --verm2: #FF5C63; --ambar: #F5A524;
+  --raio: 16px; --mono: ui-monospace, 'SF Mono', 'Roboto Mono', monospace;
+  --sa-t: env(safe-area-inset-top, 0px); --sa-b: env(safe-area-inset-bottom, 0px);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--txt); font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; -webkit-font-smoothing: antialiased; overscroll-behavior: none; }
+body { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
+button:disabled { opacity: .32; cursor: default; }
+[hidden] { display: none !important; }
+.tela { position: fixed; inset: 0; display: flex; flex-direction: column; padding-top: var(--sa-t); }
+
+/* ---------- pareamento ---------- */
+#telaPar { align-items: center; justify-content: center; padding: calc(24px + var(--sa-t)) 22px calc(24px + var(--sa-b)); gap: 22px; text-align: center; overflow-y: auto; }
+.marca { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.marca-ico { width: 72px; height: 72px; border-radius: 20px; background: var(--sup2); border: 1px solid var(--borda); display: grid; place-items: center; }
+.marca h1 { margin: 0; font-size: 24px; letter-spacing: -.01em; }
+.marca p { margin: 0; color: var(--txt2); font-size: 15px; line-height: 1.45; max-width: 340px; }
+.cod { display: flex; gap: 8px; justify-content: center; }
+.cod input { width: 46px; height: 60px; border-radius: 12px; border: 1px solid var(--borda); background: var(--sup2); color: var(--txt); text-align: center; font: 700 28px var(--mono); caret-color: var(--azul); }
+.cod input:focus { outline: 2px solid var(--azul); outline-offset: 1px; }
+.cod input:nth-child(3) { margin-right: 10px; }
+.btn-pri { height: 54px; padding: 0 28px; border-radius: 14px; background: var(--verm); color: #0B0D13; font-weight: 800; font-size: 16px; letter-spacing: .02em; min-width: 240px; }
+.msg { min-height: 22px; font-size: 14px; color: var(--txt2); max-width: 360px; line-height: 1.45; }
+.msg.erro { color: var(--verm2); }
+.dica { font-size: 13px; color: var(--txt3); max-width: 360px; line-height: 1.5; }
+.dica b { color: var(--txt2); }
+
+/* ---------- topo ---------- */
+.topo { display: flex; align-items: center; gap: 8px; padding: 8px 10px 6px; flex: none; }
+.estado { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1; padding: 8px 12px; border-radius: 999px; background: var(--sup); border: 1px solid var(--borda); font-size: 13px; color: var(--txt2); }
+.estado i { width: 9px; height: 9px; border-radius: 50%; background: #565E72; flex: none; }
+.estado span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.estado.ok i { background: var(--azul); box-shadow: 0 0 0 4px rgba(61, 123, 255, .22); }
+.estado.alerta i { background: var(--ambar); }
+.estado.erro i { background: var(--verm); }
+.ico-btn { width: 42px; height: 42px; border-radius: 12px; background: var(--sup); border: 1px solid var(--borda); display: grid; place-items: center; flex: none; }
+.ico-btn svg { width: 20px; height: 20px; }
+.ctx { padding: 0 14px 6px; flex: none; min-height: 18px; display: flex; flex-direction: column; gap: 2px; }
+.ctx .l1 { font-size: 12px; color: var(--txt3); font-family: var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: .02em; }
+.ctx .l2 { font-size: 13px; color: var(--txt2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ctx .l2 b { color: var(--azul2); font-weight: 600; }
+
+/* ---------- painéis ---------- */
+.paineis { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr; }
+.painel { min-height: 0; overflow-y: auto; padding: 6px 12px 14px; display: flex; flex-direction: column; gap: 12px; }
+body:not(.largo) .painel:not(.on) { display: none; }
+body.largo .paineis { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 4px; }
+body.largo #pCartao { border-right: 1px solid var(--borda); }
+body.largo .painel.lado:not(.on) { display: none; }
+.rot { font: 600 11px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--txt3); margin: 4px 2px -4px; }
+
+/* ---------- abas de baixo ---------- */
+.abas { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 8px 10px calc(8px + var(--sa-b)); border-top: 1px solid var(--borda); background: var(--sup); }
+body.largo .abas { grid-template-columns: repeat(2, 1fr); }
+body.largo .abas [data-aba="cartao"] { display: none; }
+.abas button { height: 50px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 12px; font-weight: 600; color: var(--txt3); }
+.abas button svg { width: 20px; height: 20px; }
+.abas button.on { background: var(--sup3); color: var(--txt); }
+.abas button.on svg { color: var(--verm); }
+
+/* ---------- botões grandes ---------- */
+.b { position: relative; border-radius: var(--raio); background: var(--sup2); border: 1px solid var(--borda); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-weight: 700; transition: transform .08s, filter .08s; }
+.b:active:not(:disabled), .b.apertado { transform: scale(.97); filter: brightness(1.25); }
+.b small { font-weight: 500; font-size: 12px; opacity: .78; }
+.duplo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.triplo { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.gigante { height: clamp(150px, 34vh, 320px); font-size: clamp(22px, 6.4vw, 34px); letter-spacing: .04em; }
+.alto { height: clamp(96px, 17vh, 150px); font-size: 18px; }
+.medio { height: 56px; font-size: 15px; }
+.b-certo { background: linear-gradient(180deg, #2F6BEF, #1F4FC4); border-color: #4A86FF; color: #fff; }
+.b-errado { background: linear-gradient(180deg, #E21B27, #B5121C); border-color: #FF4A55; color: #fff; }
+.b-repetir { background: rgba(245, 34, 45, .16); border-color: rgba(245, 34, 45, .55); color: #FF8A90; }
+.b-dificil { background: rgba(245, 165, 36, .14); border-color: rgba(245, 165, 36, .55); color: #FFC867; }
+.b-dominado { background: rgba(61, 123, 255, .18); border-color: rgba(61, 123, 255, .6); color: #A9C3FF; }
+.b-virar { background: linear-gradient(180deg, #2F6BEF, #1F4FC4); border-color: #4A86FF; color: #fff; }
+.linha { display: flex; gap: 8px; flex-wrap: wrap; }
+.linha > .b { flex: 1 1 0; min-width: 0; }
+.pilula { height: 46px; padding: 0 12px; border-radius: 12px; background: var(--sup2); border: 1px solid var(--borda); font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.pilula:active:not(:disabled) { filter: brightness(1.3); }
+
+/* seções do verso */
+.secoes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.sec { min-height: 58px; padding: 8px 12px; border-radius: 14px; background: var(--sup2); border: 1px solid var(--borda); display: flex; align-items: center; gap: 10px; text-align: left; font-size: 15px; font-weight: 650; }
+.sec svg { width: 20px; height: 20px; flex: none; color: var(--txt3); }
+.sec.prio { border-color: rgba(245, 34, 45, .38); }
+.sec.prio svg { color: var(--verm2); }
+.sec.on { background: rgba(61, 123, 255, .2); border-color: var(--azul); }
+.sec.on svg { color: var(--azul2); }
+.sec:active:not(:disabled) { filter: brightness(1.3); }
+
+/* alternativas (lacunas / seleção) */
+.alts { display: flex; flex-direction: column; gap: 8px; }
+.alt { min-height: 54px; padding: 10px 14px; border-radius: 14px; background: var(--sup2); border: 1px solid var(--borda); display: flex; align-items: center; gap: 12px; text-align: left; font-size: 15px; line-height: 1.35; }
+.alt .n { flex: none; width: 28px; height: 28px; border-radius: 8px; background: var(--sup3); display: grid; place-items: center; font: 700 13px var(--mono); }
+.alt.m { border-color: var(--azul); background: rgba(61, 123, 255, .16); }
+.alt.m .n { background: var(--azul); color: #fff; }
+
+/* touchpad de rolagem */
+.pad-area { display: flex; gap: 8px; }
+.pad { flex: 1; min-height: 150px; border-radius: var(--raio); border: 1px dashed rgba(255, 255, 255, .16); background: repeating-linear-gradient(180deg, transparent 0 22px, rgba(255, 255, 255, .025) 22px 23px), var(--sup); touch-action: none; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 6px; color: var(--txt3); font-size: 13px; text-align: center; padding: 10px; }
+.pad.ativo { border-color: var(--azul); color: var(--azul2); background: repeating-linear-gradient(180deg, transparent 0 22px, rgba(61, 123, 255, .06) 22px 23px), var(--sup); }
+.pad svg { width: 26px; height: 26px; }
+.pad-btns { display: flex; flex-direction: column; gap: 8px; width: 64px; }
+.pad-btns .b { flex: 1; font-size: 20px; }
+#pCartao .pad { min-height: clamp(130px, 22vh, 220px); }
+
+/* direcional */
+.dpad { position: relative; width: min(78vw, 300px); aspect-ratio: 1; margin: 4px auto 0; }
+.dpad .b { position: absolute; width: 33.4%; height: 33.4%; font-size: 26px; border-radius: 18px; }
+.dpad [data-a="cima"] { left: 33.3%; top: 0; }
+.dpad [data-a="baixo"] { left: 33.3%; bottom: 0; }
+.dpad [data-a="esq"] { left: 0; top: 33.3%; }
+.dpad [data-a="dir"] { right: 0; top: 33.3%; }
+.dpad [data-a="confirmar"] { left: 33.3%; top: 33.3%; border-radius: 50%; background: var(--azul); border-color: #6F9CFF; color: #fff; font-size: 16px; letter-spacing: .06em; }
+body.largo .dpad { width: min(40vw, 290px); }
+
+.areas { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+.areas .pilula.on { background: rgba(245, 34, 45, .16); border-color: rgba(245, 34, 45, .6); color: #FFB3B7; }
+.vazio { padding: 26px 18px; border-radius: var(--raio); border: 1px dashed rgba(255, 255, 255, .14); text-align: center; display: flex; flex-direction: column; gap: 10px; align-items: center; color: var(--txt2); font-size: 14px; line-height: 1.5; }
+.vazio b { color: var(--txt); font-size: 16px; }
+.frente { font-size: 13px; color: var(--txt3); line-height: 1.45; padding: 0 2px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* mais */
+.grade { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.opcao { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--sup2); border: 1px solid var(--borda); font-size: 15px; }
+.opcao small { display: block; color: var(--txt3); font-size: 12px; margin-top: 2px; }
+.chave { min-width: 86px; height: 36px; border-radius: 999px; border: 1px solid var(--borda); background: var(--sup3); color: var(--txt2); font-weight: 600; font-size: 13px; }
+.chave.on { background: var(--azul); border-color: var(--azul); color: #fff; }
+.seg { display: flex; gap: 4px; background: var(--sup3); border-radius: 999px; padding: 3px; }
+.seg button { height: 30px; padding: 0 12px; border-radius: 999px; font-size: 13px; color: var(--txt2); font-weight: 600; }
+.seg button.on { background: var(--azul); color: #fff; }
+.perigo { color: var(--verm2); border-color: rgba(245, 34, 45, .45); }
+.perigo.conf { background: var(--verm); color: #0B0D13; }
+
+#aviso { position: fixed; left: 50%; bottom: calc(86px + var(--sa-b)); transform: translateX(-50%) translateY(10px); background: #1C2130; border: 1px solid var(--borda); color: var(--txt); padding: 10px 16px; border-radius: 12px; font-size: 14px; max-width: calc(100vw - 32px); text-align: center; opacity: 0; transition: opacity .18s, transform .18s; pointer-events: none; z-index: 10; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); }
+#aviso.on { opacity: 1; transform: translateX(-50%); }
+@media (prefers-reduced-motion: reduce) { .b, #aviso { transition: none; } }
+@media (max-height: 640px) { .gigante { height: clamp(120px, 30vh, 240px); } .dpad { width: min(64vw, 240px); } }
+</style>
+</head>
+<body>
+
+<!-- ===================== PAREAMENTO ===================== -->
+<section id="telaPar" class="tela" hidden>
+  <div class="marca">
+    <div class="marca-ico" aria-hidden="true">
+      <svg width="40" height="40" viewBox="0 0 48 48" fill="none"><rect x="17" y="4" width="14" height="14" rx="3" fill="#F5222D"/><rect x="17" y="30" width="14" height="14" rx="3" fill="#F5222D"/><rect x="4" y="17" width="14" height="14" rx="3" fill="#3D7BFF"/><rect x="30" y="17" width="14" height="14" rx="3" fill="#3D7BFF"/><circle cx="24" cy="24" r="4.5" fill="#EEF1F7"/></svg>
+    </div>
+    <h1>Controle do Gestor de Estudo</h1>
+    <p>O conteúdo fica no monitor do computador; este aparelho vira o seu controle remoto.</p>
+  </div>
+  <div class="cod" id="codBox" role="group" aria-label="Código de pareamento de 6 dígitos">
+    <input inputmode="numeric" maxlength="1" aria-label="Dígito 1" autocomplete="one-time-code">
+    <input inputmode="numeric" maxlength="1" aria-label="Dígito 2">
+    <input inputmode="numeric" maxlength="1" aria-label="Dígito 3">
+    <input inputmode="numeric" maxlength="1" aria-label="Dígito 4">
+    <input inputmode="numeric" maxlength="1" aria-label="Dígito 5">
+    <input inputmode="numeric" maxlength="1" aria-label="Dígito 6">
+  </div>
+  <button type="button" class="btn-pri" id="btnParear">Conectar</button>
+  <div class="msg" id="msgPar" role="status"></div>
+  <div class="dica">No computador, abra a plataforma e vá em <b>Ajustes › Controle pelo celular ou tablet</b>. Aponte a câmera para o QR code — ou digite aqui o código de 6 dígitos.</div>
+</section>
+
+<!-- ===================== CONTROLE ===================== -->
+<section id="telaCtl" class="tela" hidden>
+  <header class="topo">
+    <div class="estado" id="estado" role="status"><i></i><span id="estadoTxt">Conectando…</span></div>
+    <button type="button" class="ico-btn" id="btnTela" aria-label="Tela cheia neste aparelho">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+    </button>
+  </header>
+  <div class="ctx"><div class="l1" id="ctx1"></div><div class="l2" id="ctx2"></div></div>
+
+  <main class="paineis">
+    <!-- CARTÃO -->
+    <section class="painel on" id="pCartao" aria-label="Cartão">
+      <div id="cDin" style="display:flex;flex-direction:column;gap:12px"></div>
+      <div id="cPad" hidden>
+        <div class="rot">Mover pelo cartão</div>
+        <div class="pad-area" style="margin-top:10px">
+          <div class="pad" data-pad="1" aria-label="Área de rolagem: arraste para rolar o cartão no computador">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M7 8l5-5 5 5M7 16l5 5 5-5"/></svg>
+            Arraste para rolar
+          </div>
+          <div class="pad-btns">
+            <button type="button" class="b" data-a="rolar_cima" data-rep="1" aria-label="Rolar uma tela para cima">▲</button>
+            <button type="button" class="b" data-a="rolar_baixo" data-rep="1" aria-label="Rolar uma tela para baixo">▼</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- NAVEGAR -->
+    <section class="painel lado" id="pNav" aria-label="Navegar">
+      <div class="dpad">
+        <button type="button" class="b" data-a="cima" data-rep="1" aria-label="Subir">▲</button>
+        <button type="button" class="b" data-a="esq" data-rep="1" aria-label="Esquerda">◀</button>
+        <button type="button" class="b" data-a="confirmar" aria-label="Confirmar / clicar">OK</button>
+        <button type="button" class="b" data-a="dir" data-rep="1" aria-label="Direita">▶</button>
+        <button type="button" class="b" data-a="baixo" data-rep="1" aria-label="Descer">▼</button>
+      </div>
+      <div class="triplo">
+        <button type="button" class="b medio" data-a="voltar">Voltar</button>
+        <button type="button" class="b medio" data-a="subaba_ant">◂ Sub-aba</button>
+        <button type="button" class="b medio" data-a="subaba_prox">Sub-aba ▸</button>
+      </div>
+      <div class="pad-area">
+        <div class="pad" data-pad="1" style="min-height:120px" aria-label="Área de rolagem: arraste para rolar a página no computador">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M7 8l5-5 5 5M7 16l5 5 5-5"/></svg>
+          Arraste para rolar a página
+        </div>
+        <div class="pad-btns">
+          <button type="button" class="b" data-a="rolar_cima" data-rep="1" aria-label="Rolar uma tela para cima">▲</button>
+          <button type="button" class="b" data-a="topo" aria-label="Topo da página" style="font-size:13px">Topo</button>
+          <button type="button" class="b" data-a="rolar_baixo" data-rep="1" aria-label="Rolar uma tela para baixo">▼</button>
+        </div>
+      </div>
+      <div class="rot">Ir para</div>
+      <div class="areas" id="nAreas"></div>
+    </section>
+
+    <!-- MAIS -->
+    <section class="painel lado" id="pMais" aria-label="Mais">
+      <div class="rot">Cartão e leitura</div>
+      <div class="grade">
+        <button type="button" class="pilula" data-a="letra_menos" data-rep="1">A− Letra menor</button>
+        <button type="button" class="pilula" data-a="letra_mais" data-rep="1">A+ Letra maior</button>
+        <button type="button" class="pilula" data-a="desfazer">↶ Desfazer resposta</button>
+        <button type="button" class="pilula" data-a="info">ⓘ Info do cartão</button>
+        <button type="button" class="pilula" data-a="verso_completo">⇄ Verso rápido/completo</button>
+        <button type="button" class="pilula" data-a="tela_cheia">⛶ Tela cheia (PC)</button>
+      </div>
+      <div class="rot">Plataforma</div>
+      <div class="grade">
+        <button type="button" class="pilula" data-a="area_ant">◂ Área anterior</button>
+        <button type="button" class="pilula" data-a="area_prox">Próxima área ▸</button>
+        <button type="button" class="pilula" data-a="hoje">Ir para Hoje</button>
+        <button type="button" class="pilula" data-a="tema">◐ Tema claro/escuro</button>
+      </div>
+      <div class="rot">Este aparelho</div>
+      <div class="opcao"><span>Vibrar ao tocar<small>Confirmação no aparelho a cada botão</small></span><button type="button" class="chave" data-op="vibrar"></button></div>
+      <div class="opcao"><span>Manter a tela ligada<small>A tela não apaga enquanto o controle está aberto</small></span><button type="button" class="chave" data-op="acesa"></button></div>
+      <div class="opcao"><span>Rolagem pelo toque<small>Quanto a página anda no PC a cada arraste</small></span>
+        <div class="seg" id="segSens"><button type="button" data-sens="1.4">Suave</button><button type="button" data-sens="2.4">Média</button><button type="button" data-sens="3.8">Rápida</button></div></div>
+      <button type="button" class="pilula perigo" id="btnEsquecer">Desconectar deste computador</button>
+      <div class="dica" style="padding:0 4px">Dica: no Chrome do Android, toque em <b>⋮ › Instalar app</b> para ter o controle com ícone próprio na tela inicial.</div>
+    </section>
+  </main>
+
+  <nav class="abas" aria-label="Seções do controle">
+    <button type="button" data-aba="cartao" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h10M7 14h6"/></svg>Cartão</button>
+    <button type="button" data-aba="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/><circle cx="12" cy="12" r="2.5"/></svg>Navegar</button>
+    <button type="button" data-aba="mais"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>Mais</button>
+  </nav>
+</section>
+
+<div id="aviso" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+  const SB_URL = 'https://kbzcigrmdkyxjhyefgii.supabase.co';
+  const SB_KEY = 'sb_publishable_KPsufsYhx4fflnmQjok-8g_ksWZdUS-';
+  const ICE = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }];
+  const CH = 'GEC_CONTROLE_V1';
+  const $ = (id) => document.getElementById(id);
+  const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const tentar = (fn) => { try { return fn(); } catch (e) { console.warn('[Controle]', e); return undefined; } };
+
+  /* ---------------- configuração deste aparelho ---------------- */
+  function ler() { try { const s = JSON.parse(localStorage.getItem(CH) || 'null'); return s && typeof s === 'object' ? s : {}; } catch (e) { return {}; } }
+  const CFG = Object.assign({ vibrar: true, acesa: true, sens: 2.4 }, ler());
+  if (!CFG.rid) CFG.rid = 'r' + Math.random().toString(36).slice(2, 10);
+  const salvar = () => { try { localStorage.setItem(CH, JSON.stringify(CFG)); } catch (e) { /* sem armazenamento */ } };
+  salvar();
+  const ua = navigator.userAgent || '';
+  const NOME = /Android/i.test(ua) ? (/Mobile/i.test(ua) ? 'Celular Android' : 'Tablet Android') : /iPad/i.test(ua) ? 'iPad' : /iPhone/i.test(ua) ? 'iPhone' : 'Navegador';
+
+  let avisoT = 0;
+  function aviso(msg) { const a = $('aviso'); a.textContent = msg; a.classList.add('on'); clearTimeout(avisoT); avisoT = setTimeout(() => a.classList.remove('on'), 2600); }
+  function vibrar(ms) { if (CFG.vibrar && navigator.vibrate) tentar(() => navigator.vibrate(ms || 12)); }
+
+  /* ---------------- Supabase ---------------- */
+  let sb = null;
+  function cliente() {
+    if (sb) return sb;
+    if (!window.supabase || typeof window.supabase.createClient !== 'function') return null;
+    sb = tentar(() => window.supabase.createClient(CFG.u || SB_URL, CFG.k || SB_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'GEC_CONTROLE_AUTH' },
+      realtime: { params: { eventsPerSecond: 40 } }
+    })) || null;
+    return sb;
+  }
+
+  /* ================= PAREAMENTO ================= */
+  const inputs = Array.from(document.querySelectorAll('#codBox input'));
+  inputs.forEach((inp, i) => {
+    inp.addEventListener('input', () => {
+      const v = inp.value.replace(/\D/g, '');
+      if (v.length > 1) { preencher(v); return; }
+      inp.value = v;
+      if (v && inputs[i + 1]) inputs[i + 1].focus();
+      if (codigoDigitado().length === 6) parear(codigoDigitado());
+    });
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Backspace' && !inp.value && inputs[i - 1]) { inputs[i - 1].focus(); inputs[i - 1].value = ''; } });
+    inp.addEventListener('paste', (e) => { const t = (e.clipboardData || window.clipboardData).getData('text'); if (t) { e.preventDefault(); preencher(t); } });
+  });
+  function preencher(t) {
+    const d = String(t).replace(/\D/g, '').slice(0, 6).split('');
+    inputs.forEach((inp, i) => { inp.value = d[i] || ''; });
+    (inputs[Math.min(d.length, 5)] || inputs[5]).focus();
+    if (d.length === 6) parear(d.join(''));
+  }
+  const codigoDigitado = () => inputs.map((i) => i.value).join('');
+  $('btnParear').addEventListener('click', () => {
+    const c = codigoDigitado();
+    if (c.length !== 6) { msgPar('Digite os 6 números que aparecem no computador.', true); return; }
+    parear(c);
+  });
+  function msgPar(t, erro) { const m = $('msgPar'); m.textContent = t || ''; m.classList.toggle('erro', !!erro); }
+
+  let canalPar = null, parT = 0, parCod = '';
+  function parear(cod) {
+    if (parCod === cod && canalPar) return;
+    pararPareamento();
+    const s = cliente();
+    if (!s) { msgPar('Sem conexão com a internet. Verifique o Wi‑Fi e tente de novo.', true); return; }
+    parCod = cod;
+    msgPar('Procurando o computador…');
+    const ch = s.channel('gec-par-' + cod, { config: { broadcast: { self: false, ack: false } } });
+    canalPar = ch;
+    ch.on('broadcast', { event: 'm' }, (ev) => {
+      const m = ev && ev.payload;
+      if (!m || m.t !== 'pareado' || m.para !== CFG.rid || !m.sessao) return;
+      CFG.sessao = String(m.sessao); CFG.nomePC = m.nomePC || 'Computador';
+      if (m.u && m.k && m.u !== SB_URL) { CFG.u = m.u; CFG.k = m.k; }
+      salvar();
+      pararPareamento();
+      vibrar(30);
+      aviso('Pareado com ' + CFG.nomePC + '!');
+      tentar(() => history.replaceState(null, '', location.pathname));
+      mostrarControle();
+    });
+    let n = 0;
+    ch.subscribe((st) => {
+      if (canalPar !== ch) return;
+      if (st === 'SUBSCRIBED') {
+        const enviar = () => {
+          if (canalPar !== ch) return;
+          if (++n > 12) { msgPar('Não encontrei esse código. Confira o número na tela do computador (Ajustes › Controle pelo celular) — ou gere um novo.', true); pararPareamento(); return; }
+          const p = ch.send({ type: 'broadcast', event: 'm', payload: { t: 'parear', de: CFG.rid, nome: NOME } }); if (p && p.catch) p.catch(() => {});
+          parT = setTimeout(enviar, 1500);
+        };
+        enviar();
+      } else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT') {
+        msgPar('Não consegui falar com o servidor. Verifique a internet e tente de novo.', true); pararPareamento();
+      }
+    });
+  }
+  function pararPareamento() {
+    clearTimeout(parT);
+    if (canalPar && sb) tentar(() => sb.removeChannel(canalPar));
+    canalPar = null; parCod = '';
+  }
+
+  /* ================= SESSÃO (conexão com o PC) ================= */
+  let canal = null, canalOk = false, pcBoot = '', ultimoPong = 0, rtt = 0, pausado = false;
+  let pc = null, dc = null, pendCand = [], rtcT = 0, proxRTC = 0;
+  let estado = null, estVer = { b: '', v: -1 };
+
+  function abrirCanal() {
+    if (!CFG.sessao) return;
+    const s = cliente();
+    if (!s) { status('erro', 'Sem conexão com a internet'); return; }
+    if (canal) tentar(() => s.removeChannel(canal));
+    canalOk = false;
+    const ch = s.channel('gec-ses-' + CFG.sessao, { config: { broadcast: { self: false, ack: false } } });
+    canal = ch;
+    ch.on('broadcast', { event: 'm' }, (ev) => tentar(() => receber(ev && ev.payload)));
+    ch.subscribe((st) => {
+      if (canal !== ch) return;
+      canalOk = st === 'SUBSCRIBED';
+      if (canalOk) { enviarBC({ t: 'ola', nome: NOME }); ping(); }
+      atualizarStatus();
+    });
+  }
+  function enviarBC(m) {
+    if (!canal) return;
+    m.de = CFG.rid;
+    tentar(() => { const p = canal.send({ type: 'broadcast', event: 'm', payload: m }); if (p && p.catch) p.catch(() => {}); });
+  }
+  const direto = () => !!(dc && dc.readyState === 'open');
+  function enviar(m) {
+    m.de = CFG.rid; m.para = 'pc';
+    if (direto()) { try { dc.send(JSON.stringify(m)); return true; } catch (e) { /* cai no broadcast */ } }
+    enviarBC(m);
+    return false;
+  }
+  function receber(m) {
+    if (!m || typeof m !== 'object' || m.de !== 'pc') return;
+    if (m.para && m.para !== CFG.rid) return;
+    if (m.b && m.b !== pcBoot) {
+      /* o computador recarregou a página: a conexão direta antiga não existe mais */
+      pcBoot = m.b; fecharRTC(); proxRTC = 0; estVer = { b: m.b, v: -1 };
+      if (m.t !== 'ola-pc') enviarBC({ t: 'ola', nome: NOME });
+    }
+    ultimoPong = Date.now();
+    switch (m.t) {
+      case 'ola-pc': if (m.nome) { CFG.nomePC = m.nome; salvar(); } if (!m.para) enviarBC({ t: 'ola', nome: NOME }); break;
+      case 'pong': if (m.ts) rtt = Math.max(1, Math.round(performance.now() - m.ts)); pausado = !!m.pausado; break;
+      case 'estado':
+        if (m.b === estVer.b && m.v <= estVer.v) break;
+        estVer = { b: m.b, v: m.v };
+        estado = m.e || null; pausado = !!(estado && estado.pausado);
+        render();
+        break;
+      case 'sinal': sinal(m); break;
+      case 'desfeito': esquecer(true); return;
+    }
+    if (!pc && Date.now() > proxRTC && canalOk) iniciarRTC();
+    atualizarStatus();
+  }
+  function ping() { if (canal || direto()) enviar({ t: 'ping', ts: performance.now(), rtt }); }
+  /* sinal de vida: a cada 2 s pela conexão direta (não custa nada); a cada 4 s pela internet */
+  let ultPing = 0;
+  setInterval(() => {
+    if (document.hidden) return;
+    if (Date.now() - ultPing >= (direto() ? 2000 : 4000)) { ultPing = Date.now(); ping(); }
+    atualizarStatus();
+  }, 1000);
+
+  /* ---------- conexão direta (WebRTC, mesma rede Wi‑Fi) ---------- */
+  async function iniciarRTC() {
+    if (pc || typeof RTCPeerConnection !== 'function' || !canalOk) return;
+    const p = new RTCPeerConnection({ iceServers: ICE });
+    pc = p; pendCand = [];
+    const ch = p.createDataChannel('gec', { ordered: true });
+    ch.onopen = () => { if (pc !== p) return; dc = ch; clearTimeout(rtcT); atualizarStatus(); enviar({ t: 'ola', nome: NOME }); };
+    ch.onclose = () => { if (dc === ch) { dc = null; atualizarStatus(); } };
+    ch.onmessage = (e) => { let x = null; try { x = JSON.parse(e.data); } catch (er) { return; } tentar(() => receber(x)); };
+    p.onicecandidate = (ev) => { if (ev.candidate && pc === p) enviarBC({ t: 'sinal', para: 'pc', cand: ev.candidate.toJSON ? ev.candidate.toJSON() : ev.candidate }); };
+    p.onconnectionstatechange = () => { if (pc === p && /failed|closed/.test(p.connectionState)) { fecharRTC(); proxRTC = Date.now() + 30000; atualizarStatus(); } };
+    try {
+      const oferta = await p.createOffer();
+      await p.setLocalDescription(oferta);
+      enviarBC({ t: 'sinal', para: 'pc', sdp: { type: p.localDescription.type, sdp: p.localDescription.sdp } });
+    } catch (e) { fecharRTC(); proxRTC = Date.now() + 60000; return; }
+    clearTimeout(rtcT);
+    rtcT = setTimeout(() => { if (pc === p && !direto()) { fecharRTC(); proxRTC = Date.now() + 45000; atualizarStatus(); } }, 12000);
+  }
+  async function sinal(m) {
+    if (!pc) return;
+    try {
+      if (m.sdp && m.sdp.type === 'answer' && !pc.currentRemoteDescription) {
+        await pc.setRemoteDescription(m.sdp);
+        const pend = pendCand.splice(0);
+        for (const c of pend) await pc.addIceCandidate(c).catch(() => {});
+      } else if (m.cand) {
+        if (pc.remoteDescription) await pc.addIceCandidate(m.cand).catch(() => {}); else pendCand.push(m.cand);
+      }
+    } catch (e) { console.warn('[Controle] conexão direta', e); }
+  }
+  function fecharRTC() {
+    clearTimeout(rtcT);
+    tentar(() => dc && dc.close()); tentar(() => pc && pc.close());
+    dc = null; pc = null; pendCand = [];
+  }
+
+  /* ---------- indicador de conexão ---------- */
+  function status(cls, texto) { const e = $('estado'); e.className = 'estado ' + (cls || ''); $('estadoTxt').textContent = texto; }
+  function atualizarStatus() {
+    if (!CFG.sessao) return;
+    if (!navigator.onLine) return status('erro', 'Sem internet neste aparelho');
+    if (!canalOk && !direto()) return status('', 'Conectando…');
+    const vivo = Date.now() - ultimoPong < 9500;
+    if (!vivo) return status('alerta', 'Aguardando o computador — abra a plataforma');
+    if (pausado) return status('alerta', 'Pausado no computador (Ajustes › Controle pelo celular)');
+    status('ok', (CFG.nomePC || 'Computador') + ' · ' + (direto() ? 'direto' : 'internet') + (rtt ? ' · ' + rtt + ' ms' : ''));
+  }
+
+  /* ================= COMANDOS ================= */
+  function cmd(a) { enviar({ t: 'cmd', a }); }
+  /* toque imediato (pointerdown) + repetição ao segurar nas setas e na rolagem */
+  let repT = 0, repBtn = null;
+  function pararRep() { clearTimeout(repT); if (repBtn) repBtn.classList.remove('apertado'); repBtn = null; }
+  document.addEventListener('pointerdown', (e) => {
+    const b = e.target.closest('button[data-a][data-rep]');
+    if (!b || b.disabled) return;
+    e.preventDefault();
+    pararRep();
+    repBtn = b; b.classList.add('apertado');
+    vibrar(10); cmd(b.dataset.a);
+    const a = b.dataset.a;
+    const rapido = /^(cima|baixo|esq|dir)$/.test(a);
+    const repetir = () => { if (repBtn !== b) return; cmd(a); repT = setTimeout(repetir, rapido ? 110 : 260); };
+    repT = setTimeout(repetir, 380);
+  });
+  ['pointerup', 'pointercancel', 'blur'].forEach((t) => window.addEventListener(t, pararRep));
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b || b.disabled) return;
+    const d = b.dataset;
+    if (d.a !== undefined && d.rep === undefined) { vibrar(d.a === 'certo' || d.a === 'errado' ? 22 : 12); cmd(d.a); return; }
+    if (d.sec !== undefined) { vibrar(12); enviar({ t: 'secao', k: d.sec }); return; }
+    if (d.alt !== undefined) { vibrar(12); enviar({ t: 'alt', p: Number(d.alt) }); return; }
+    if (d.area !== undefined) { vibrar(12); enviar({ t: 'area', id: d.area }); return; }
+    if (d.aba !== undefined) { trocarAba(d.aba); return; }
+    if (d.op !== undefined) { CFG[d.op] = !CFG[d.op]; salvar(); renderMais(); if (d.op === 'acesa') manterAcesa(); return; }
+    if (d.sens !== undefined) { CFG.sens = Number(d.sens); salvar(); renderMais(); return; }
+    if (d.ir !== undefined) { trocarAba(d.ir); return; }
+  });
+
+  /* ---------- área de rolagem (touchpad) ---------- */
+  let rolY = 0, rolX = 0, ultEnvioRol = 0, inercia = 0;
+  function acumular(dx, dy) { rolX += dx; rolY += dy; }
+  function enviarRolagem(agora) {
+    if (!rolY && !rolX) return;
+    const intervalo = direto() ? 16 : 70;
+    if (agora - ultEnvioRol < intervalo) return;
+    const dx = Math.round(rolX), dy = Math.round(rolY);
+    if (!dx && !dy) return;
+    rolX -= dx; rolY -= dy; ultEnvioRol = agora;
+    enviar({ t: 'rolar', dx, dy });
+  }
+  (function loopRolagem(t) { enviarRolagem(t); requestAnimationFrame(loopRolagem); })(0);
+  document.querySelectorAll('[data-pad]').forEach((pad) => {
+    let ativo = false, ux = 0, uy = 0, ut = 0, vy = 0, vx = 0;
+    pad.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      cancelAnimationFrame(inercia);
+      tentar(() => pad.setPointerCapture(e.pointerId));
+      ativo = true; ux = e.clientX; uy = e.clientY; ut = performance.now(); vy = 0; vx = 0;
+      pad.classList.add('ativo');
+    });
+    pad.addEventListener('pointermove', (e) => {
+      if (!ativo) return;
+      const t = performance.now(), dt = Math.max(1, t - ut);
+      const dy = (uy - e.clientY) * CFG.sens, dx = (ux - e.clientX) * CFG.sens;
+      acumular(dx, dy);
+      vy = vy * 0.6 + (dy / dt) * 0.4; vx = vx * 0.6 + (dx / dt) * 0.4;
+      ux = e.clientX; uy = e.clientY; ut = t;
+    });
+    const soltar = () => {
+      if (!ativo) return;
+      ativo = false; pad.classList.remove('ativo');
+      if (performance.now() - ut > 80 || (Math.abs(vy) < 0.25 && Math.abs(vx) < 0.25)) return;
+      /* inércia: continua rolando e freia sozinho, como no próprio celular */
+      let ult = performance.now();
+      const passo = (t) => {
+        const dt = t - ult; ult = t;
+        vy *= Math.pow(0.94, dt / 16); vx *= Math.pow(0.94, dt / 16);
+        if (Math.abs(vy) < 0.05 && Math.abs(vx) < 0.05) return;
+        acumular(vx * dt, vy * dt);
+        inercia = requestAnimationFrame(passo);
+      };
+      inercia = requestAnimationFrame(passo);
+    };
+    pad.addEventListener('pointerup', soltar);
+    pad.addEventListener('pointercancel', soltar);
+  });
+
+  /* ================= TELAS ================= */
+  let aba = 'cartao', abaLado = 'nav', abaManual = 0;
+  const mqLargo = window.matchMedia('(min-width: 720px) and (min-aspect-ratio: 1/1), (min-width: 980px)');
+  function largo() { return mqLargo.matches; }
+  function aplicarLayout() {
+    document.body.classList.toggle('largo', largo());
+    const ativo = largo() ? (aba === 'cartao' ? abaLado : aba) : aba;
+    ['cartao', 'nav', 'mais'].forEach((k) => {
+      const p = $({ cartao: 'pCartao', nav: 'pNav', mais: 'pMais' }[k]);
+      p.classList.toggle('on', largo() ? (k === 'cartao' || k === ativo) : k === aba);
+    });
+    document.querySelectorAll('.abas [data-aba]').forEach((b) => b.classList.toggle('on', b.dataset.aba === (largo() ? ativo : aba)));
+  }
+  (mqLargo.addEventListener ? mqLargo.addEventListener('change', aplicarLayout) : mqLargo.addListener(aplicarLayout));
+  function trocarAba(k, auto) {
+    if (!auto) abaManual = Date.now();
+    if (k !== 'cartao') abaLado = k;
+    aba = k;
+    aplicarLayout();
+  }
+
+  const IC = {
+    rap: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>',
+    d: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4M8 11h6M11 8v6"/></svg>',
+    e: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>',
+    a: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/></svg>',
+    l: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h20v13H2zM8 21h8M12 17v4"/></svg>',
+    g: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>',
+    i: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5M12 8h.01"/></svg>',
+    c: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/></svg>'
+  };
+  let htmlCartao = '', htmlAreas = '', ultimaCamada = '';
+  function render() {
+    const e = estado || { camada: 'nav', player: false, ap: {} };
+    /* entrou ou saiu do estudo: o celular troca de tela sozinho (a não ser que você tenha acabado de escolher outra) */
+    if (e.camada !== ultimaCamada) {
+      const eraEstudo = ultimaCamada === 'frente' || ultimaCamada === 'verso';
+      const ehEstudo = e.camada === 'frente' || e.camada === 'verso';
+      if (ehEstudo && !eraEstudo && Date.now() - abaManual > 1500) trocarAba('cartao', true);
+      else if (!ehEstudo && eraEstudo && !largo() && aba === 'cartao' && Date.now() - abaManual > 1500) trocarAba('nav', true);
+      ultimaCamada = e.camada;
+    }
+    $('ctx1').textContent = e.player ? [e.materia, e.prog ? 'Vistos ' + e.prog : ''].filter(Boolean).join(' · ') : '';
+    $('ctx2').innerHTML = e.foco ? 'Destaque no PC: <b>' + esc(e.foco) + '</b>' : (e.player ? (e.verso ? 'Verso do cartão' : 'Frente do cartão') : (e.painel ? 'Ajustes do controle abertos no PC' : ''));
+    renderCartao(e);
+    renderAreas(e);
+  }
+  function renderCartao(e) {
+    const ap = e.ap || {};
+    let h = '';
+    if (!e.player) {
+      h = '<div class="vazio"><b>Nenhum cartão na tela</b>Abra um bloco de cartões no computador — ou use <b style="font-size:inherit">Navegar</b> para chegar lá daqui.' +
+        (largo() ? '' : '<button type="button" class="pilula" data-ir="nav" style="padding:0 20px">Ir para Navegar</button>') + '</div>';
+    } else if (!e.verso) {
+      if (e.frente) h += '<div class="frente">' + esc(e.frente) + '</div>';
+      if (e.interativo && e.alts && e.alts.length) {
+        h += '<div class="rot">Alternativas</div><div class="alts">' + e.alts.map((a, i) => '<button type="button" class="alt' + (a.m ? ' m' : '') + '" data-alt="' + i + '"' + (a.d ? ' disabled' : '') + '><span class="n">' + (i + 1) + '</span><span>' + esc(a.t) + '</span></button>').join('') + '</div>' +
+          '<button type="button" class="b alto b-virar" data-a="virar"' + (e.conferir ? '' : ' disabled') + '>Conferir resposta</button>';
+      } else if (ap.certo || ap.errado || e.ce) {
+        h += '<div class="duplo"><button type="button" class="b gigante b-certo" data-a="certo">CERTO</button><button type="button" class="b gigante b-errado" data-a="errado">ERRADO</button></div>';
+      } else {
+        h += '<button type="button" class="b gigante b-virar" data-a="virar">Virar cartão<small>ver a resposta</small></button>';
+      }
+      h += '<div class="linha">' +
+        '<button type="button" class="pilula" data-a="desfazer"' + (ap.desfazer ? '' : ' disabled') + '>↶ Desfazer</button>' +
+        '<button type="button" class="pilula" data-sec="glossario"' + (e.glossario ? '' : ' disabled') + '>Glossário</button>' +
+        '<button type="button" class="pilula" data-sec="info">ⓘ Info</button></div>';
+    } else {
+      h += '<div class="triplo">' +
+        '<button type="button" class="b alto b-repetir" data-a="repetir">Repetir<small>volta daqui a pouco</small></button>' +
+        '<button type="button" class="b alto b-dificil" data-a="dificil">Difícil<small>+1 dificuldade</small></button>' +
+        '<button type="button" class="b alto b-dominado" data-a="dominado">Dominado<small>sai da fila</small></button></div>';
+      const abas = e.abas || [];
+      const abaDe = (k) => abas.find((t) => t.k === k);
+      const sec = (k, rot, ico, prio, on, ok) => '<button type="button" class="sec' + (prio ? ' prio' : '') + (on ? ' on' : '') + '" data-sec="' + k + '"' + (ok ? '' : ' disabled') + '>' + ico + '<span>' + esc(rot) + '</span></button>';
+      const d = abaDe('d'), x = abaDe('e'), a = abaDe('a'), l = abaDe('l');
+      h += '<div class="rot">Ir direto para</div><div class="secoes">' +
+        sec('d', d ? d.rot : 'Destrinchar', IC.d, true, d && d.on, !!d) +
+        sec('a', 'Atenção à prova', IC.a, true, a && a.on, !!a) +
+        sec('glossario', 'Glossário', IC.g, true, e.glossarioAberto, e.glossario) +
+        sec('rapido', 'Verso rápido', IC.rap, false, !e.detalhado, e.rapido) +
+        sec('e', x ? x.rot : 'Exemplo', IC.e, false, x && x.on, !!x) +
+        sec('l', l ? l.rot : 'Aulão', IC.l, false, l && l.on, !!l) +
+        abas.filter((t) => ['d', 'e', 'a', 'l'].indexOf(t.k) < 0).map((t) => sec(t.k, t.rot, IC.c, false, t.on, true)).join('') +
+        sec('info', 'Info do cartão', IC.i, false, false, true) +
+        sec('cartao', 'Início do cartão', IC.c, false, false, true) +
+        '</div>' +
+        '<div class="linha">' +
+        '<button type="button" class="pilula" data-a="verso_aba_ant"' + (ap.verso_aba_ant ? '' : ' disabled') + '>◂ Seção</button>' +
+        '<button type="button" class="pilula" data-a="desfazer"' + (ap.desfazer ? '' : ' disabled') + '>↶ Desfazer</button>' +
+        '<button type="button" class="pilula" data-a="verso_aba_prox"' + (ap.verso_aba_prox ? '' : ' disabled') + '>Seção ▸</button></div>';
+    }
+    if (h !== htmlCartao) { htmlCartao = h; $('cDin').innerHTML = h; }
+    $('cPad').hidden = !e.player;
+  }
+  function renderAreas(e) {
+    const lista = e.areas || [];
+    const h = e.player ? '<div class="dica" style="grid-column:1/-1">Durante o estudo a troca de área fica bloqueada (saia do bloco no computador para mudar de área).</div>' :
+      (lista.length ? lista.map((a) => '<button type="button" class="pilula' + (a.on ? ' on' : '') + '" data-area="' + esc(a.id) + '">' + esc(a.rot) + '</button>').join('') : '<div class="dica" style="grid-column:1/-1">As áreas aparecem aqui quando o computador responder.</div>');
+    if (h !== htmlAreas) { htmlAreas = h; $('nAreas').innerHTML = h; }
+  }
+  function renderMais() {
+    document.querySelectorAll('[data-op]').forEach((b) => { const on = !!CFG[b.dataset.op]; b.classList.toggle('on', on); b.textContent = on ? 'Ligado' : 'Desligado'; b.setAttribute('aria-pressed', on); });
+    document.querySelectorAll('[data-sens]').forEach((b) => b.classList.toggle('on', Math.abs(Number(b.dataset.sens) - CFG.sens) < 0.01));
+  }
+
+  /* ---------- tela ligada e tela cheia ---------- */
+  let wl = null;
+  async function manterAcesa() {
+    if (!CFG.acesa) { if (wl) { tentar(() => wl.release()); wl = null; } return; }
+    if (!('wakeLock' in navigator) || document.hidden || wl) return;
+    try { wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release', () => { wl = null; }); } catch (e) { wl = null; }
+  }
+  $('btnTela').addEventListener('click', () => {
+    const d = document.documentElement;
+    if (document.fullscreenElement) tentar(() => document.exitFullscreen());
+    else if (d.requestFullscreen) tentar(() => d.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}));
+  });
+
+  /* ---------- desconectar ---------- */
+  let confEsq = 0;
+  $('btnEsquecer').addEventListener('click', () => {
+    const b = $('btnEsquecer');
+    if (Date.now() < confEsq) { esquecer(false); return; }
+    confEsq = Date.now() + 4000; b.classList.add('conf'); b.textContent = 'Toque de novo para confirmar';
+    setTimeout(() => { b.classList.remove('conf'); b.textContent = 'Desconectar deste computador'; }, 4000);
+  });
+  function esquecer(peloPC) {
+    if (!peloPC) enviar({ t: 'tchau' });
+    setTimeout(() => {
+      fecharRTC();
+      if (canal && sb) tentar(() => sb.removeChannel(canal));
+      canal = null; canalOk = false; estado = null;
+      delete CFG.sessao; delete CFG.nomePC; salvar();
+      mostrarPareamento();
+      msgPar(peloPC ? 'O computador desconectou este controle. Pareie de novo para continuar.' : 'Desconectado.', !!peloPC);
+    }, peloPC ? 0 : 200);
+  }
+
+  /* ---------- telas ---------- */
+  function mostrarPareamento() {
+    $('telaCtl').hidden = true; $('telaPar').hidden = false;
+    inputs.forEach((i) => { i.value = ''; });
+  }
+  function mostrarControle() {
+    $('telaPar').hidden = true; $('telaCtl').hidden = false;
+    aplicarLayout(); renderMais(); render(); manterAcesa();
+    status('', 'Conectando…');
+    abrirCanal();
+  }
+
+  /* voltar ao app / rede voltou: reconecta */
+  function reconectar() {
+    if (!CFG.sessao || $('telaCtl').hidden) return;
+    manterAcesa();
+    const st = canal && canal.state;
+    if (!canal || st === 'closed' || st === 'errored') abrirCanal();
+    else { enviarBC({ t: 'ola', nome: NOME }); ping(); }
+    if (pc && !direto()) { fecharRTC(); proxRTC = 0; }
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) reconectar(); });
+  window.addEventListener('online', () => { atualizarStatus(); setTimeout(reconectar, 800); });
+  window.addEventListener('offline', atualizarStatus);
+  window.addEventListener('pagehide', () => { if (canalOk) enviar({ t: 'tchau' }); });
+
+  /* app instalável (Android) */
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    window.addEventListener('load', () => { tentar(() => navigator.serviceWorker.register('/controle-sw.js', { scope: '/controle' }).catch(() => {})); });
+  }
+
+  /* ---------- início ---------- */
+  const hash = new URLSearchParams(location.hash.replace(/^#/, ''));
+  if (hash.get('u') && hash.get('k')) { CFG.u = hash.get('u'); CFG.k = hash.get('k'); salvar(); }
+  const codHash = (hash.get('p') || '').replace(/\D/g, '');
+  if (!window.supabase) {
+    mostrarPareamento();
+    msgPar('Não consegui carregar o controle. Verifique a internet e abra de novo.', true);
+  } else if (codHash.length === 6) {
+    /* veio do QR code: pareia (mesmo que já tivesse outro pareamento) */
+    mostrarPareamento();
+    preencher(codHash);
+  } else if (CFG.sessao) {
+    mostrarControle();
+  } else {
+    mostrarPareamento();
+    setTimeout(() => tentar(() => inputs[0].focus()), 250);
+  }
+  window.__gecControle = { estado: () => estado, direto, cfg: () => CFG };
+})();
+</script>
+</body>
+</html>

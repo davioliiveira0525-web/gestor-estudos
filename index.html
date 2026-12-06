@@ -24730,7 +24730,8 @@ REGRA DO GRIFO ÚNICO: cada trecho recebe UM só grifo. Nunca coloque um grifo d
       item('perfil', 'Meu perfil e personalização', 'Nome, avatar e nome da plataforma', nome.trim() && nome.trim() !== 'Meu perfil' ? nome.trim() : '') +
       item('tema', 'Tema', 'Alternar entre modo claro e escuro', escuro ? 'Escuro' : 'Claro') + '</div></div>' +
       '<div class="l2-aj-grupo"><h2>Controle</h2><div class="l2-aj-lista">' +
-      item('controle', 'Controle de PS4', 'Mapa visual dos botões: responder, virar cartões, navegar pelos menus e rolar os textos pelo controle', (window.gpControle && window.gpControle.status()) || '') + '</div></div>' +
+      item('controle', 'Controle de PS4', 'Mapa visual dos botões: responder, virar cartões, navegar pelos menus e rolar os textos pelo controle', (window.gpControle && window.gpControle.status()) || '') +
+      item('remoto', 'Controle pelo celular ou tablet', 'Use o Android como controle remoto: responder, avaliar, abrir Destrinchar, Atenção à prova e Glossário e navegar de longe', (window.rcRemoto && window.rcRemoto.status()) || '') + '</div></div>' +
       '<div class="l2-aj-grupo"><h2>Dados</h2><div class="l2-aj-lista">' +
       item('sync', 'Sincronizar com a nuvem', 'Supabase — sincroniza sozinho; use para forçar agora', 'Auto') +
       item('supabase', 'Credenciais Supabase', 'Conexão com o banco de dados') +
@@ -24747,7 +24748,8 @@ REGRA DO GRIFO ÚNICO: cada trecho recebe UM só grifo. Nunca coloque um grifo d
       supabase: () => window.abrirModalConexaoSupabase(),
       excel: () => window.exportarRelatorioExcel(),
       historico: () => abrirQuestoesAntigo('registrar', 'historico'),
-      controle: () => { if (window.gpControle) window.gpControle.abrir('nav'); }
+      controle: () => { if (window.gpControle) window.gpControle.abrir('nav'); },
+      remoto: () => { if (window.rcRemoto) window.rcRemoto.abrir(); }
     };
     el.querySelectorAll('[data-aj]').forEach((b) => b.addEventListener('click', () => tentar(acoes[b.getAttribute('data-aj')])));
   }
@@ -28793,7 +28795,529 @@ html.gp-painel-aberto, html.gp-painel-aberto body { overflow: hidden !important;
     fechar: fecharPainel,
     legenda: alternarLegenda,
     status: () => (!CFG.ativo ? 'Desligado' : pegarControle() ? 'Conectado' : ''),
-    _cfg: () => CFG
+    _cfg: () => CFG,
+    /* (06/12/2026) usado pelo controle remoto (celular/tablet): mesmas funções do controle de PS4 */
+    executar: (a, comDestaque) => tentar(() => { if (comDestaque) marcarUso(); executar(a); }),
+    rolar: (dx, dy) => tentar(() => { const alvo = rolavel(); if (alvo) rolarPor(alvo, Number(dx) || 0, Number(dy) || 0, 'instant'); }),
+    vigiar: () => tentar(vigiarCartao),
+    limparFoco: () => tentar(limparFoco),
+    contexto: () => tentar(() => {
+      const S = sessao(), c = S && S.cardAtual;
+      const ap = {};
+      ['certo', 'errado', 'virar', 'repetir', 'dificil', 'dominado', 'verso_completo', 'verso_aba_ant', 'verso_aba_prox', 'desfazer', 'info', 'tela_cheia'].forEach((a) => { ap[a] = !!aplicavel(a); });
+      const f = focoEl && focoEl.isConnected && gpAtivo() ? String(focoEl.getAttribute('aria-label') || focoEl.textContent || focoEl.value || '').replace(/\s+/g, ' ').trim().slice(0, 70) : '';
+      return { camada: camadaAtual(), player: playerVisivel(), tipo: c ? c.tipo : '', interativo: ehInterativo(c), ce: ehCE(c), ap, foco: f, painel: painelAberto };
+    }) || { camada: 'nav', player: false, ap: {} }
+  };
+})();
+</script>
+<style id="rcRemotoCSS">
+/* =====================================================================
+   CONTROLE PELO CELULAR / TABLET (06/12/2026)
+   Painel de pareamento (Ajustes › Controle pelo celular). O app de controle
+   fica em /controle.html.
+   ===================================================================== */
+html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important; }
+.rc-painel { position: fixed; inset: 0; z-index: 99991; display: flex; align-items: flex-start; justify-content: center; padding: 22px 16px; overflow-y: auto; background: rgba(3, 4, 9, .8); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); font-family: var(--pl-fonte, 'Manrope', system-ui, sans-serif); color: #EEF1F7; }
+.rc-painel[hidden] { display: none; }
+.rc-caixa { width: 100%; max-width: 940px; background: #0A0C13; border: 1px solid rgba(255, 255, 255, .09); border-radius: 18px; box-shadow: 0 30px 80px rgba(0, 0, 0, .6); overflow: hidden; }
+.rc-topo { display: flex; align-items: center; gap: 14px; padding: 18px 22px; border-bottom: 1px solid rgba(255, 255, 255, .07); background: linear-gradient(90deg, rgba(245, 34, 45, .10), transparent 40%, transparent 60%, rgba(61, 123, 255, .10)); }
+.rc-eyebrow { font: 600 11px var(--pl-mono, ui-monospace, monospace); letter-spacing: .12em; text-transform: uppercase; color: #7D8597; }
+.rc-titulo { margin: 2px 0 0; font: 700 22px var(--pl-titulo, 'Chakra Petch', system-ui, sans-serif); letter-spacing: .01em; }
+.rc-x { margin-left: auto; width: 38px; height: 38px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .1); background: #12151F; color: #EEF1F7; font-size: 20px; cursor: pointer; }
+.rc-x:hover { background: #1A1F2D; }
+.rc-corpo { display: grid; grid-template-columns: 300px 1fr; gap: 22px; padding: 22px; }
+@media (max-width: 760px) { .rc-corpo { grid-template-columns: 1fr; } }
+.rc-qrbox { background: #12151F; border: 1px solid rgba(255, 255, 255, .07); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.rc-qr { width: 228px; height: 228px; background: #fff; border-radius: 12px; padding: 10px; display: grid; place-items: center; }
+.rc-qr svg { width: 100%; height: 100%; display: block; }
+.rc-qr.vazio { color: #555; font-size: 12px; padding: 18px; }
+.rc-cod { font: 700 34px var(--pl-mono, ui-monospace, monospace); letter-spacing: .14em; color: #EEF1F7; }
+.rc-cod small { display: block; font: 600 11px var(--pl-mono, ui-monospace, monospace); letter-spacing: .12em; color: #7D8597; text-transform: uppercase; margin-bottom: 2px; }
+.rc-link { font-size: 12px; color: #7FA6FF; word-break: break-all; }
+.rc-btn { height: 38px; padding: 0 14px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .12); background: #1A1F2D; color: #EEF1F7; font: 600 13px inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+.rc-btn:hover { background: #232a3c; }
+.rc-btn.perigo { border-color: rgba(245, 34, 45, .5); color: #FF8A90; }
+.rc-btn.perigo.conf { background: #F5222D; color: #0B0D13; }
+.rc-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.rc-passos { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.rc-passos li { display: flex; gap: 12px; align-items: flex-start; font-size: 14px; line-height: 1.45; color: #C9CEDA; }
+.rc-passos b { color: #EEF1F7; }
+.rc-passos .n { flex: none; width: 26px; height: 26px; border-radius: 8px; background: rgba(61, 123, 255, .16); color: #7FA6FF; font: 700 13px var(--pl-mono, ui-monospace, monospace); display: grid; place-items: center; }
+.rc-h3 { margin: 0; font: 700 13px var(--pl-mono, ui-monospace, monospace); letter-spacing: .1em; text-transform: uppercase; color: #7D8597; }
+.rc-lista { display: flex; flex-direction: column; gap: 8px; }
+.rc-dev { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: #12151F; border: 1px solid rgba(255, 255, 255, .07); font-size: 14px; }
+.rc-dev i { width: 10px; height: 10px; border-radius: 50%; background: #565E72; flex: none; }
+.rc-dev.on i { background: #3D7BFF; box-shadow: 0 0 0 4px rgba(61, 123, 255, .2); }
+.rc-dev small { display: block; color: #7D8597; font-size: 12px; margin-top: 2px; }
+.rc-vazio { padding: 14px; border-radius: 12px; border: 1px dashed rgba(255, 255, 255, .14); color: #7D8597; font-size: 13px; }
+.rc-linha { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 12px; background: #12151F; border: 1px solid rgba(255, 255, 255, .07); font-size: 14px; }
+.rc-linha small { display: block; color: #7D8597; font-size: 12px; margin-top: 2px; }
+.rc-chave { min-width: 92px; height: 34px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .14); background: #1A1F2D; color: #A3AABB; font: 600 13px inherit; cursor: pointer; }
+.rc-chave.on { background: #3D7BFF; border-color: #3D7BFF; color: #fff; }
+.rc-nota { font-size: 12.5px; line-height: 1.5; color: #8A92A6; }
+.rc-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+/* sinal discreto no canto quando um comando chega do celular */
+.rc-pulso { position: fixed; left: 14px; bottom: 14px; z-index: 99980; display: flex; align-items: center; gap: 8px; padding: 6px 11px; border-radius: 999px; background: rgba(10, 12, 19, .86); border: 1px solid rgba(61, 123, 255, .35); color: #C9D6FF; font: 600 12px var(--pl-mono, ui-monospace, monospace); pointer-events: none; opacity: 0; transform: translateY(6px); transition: opacity .18s, transform .18s; }
+.rc-pulso.on { opacity: 1; transform: none; }
+.rc-pulso i { width: 8px; height: 8px; border-radius: 50%; background: #3D7BFF; }
+@media (prefers-reduced-motion: reduce) { .rc-pulso { transition: none; } }
+</style>
+<script id="rcRemotoJS">
+/* =====================================================================
+   CONTROLE PELO CELULAR / TABLET (06/12/2026)
+   • O celular abre /controle.html (pode ser instalado como app no Android).
+   • Pareamento: QR code ou código de 6 dígitos (canal temporário gec-par-<código>);
+     o PC devolve uma chave secreta de sessão (canal gec-ses-<chave>), guardada nos
+     dois aparelhos → nas próximas vezes conecta sozinho.
+   • Transporte: Supabase Realtime (broadcast) e, quando os dois estão na mesma
+     rede, conexão direta WebRTC (canal de dados) — praticamente sem atraso.
+     Se a direta não abrir, tudo continua pelo Supabase.
+   • Os comandos usam as MESMAS funções do controle de PS4 (window.gpControle).
+   ===================================================================== */
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const tentar = (fn) => { try { return fn(); } catch (e) { console.warn('[Controle remoto]', e); return undefined; } };
+  const CH = 'GEC_REMOTO_V1';
+  const SITE = /^https?:$/.test(location.protocol) ? location.origin : 'https://gestor-estudos-tau.vercel.app';
+  const ICE = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }];
+  const BOOT = Math.random().toString(36).slice(2, 8);
+  const semMovimento = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+
+  function ler() { try { const s = JSON.parse(localStorage.getItem(CH) || 'null'); return s && typeof s === 'object' ? s : {}; } catch (e) { return {}; } }
+  let CFG = ler();
+  const salvar = () => { try { localStorage.setItem(CH, JSON.stringify(CFG)); } catch (e) { /* sem armazenamento */ } };
+  function aleatorio(n, alfabeto) {
+    const a = alfabeto || 'abcdefghijkmnpqrstuvwxyz23456789';
+    const buf = new Uint32Array(n);
+    (window.crypto || window.msCrypto).getRandomValues(buf);
+    return Array.from(buf, (x) => a[x % a.length]).join('');
+  }
+  const nomePC = () => { const ua = navigator.userAgent || ''; return /Windows/i.test(ua) ? 'PC Windows' : /Mac OS/i.test(ua) ? 'Mac' : /Linux/i.test(ua) ? 'PC Linux' : 'Computador'; };
+  function aviso(msg) { if (typeof window.notificar === 'function') tentar(() => window.notificar(msg)); }
+
+  /* ---------------- cliente Supabase próprio (só tempo real; sem login) ---------------- */
+  function credenciais() {
+    let url = '', key = '';
+    tentar(() => { if (typeof obterCredenciaisSupabase === 'function') { const c = obterCredenciaisSupabase(); url = c.url; key = c.key; } });
+    if (!url) url = localStorage.getItem('GR_SUPABASE_URL') || (typeof DEFAULT_SUPABASE_URL !== 'undefined' ? DEFAULT_SUPABASE_URL : '');
+    if (!key) key = localStorage.getItem('GR_SUPABASE_KEY') || (typeof DEFAULT_SUPABASE_ANON_KEY !== 'undefined' ? DEFAULT_SUPABASE_ANON_KEY : '');
+    return { url: String(url || '').trim(), key: String(key || '').trim() };
+  }
+  let sb = null, sbChave = '';
+  function cliente() {
+    const c = credenciais();
+    if (!c.url || !c.key || !window.supabase || typeof window.supabase.createClient !== 'function') return null;
+    if (sb && sbChave === c.url + '|' + c.key) return sb;
+    sb = tentar(() => window.supabase.createClient(c.url, c.key, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'GEC_RC_AUTH' },
+      realtime: { params: { eventsPerSecond: 40 } }
+    })) || null;
+    sbChave = c.url + '|' + c.key;
+    return sb;
+  }
+
+  /* ---------------- canais ---------------- */
+  let canalSes = null, sesConectado = false, canalPar = null, parConectado = false, codigo = '', codigoAte = 0;
+  const remotos = new Map(); /* rid → { id, nome, visto, pc, dc, pend, rtt } */
+  const recentes = new Map(); /* quem saiu há pouco (tela do celular apagou): volta sem aviso */
+  function abrirSessao() {
+    if (!CFG.sessao || canalSes) return;
+    const s = cliente(); if (!s) return;
+    const ch = s.channel('gec-ses-' + CFG.sessao, { config: { broadcast: { self: false, ack: false } } });
+    ch.on('broadcast', { event: 'm' }, (ev) => tentar(() => receber(ev && ev.payload, null)));
+    ch.subscribe((st) => {
+      sesConectado = st === 'SUBSCRIBED';
+      if (sesConectado) enviarBC({ t: 'ola-pc', nome: nomePC() });
+      atualizarPainel();
+    });
+    canalSes = ch;
+  }
+  function fecharSessao() {
+    remotos.forEach(fecharPeer);
+    remotos.clear();
+    if (canalSes) { const s = cliente(); tentar(() => (s ? s.removeChannel(canalSes) : canalSes.unsubscribe())); }
+    canalSes = null; sesConectado = false;
+  }
+  function enviarBC(m) {
+    if (!canalSes) return;
+    m.de = 'pc'; m.b = BOOT;
+    tentar(() => { const p = canalSes.send({ type: 'broadcast', event: 'm', payload: m }); if (p && p.catch) p.catch(() => {}); });
+  }
+  /* para um celular: direto se a conexão Wi‑Fi estiver aberta; senão, pelo Supabase */
+  function enviarPara(r, m) {
+    m.para = r.id;
+    if (r.dc && r.dc.readyState === 'open') { m.de = 'pc'; m.b = BOOT; try { r.dc.send(JSON.stringify(m)); return; } catch (e) { /* cai no broadcast */ } }
+    enviarBC(m);
+  }
+
+  /* pareamento: canal temporário com o código de 6 dígitos */
+  function novoCodigo() {
+    fecharPareamento();
+    codigo = aleatorio(6, '0123456789');
+    codigoAte = Date.now() + 10 * 60 * 1000;
+    const s = cliente(); if (!s) { atualizarPainel(); return; }
+    const ch = s.channel('gec-par-' + codigo, { config: { broadcast: { self: false, ack: false } } });
+    ch.on('broadcast', { event: 'm' }, (ev) => tentar(() => {
+      const m = ev && ev.payload;
+      if (!m || m.t !== 'parear' || !m.de || Date.now() > codigoAte) return;
+      if (!CFG.sessao) { CFG.sessao = aleatorio(24); salvar(); }
+      const c = credenciais();
+      const p = ch.send({ type: 'broadcast', event: 'm', payload: { t: 'pareado', para: m.de, sessao: CFG.sessao, nomePC: nomePC(), u: c.url, k: c.key } });
+      if (p && p.catch) p.catch(() => {});
+      abrirSessao();
+      aviso('Pareando com ' + (m.nome || 'o celular') + '…');
+    }));
+    ch.subscribe((st) => { parConectado = st === 'SUBSCRIBED'; atualizarPainel(); });
+    canalPar = ch;
+    atualizarPainel();
+  }
+  function fecharPareamento() {
+    if (canalPar) { const s = cliente(); tentar(() => (s ? s.removeChannel(canalPar) : canalPar.unsubscribe())); }
+    canalPar = null; parConectado = false; codigo = ''; codigoAte = 0;
+  }
+
+  /* ---------------- mensagens do celular ---------------- */
+  const PERMITIDAS = ['confirmar', 'voltar', 'cima', 'baixo', 'esq', 'dir', 'area_ant', 'area_prox', 'subaba_ant', 'subaba_prox', 'hoje', 'rolar_cima', 'rolar_baixo', 'topo',
+    'letra_mais', 'letra_menos', 'certo', 'errado', 'virar', 'repetir', 'dificil', 'dominado', 'verso_completo', 'verso_aba_ant', 'verso_aba_prox', 'desfazer', 'info', 'tela_cheia', 'tema'];
+  const COM_DESTAQUE = { confirmar: 1, cima: 1, baixo: 1, esq: 1, dir: 1, subaba_ant: 1, subaba_prox: 1 };
+  function registrar(id, nome) {
+    let r = remotos.get(id);
+    if (!r) {
+      r = { id, nome: nome || 'Celular', visto: Date.now(), pc: null, dc: null, pend: [], rtt: 0 };
+      remotos.set(id, r);
+      if (!(recentes.get(id) > Date.now() - 180000)) aviso('Controle remoto conectado: ' + r.nome + '.');
+      recentes.delete(id);
+    }
+    if (nome) r.nome = nome;
+    r.visto = Date.now();
+    return r;
+  }
+  function receber(m, viaDc) {
+    if (!m || typeof m !== 'object' || !m.de || m.de === 'pc') return;
+    if (m.para && m.para !== 'pc') return;
+    const r = registrar(m.de, m.nome);
+    if (viaDc) r.ultimoDc = Date.now();
+    switch (m.t) {
+      case 'ola': enviarPara(r, { t: 'ola-pc', nome: nomePC() }); enviarEstado(true, r); atualizarPainel(); return;
+      case 'ping': enviarPara(r, { t: 'pong', ts: m.ts, pausado: !!CFG.pausado }); if (m.rtt) r.rtt = m.rtt; return;
+      case 'tchau': fecharPeer(r); remotos.delete(r.id); atualizarPainel(); aviso('Controle remoto desconectado.'); return;
+      case 'sinal': sinal(r, m); return;
+    }
+    if (CFG.pausado) return;
+    pulso(r);
+    switch (m.t) {
+      case 'cmd': if (PERMITIDAS.indexOf(m.a) >= 0) executar(m.a); break;
+      case 'rolar': rolar(m.dx, m.dy); return;
+      case 'secao': irSecao(String(m.k || '')); break;
+      case 'alt': escolherAlternativa(Number(m.p)); break;
+      case 'area': irArea(String(m.id || '')); break;
+      default: return;
+    }
+    agendarEstado();
+  }
+  function executar(a) {
+    const gc = window.gpControle;
+    if (!gc || typeof gc.executar !== 'function') return;
+    gc.executar(a, !!COM_DESTAQUE[a]);
+  }
+  let rolAcum = { x: 0, y: 0 }, rolPend = false;
+  function rolar(dx, dy) {
+    rolAcum.x += Math.max(-4000, Math.min(4000, Number(dx) || 0));
+    rolAcum.y += Math.max(-4000, Math.min(4000, Number(dy) || 0));
+    if (rolPend) return;
+    rolPend = true;
+    requestAnimationFrame(() => {
+      rolPend = false;
+      const x = rolAcum.x, y = rolAcum.y; rolAcum = { x: 0, y: 0 };
+      if (window.gpControle && window.gpControle.rolar) window.gpControle.rolar(x, y);
+    });
+  }
+
+  /* ---------------- seções do verso ---------------- */
+  const playerVisivel = () => { const cx = window.gpControle && window.gpControle.contexto ? window.gpControle.contexto() : null; return !!(cx && cx.player); };
+  const visivel = (el) => !!el && !el.classList.contains('hidden') && el.getClientRects().length > 0;
+  function chaveAba(b) { const m = String(b.getAttribute('onclick') || '').match(/fc4Aba_\(this,\s*'([^']+)'\)/); return m ? m[1] : ''; }
+  function levarA(el) {
+    if (!el) return;
+    tentar(() => { el.style.scrollMarginTop = '84px'; el.scrollIntoView({ block: 'start', behavior: semMovimento() ? 'auto' : 'smooth' }); });
+  }
+  function noVisor(el) { const r = el.getBoundingClientRect(); return r.bottom > 60 && r.top < window.innerHeight - 40; }
+  function irSecao(k) {
+    if (!playerVisivel()) return;
+    const back = $('fcBackLessonContainer');
+    if (k === 'info') { tentar(() => window.fcxAlternarInfo && window.fcxAlternarInfo()); return; }
+    if (k === 'cartao') { levarA($('fcCardShell')); return; }
+    if (k === 'glossario') {
+      const p = $('fcPainelTermos'), d = p && p.querySelector('details');
+      if (!d || !visivel(p)) { aviso('Este cartão não tem glossário.'); return; }
+      if (d.open && noVisor(p)) { d.open = false; return; }
+      d.open = true; levarA(p); return;
+    }
+    if (!back || back.classList.contains('hidden')) { aviso('Responda o cartão para abrir o verso.'); return; }
+    if (window.gpControle && window.gpControle.limparFoco) window.gpControle.limparFoco();
+    if (k === 'rapido') { tentar(() => window.alternarVersoCompletoFC(false)); levarA($('fcFaceRapida') || back); return; }
+    const det = $('fcFaceDetalhada'); if (!det) return;
+    const aba = Array.from(det.querySelectorAll('.fc4-tab')).find((b) => chaveAba(b) === k);
+    if (!aba) { aviso('Esta seção não existe neste cartão.'); return; }
+    if (det.classList.contains('hidden')) tentar(() => window.alternarVersoCompletoFC(true));
+    aba.click();
+    levarA(det.querySelector('.fc4-det') || det);
+  }
+  function escolherAlternativa(p) {
+    if (!playerVisivel()) return;
+    const bs = Array.from(document.querySelectorAll('#fcSessaoPlayer .fcx-alts button'));
+    const b = bs[p];
+    if (b && !b.disabled) { if (window.gpControle && window.gpControle.limparFoco) window.gpControle.limparFoco(); b.click(); }
+  }
+  function irArea(id) {
+    if (!/^[a-z0-9_-]+$/i.test(id)) return;
+    if (playerVisivel()) { aviso('Termine o bloco (ou saia dele) antes de trocar de área.'); return; }
+    if (window.gpControle && window.gpControle.limparFoco) window.gpControle.limparFoco();
+    const b = $('nav-area-' + id);
+    if (b) b.click(); else tentar(() => window.irParaAreaPrincipal(id));
+    tentar(() => window.scrollTo(0, 0));
+  }
+
+  /* ---------------- estado enviado ao celular ---------------- */
+  const txt = (id) => { const el = $(id); return el ? String(el.textContent || '').replace(/\s+/g, ' ').trim() : ''; };
+  function montarEstado() {
+    const gc = window.gpControle;
+    const cx = (gc && gc.contexto && gc.contexto()) || { camada: 'nav', player: false, ap: {} };
+    const e = { camada: cx.camada, player: !!cx.player, ap: cx.ap || {}, foco: cx.foco || '', tipo: cx.tipo || '', ce: !!cx.ce, interativo: !!cx.interativo, painel: !!cx.painel, pausado: !!CFG.pausado };
+    if (e.player) {
+      e.materia = txt('fcCardMateriaTopicoLabel').slice(0, 90);
+      e.prog = txt('fcTxtVistos');
+      e.frente = txt('fcCardFrente').slice(0, 180);
+      const back = $('fcBackLessonContainer');
+      e.verso = !!(back && !back.classList.contains('hidden'));
+      const det = $('fcFaceDetalhada');
+      e.detalhado = !!(det && !det.classList.contains('hidden'));
+      e.abas = det ? Array.from(det.querySelectorAll('.fc4-tab')).map((b) => ({ k: chaveAba(b), rot: String(b.textContent || '').trim(), on: e.detalhado && b.classList.contains('on') })).filter((a) => a.k) : [];
+      e.rapido = !!$('fcFaceRapida');
+      const pt = $('fcPainelTermos'), d = pt && pt.querySelector('details');
+      e.glossario = !!(d && visivel(pt));
+      e.glossarioAberto = !!(d && d.open);
+      if (e.interativo && !e.verso) {
+        e.alts = Array.from(document.querySelectorAll('#fcSessaoPlayer .fcx-alts button')).map((b) => {
+          const sp = b.querySelectorAll('span');
+          const t = sp.length > 1 ? sp[1].textContent : b.textContent;
+          return { t: String(t || '').replace(/\s+/g, ' ').trim().slice(0, 140), m: b.classList.contains('marcada') || b.classList.contains('usada'), d: !!b.disabled };
+        });
+        const cf = document.querySelector('#fcSessaoPlayer .fcx-conferir');
+        e.conferir = !!(cf && !cf.disabled);
+      }
+    } else {
+      e.areas = Array.from(document.querySelectorAll('#appHeaderPrincipal nav button[id^="nav-area-"]'))
+        .filter((b) => b.getClientRects().length > 0 && getComputedStyle(b).display !== 'none')
+        .map((b) => ({ id: b.id.replace('nav-area-', ''), rot: String((b.querySelector('.lu-nav-rotulo > span, span') || b).textContent || '').replace(/\s+/g, ' ').replace(/^\d+\.\s*/, '').trim().slice(0, 30), on: b.classList.contains('main-area-active') || b.classList.contains('on') || b.getAttribute('aria-current') === 'page' }))
+        .filter((a) => a.rot);
+    }
+    e.escuro = document.documentElement.classList.contains('dark');
+    return e;
+  }
+  let versao = 0, ultimoSig = '', ultimoEnvio = 0, tEstado = 0;
+  function enviarEstado(forcar, so) {
+    if (!canalSes || !remotos.size) return;
+    const e = montarEstado();
+    const sig = JSON.stringify(e);
+    if (!forcar && sig === ultimoSig && Date.now() - ultimoEnvio < 15000) return;
+    ultimoSig = sig; ultimoEnvio = Date.now(); versao++;
+    const m = { t: 'estado', v: versao, e };
+    if (so) { enviarPara(so, Object.assign({}, m)); return; }
+    /* um único broadcast para quem não tem conexão direta; os diretos recebem pelo canal de dados */
+    let algumSemDireto = false;
+    remotos.forEach((r) => {
+      if (r.dc && r.dc.readyState === 'open') { try { r.dc.send(JSON.stringify(Object.assign({ de: 'pc', b: BOOT, para: r.id }, m))); return; } catch (er) { /* cai no broadcast */ } }
+      algumSemDireto = true;
+    });
+    if (algumSemDireto) enviarBC(Object.assign({}, m));
+  }
+  function agendarEstado() {
+    clearTimeout(tEstado);
+    tEstado = setTimeout(() => { enviarEstado(false); setTimeout(() => enviarEstado(false), 260); }, 70);
+  }
+  setInterval(() => {
+    if (!remotos.size) return;
+    const agora = Date.now();
+    let mudou = false;
+    remotos.forEach((r) => { if (agora - r.visto > 15000) { fecharPeer(r); remotos.delete(r.id); recentes.set(r.id, agora); mudou = true; } });
+    if (mudou) atualizarPainel();
+    if (window.gpControle && window.gpControle.vigiar) window.gpControle.vigiar();
+    enviarEstado(false);
+  }, 300);
+  setInterval(() => { if (painelAberto) atualizarPainel(); }, 2000);
+
+  /* ---------------- conexão direta (WebRTC) ---------------- */
+  function fecharPeer(r) {
+    if (!r) return;
+    tentar(() => r.dc && r.dc.close());
+    tentar(() => r.pc && r.pc.close());
+    r.dc = null; r.pc = null; r.pend = [];
+  }
+  async function sinal(r, m) {
+    if (typeof RTCPeerConnection !== 'function') return;
+    try {
+      if (m.sdp && m.sdp.type === 'offer') {
+        fecharPeer(r);
+        const pc = new RTCPeerConnection({ iceServers: ICE });
+        r.pc = pc; r.pend = [];
+        pc.onicecandidate = (ev) => { if (ev.candidate && r.pc === pc) enviarBC({ t: 'sinal', para: r.id, cand: ev.candidate.toJSON ? ev.candidate.toJSON() : ev.candidate }); };
+        pc.ondatachannel = (ev) => {
+          const dc = ev.channel;
+          dc.onopen = () => { if (r.pc !== pc) return; r.dc = dc; atualizarPainel(); enviarEstado(true, r); };
+          dc.onclose = () => { if (r.dc === dc) { r.dc = null; atualizarPainel(); } };
+          dc.onmessage = (e2) => { let x = null; try { x = JSON.parse(e2.data); } catch (er) { return; } tentar(() => receber(x, true)); };
+        };
+        pc.onconnectionstatechange = () => { if (/failed|closed/.test(pc.connectionState) && r.pc === pc) { r.dc = null; atualizarPainel(); } };
+        await pc.setRemoteDescription(m.sdp);
+        const pend = r.pend.splice(0);
+        for (const c of pend) await pc.addIceCandidate(c).catch(() => {});
+        const resp = await pc.createAnswer();
+        await pc.setLocalDescription(resp);
+        enviarBC({ t: 'sinal', para: r.id, sdp: { type: pc.localDescription.type, sdp: pc.localDescription.sdp } });
+      } else if (m.cand) {
+        if (r.pc && r.pc.remoteDescription) await r.pc.addIceCandidate(m.cand).catch(() => {});
+        else r.pend.push(m.cand);
+      }
+    } catch (e) { console.warn('[Controle remoto] conexão direta', e); }
+  }
+
+  /* ---------------- sinal discreto na tela quando chega um comando ---------------- */
+  let pulsoT = 0;
+  function pulso(r) {
+    let el = $('rcPulso');
+    if (!el) { el = document.createElement('div'); el.id = 'rcPulso'; el.className = 'rc-pulso'; el.setAttribute('aria-hidden', 'true'); document.body.appendChild(el); }
+    el.innerHTML = '<i></i>' + esc(r.nome) + (r.dc && r.dc.readyState === 'open' ? ' · direto' : ' · internet');
+    el.classList.add('on');
+    clearTimeout(pulsoT); pulsoT = setTimeout(() => el.classList.remove('on'), 900);
+  }
+
+  /* ---------------- painel (Ajustes › Controle pelo celular) ---------------- */
+  let painelAberto = false, confirmaEsquecer = 0, qrPromessa = null;
+  function carregarQR() {
+    if (typeof window.qrcode === 'function') return Promise.resolve(true);
+    if (qrPromessa) return qrPromessa;
+    qrPromessa = new Promise((ok) => {
+      const s = document.createElement('script');
+      s.src = '/qrcode.min.js'; s.async = true;
+      s.onload = () => ok(typeof window.qrcode === 'function');
+      s.onerror = () => { qrPromessa = null; ok(false); };
+      document.head.appendChild(s);
+    });
+    return qrPromessa;
+  }
+  function linkPareamento() {
+    const c = credenciais();
+    let u = SITE + '/controle.html#p=' + codigo;
+    const padraoUrl = typeof DEFAULT_SUPABASE_URL !== 'undefined' ? DEFAULT_SUPABASE_URL : '';
+    if (c.url && c.url !== padraoUrl) u += '&u=' + encodeURIComponent(c.url) + '&k=' + encodeURIComponent(c.key);
+    return u;
+  }
+  function svgQR(texto) {
+    return tentar(() => { const q = window.qrcode(0, 'M'); q.addData(texto); q.make(); return q.createSvgTag({ cellSize: 6, margin: 0, scalable: true }); }) || '';
+  }
+  function abrir() {
+    let p = $('rcPainel');
+    if (!p) {
+      p = document.createElement('div');
+      p.id = 'rcPainel'; p.className = 'rc-painel'; p.hidden = true;
+      p.addEventListener('click', aoClicar);
+      document.body.appendChild(p);
+    }
+    painelAberto = true;
+    p.hidden = false;
+    document.documentElement.classList.add('rc-painel-aberto');
+    if (!codigo || Date.now() > codigoAte) novoCodigo();
+    abrirSessao();
+    atualizarPainel();
+    carregarQR().then(() => atualizarPainel());
+    tentar(() => p.querySelector('.rc-x').focus({ preventScroll: true }));
+  }
+  function fechar() {
+    const p = $('rcPainel');
+    painelAberto = false;
+    if (p) p.hidden = true;
+    document.documentElement.classList.remove('rc-painel-aberto');
+    fecharPareamento();
+  }
+  function descricaoDev(r) {
+    const direto = r.dc && r.dc.readyState === 'open';
+    const seg = Math.round((Date.now() - r.visto) / 1000);
+    return (direto ? 'Conexão direta (mesma rede Wi‑Fi)' : 'Pela internet (Supabase)') + (r.rtt ? ' · ' + r.rtt + ' ms' : '') + (seg > 4 ? ' · último sinal há ' + seg + ' s' : '');
+  }
+  function atualizarPainel() {
+    const p = $('rcPainel'); if (!p || !painelAberto) return;
+    const s = cliente();
+    const link = codigo ? linkPareamento() : '';
+    const qr = link && typeof window.qrcode === 'function' ? svgQR(link) : '';
+    const restam = codigoAte ? Math.max(0, Math.ceil((codigoAte - Date.now()) / 60000)) : 0;
+    const devs = Array.from(remotos.values());
+    const focoAntes = document.activeElement && p.contains(document.activeElement) ? document.activeElement.getAttribute('data-rc') : '';
+    p.innerHTML = '<div class="rc-caixa" role="dialog" aria-modal="true" aria-label="Controle pelo celular ou tablet">' +
+      '<div class="rc-topo"><div><div class="rc-eyebrow">Ajustes · Controle remoto</div><h2 class="rc-titulo">Controle pelo celular ou tablet</h2></div>' +
+      '<button type="button" class="rc-x" data-rc="fechar" aria-label="Fechar">×</button></div>' +
+      '<div class="rc-corpo">' +
+        '<div class="rc-qrbox">' +
+          (s ? (qr ? '<div class="rc-qr">' + qr + '</div>' : '<div class="rc-qr vazio">' + (link ? 'Gerando o QR code…' : 'Conectando…') + '</div>') : '<div class="rc-qr vazio">Configure o Supabase (Ajustes › Credenciais) para usar o controle remoto.</div>') +
+          (codigo ? '<div class="rc-cod"><small>Código de pareamento</small>' + codigo.slice(0, 3) + ' ' + codigo.slice(3) + '</div>' : '') +
+          (link ? '<div class="rc-link">' + esc(SITE.replace(/^https?:\/\//, '') + '/controle.html') + '</div>' : '') +
+          '<div class="rc-nota">' + (parConectado ? 'Aguardando o celular' + (restam ? ' · vale por ' + restam + ' min' : '') : (s ? 'Abrindo o canal de pareamento…' : '')) + '</div>' +
+          '<button type="button" class="rc-btn" data-rc="novo">Gerar novo código</button>' +
+        '</div>' +
+        '<div class="rc-col">' +
+          '<ol class="rc-passos">' +
+            '<li><span class="n">1</span><span>No celular ou tablet, <b>aponte a câmera para o QR code</b> — ou abra <b>' + esc(SITE.replace(/^https?:\/\//, '')) + '/controle.html</b> e digite o código.</span></li>' +
+            '<li><span class="n">2</span><span>No Chrome do Android, toque em <b>⋮ › Instalar app</b> (ou “Adicionar à tela inicial”): o controle vira um app com ícone próprio.</span></li>' +
+            '<li><span class="n">3</span><span>Pronto. Nas próximas vezes é só abrir a plataforma aqui e o app no celular — <b>a conexão é automática</b>.</span></li>' +
+          '</ol>' +
+          '<h3 class="rc-h3">Aparelhos conectados</h3>' +
+          '<div class="rc-lista">' + (devs.length ? devs.map((r) => '<div class="rc-dev on"><i></i><div><b>' + esc(r.nome) + '</b><small>' + esc(descricaoDev(r)) + '</small></div></div>').join('') :
+            '<div class="rc-vazio">' + (CFG.sessao ? 'Nenhum controle aberto agora. Abra o app no celular — ele conecta sozinho.' : 'Nenhum aparelho pareado ainda.') + '</div>') + '</div>' +
+          '<div class="rc-linha"><span><b>Receber comandos do celular</b><small>Desligado, o celular continua pareado mas não mexe na plataforma</small></span>' +
+            '<button type="button" class="rc-chave' + (CFG.pausado ? '' : ' on') + '" role="switch" aria-checked="' + !CFG.pausado + '" data-rc="pausar">' + (CFG.pausado ? 'Desligado' : 'Ligado') + '</button></div>' +
+          '<div class="rc-acoes">' + (CFG.sessao ? '<button type="button" class="rc-btn perigo' + (confirmaEsquecer > Date.now() ? ' conf' : '') + '" data-rc="esquecer">' + (confirmaEsquecer > Date.now() ? 'Confirmar: desconectar todos' : 'Desconectar todos os aparelhos') + '</button>' : '') + '</div>' +
+          '<div class="rc-nota">Conexão: quando o celular e o computador estão na mesma rede Wi‑Fi, os comandos vão direto de um para o outro (praticamente sem atraso). Fora dela, passam pela internet. ' +
+            'O conteúdo continua aqui no monitor; no celular ficam só os botões.</div>' +
+        '</div>' +
+      '</div></div>';
+    if (focoAntes) { const el = p.querySelector('[data-rc="' + focoAntes + '"]'); if (el) tentar(() => el.focus({ preventScroll: true })); }
+  }
+  function aoClicar(ev) {
+    const p = $('rcPainel');
+    if (ev.target === p) { fechar(); return; }
+    const b = ev.target.closest('[data-rc]'); if (!b || !p.contains(b)) return;
+    const k = b.getAttribute('data-rc');
+    if (k === 'fechar') return fechar();
+    if (k === 'novo') { novoCodigo(); return; }
+    if (k === 'pausar') { CFG.pausado = !CFG.pausado; salvar(); atualizarPainel(); enviarEstado(true); return; }
+    if (k === 'esquecer') {
+      if (confirmaEsquecer > Date.now()) {
+        confirmaEsquecer = 0;
+        enviarBC({ t: 'desfeito' });
+        const velho = canalSes;
+        setTimeout(() => { if (canalSes === velho) fecharSessao(); delete CFG.sessao; salvar(); novoCodigo(); atualizarPainel(); }, 400);
+        aviso('Todos os controles foram desconectados. Para usar de novo, pareie outra vez.');
+        return;
+      }
+      confirmaEsquecer = Date.now() + 4000; atualizarPainel();
+      setTimeout(() => { if (painelAberto) atualizarPainel(); }, 4100);
+    }
+  }
+  document.addEventListener('keydown', (e) => { if (painelAberto && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fechar(); } }, true);
+
+  /* ---------------- início: se já houver pareamento, conecta sozinho ---------------- */
+  function iniciar() { if (CFG.sessao) abrirSessao(); }
+  if (document.readyState === 'complete') setTimeout(iniciar, 1200); else window.addEventListener('load', () => setTimeout(iniciar, 1200));
+  /* o computador voltou do descanso / rede caiu: o Supabase reconecta sozinho; avisa os celulares */
+  window.addEventListener('online', () => setTimeout(() => { if (sesConectado) enviarBC({ t: 'ola-pc', nome: nomePC() }); }, 1500));
+
+  window.rcRemoto = {
+    abrir, fechar,
+    status: () => (remotos.size ? remotos.size + (remotos.size > 1 ? ' conectados' : ' conectado') : (CFG.sessao ? 'Pareado' : '')),
+    _remotos: () => remotos, _estado: montarEstado
   };
 })();
 </script>
