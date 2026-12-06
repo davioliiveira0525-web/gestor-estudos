@@ -24729,6 +24729,8 @@ REGRA DO GRIFO ÚNICO: cada trecho recebe UM só grifo. Nunca coloque um grifo d
       '<div class="l2-aj-grupo"><h2>Aparência e conta</h2><div class="l2-aj-lista">' +
       item('perfil', 'Meu perfil e personalização', 'Nome, avatar e nome da plataforma', nome.trim() && nome.trim() !== 'Meu perfil' ? nome.trim() : '') +
       item('tema', 'Tema', 'Alternar entre modo claro e escuro', escuro ? 'Escuro' : 'Claro') + '</div></div>' +
+      '<div class="l2-aj-grupo"><h2>Controle</h2><div class="l2-aj-lista">' +
+      item('controle', 'Controle de PS4', 'Mapa visual dos botões: responder, virar cartões, navegar pelos menus e rolar os textos pelo controle', (window.gpControle && window.gpControle.status()) || '') + '</div></div>' +
       '<div class="l2-aj-grupo"><h2>Dados</h2><div class="l2-aj-lista">' +
       item('sync', 'Sincronizar com a nuvem', 'Supabase — sincroniza sozinho; use para forçar agora', 'Auto') +
       item('supabase', 'Credenciais Supabase', 'Conexão com o banco de dados') +
@@ -24744,7 +24746,8 @@ REGRA DO GRIFO ÚNICO: cada trecho recebe UM só grifo. Nunca coloque um grifo d
       sync: () => window.carregarSistema(),
       supabase: () => window.abrirModalConexaoSupabase(),
       excel: () => window.exportarRelatorioExcel(),
-      historico: () => abrirQuestoesAntigo('registrar', 'historico')
+      historico: () => abrirQuestoesAntigo('registrar', 'historico'),
+      controle: () => { if (window.gpControle) window.gpControle.abrir('nav'); }
     };
     el.querySelectorAll('[data-aj]').forEach((b) => b.addEventListener('click', () => tentar(acoes[b.getAttribute('data-aj')])));
   }
@@ -27734,6 +27737,1064 @@ html:not(.dark) #plTopoBtn { background: rgba(255, 255, 255, .94); color: #1E223
     return true;
   }
   if (!ligar()) document.addEventListener('DOMContentLoaded', ligar);
+})();
+</script>
+<style id="gpControleCSS">
+/* =====================================================================
+   CONTROLE DE PS4 (06/12/2026) — navegação completa pelo controle
+   O destaque só aparece quando o controle está em uso (body.gp-ativo);
+   mouse e teclado continuam exatamente como antes.
+   ===================================================================== */
+body.gp-ativo .gp-foco { outline: 3px solid #3D7BFF !important; outline-offset: 3px !important; box-shadow: 0 0 0 7px rgba(61, 123, 255, .26) !important; }
+body.gp-ativo .gp-foco.gp-ajuste { outline-color: #F5222D !important; box-shadow: 0 0 0 7px rgba(245, 34, 45, .26) !important; }
+html.gp-painel-aberto, html.gp-painel-aberto body { overflow: hidden !important; }
+
+.gp-painel { position: fixed; inset: 0; z-index: 99990; display: flex; align-items: flex-start; justify-content: center; padding: 22px 16px; overflow-y: auto; background: rgba(3, 4, 9, .78); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); font-family: var(--pl-fonte, 'Manrope', system-ui, sans-serif); color: #EEF1F7; }
+.gp-painel[hidden] { display: none; }
+.gp-caixa { width: 100%; max-width: 1180px; background: #0A0C13; border: 1px solid rgba(255, 255, 255, .09); border-radius: 18px; box-shadow: 0 30px 80px rgba(0, 0, 0, .6); overflow: hidden; }
+.gp-topo { display: flex; align-items: center; gap: 14px; padding: 18px 22px; border-bottom: 1px solid rgba(255, 255, 255, .07); background: linear-gradient(90deg, rgba(245, 34, 45, .10), transparent 40%, transparent 60%, rgba(61, 123, 255, .10)); }
+.gp-topo .gp-ico { width: 40px; height: 40px; border-radius: 11px; background: #12151F; border: 1px solid rgba(255, 255, 255, .08); display: grid; place-items: center; flex: none; }
+.gp-eyebrow { font: 600 11px var(--pl-mono, ui-monospace, monospace); letter-spacing: .12em; text-transform: uppercase; color: #7D8597; }
+.gp-titulo { margin: 2px 0 0; font: 700 22px var(--pl-titulo, 'Chakra Petch', system-ui, sans-serif); letter-spacing: .01em; }
+.gp-status { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 13px; color: #A3AABB; background: #12151F; border: 1px solid rgba(255, 255, 255, .07); border-radius: 999px; padding: 7px 14px; max-width: 46%; }
+.gp-status i { width: 9px; height: 9px; border-radius: 50%; background: #565E72; flex: none; }
+.gp-status.on i { background: #3D7BFF; box-shadow: 0 0 10px #3D7BFF; }
+.gp-status span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gp-x { width: 40px; height: 40px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .09); background: transparent; color: #EEF1F7; font-size: 22px; line-height: 1; cursor: pointer; flex: none; }
+.gp-x:hover { background: rgba(255, 255, 255, .06); }
+.gp-corpo-painel { display: grid; grid-template-columns: minmax(0, 1fr) 350px; gap: 0; }
+.gp-esq { padding: 18px 22px 22px; min-width: 0; }
+.gp-camadas { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; background: rgba(255, 255, 255, .05); border-radius: 12px; }
+.gp-camadas button { height: 38px; padding: 0 16px; border-radius: 9px; border: 0; background: transparent; color: #A3AABB; font: 600 14px inherit; font-family: inherit; cursor: pointer; }
+.gp-camadas button.on { background: #1A1F2C; color: #fff; box-shadow: inset 0 -2px 0 #F5222D; }
+.gp-cam-desc { margin: 10px 0 4px; font-size: 13.5px; color: #A3AABB; line-height: 1.5; }
+.gp-avisos { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.gp-aviso { font-size: 13px; color: #FFB4B7; background: rgba(245, 34, 45, .10); border: 1px solid rgba(245, 34, 45, .35); border-radius: 10px; padding: 8px 12px; }
+.gp-captura { margin-top: 10px; font-size: 14px; font-weight: 600; color: #fff; background: rgba(61, 123, 255, .16); border: 1px solid rgba(61, 123, 255, .55); border-radius: 10px; padding: 10px 14px; animation: gpPulsa 1.2s ease-in-out infinite; }
+@keyframes gpPulsa { 50% { border-color: rgba(61, 123, 255, .15); } }
+.gp-mapa { display: grid; grid-template-columns: minmax(150px, 210px) minmax(0, 1fr) minmax(150px, 210px); gap: 12px; align-items: center; margin-top: 14px; }
+.gp-col { display: flex; flex-direction: column; gap: 6px; }
+.gp-call { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 46px; padding: 6px 10px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .08); background: #10131C; color: #EEF1F7; text-align: left; cursor: pointer; font-family: inherit; transition: border-color .12s, background .12s; }
+.gp-col.dir .gp-call { flex-direction: row-reverse; text-align: right; }
+.gp-call:hover { background: #151925; border-color: rgba(255, 255, 255, .16); }
+.gp-call.sel { border-color: #F5222D; background: rgba(245, 34, 45, .08); }
+.gp-call.press { border-color: #3D7BFF; background: rgba(61, 123, 255, .18); }
+.gp-call-txt { display: flex; flex-direction: column; min-width: 0; }
+.gp-call-nome { font: 600 10.5px var(--pl-mono, ui-monospace, monospace); letter-spacing: .06em; text-transform: uppercase; color: #7D8597; }
+.gp-call-acao { font-size: 13.5px; font-weight: 600; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gp-call.herdado .gp-call-acao { color: #7D8597; font-weight: 500; }
+.gp-call.vazio .gp-call-acao { color: #565E72; font-weight: 500; }
+.gp-sim { flex: none; min-width: 30px; height: 30px; padding: 0 6px; border-radius: 8px; background: #1A1F2C; border: 1px solid rgba(255, 255, 255, .1); color: var(--c, #EEF1F7); display: inline-flex; align-items: center; justify-content: center; font: 700 11.5px var(--pl-mono, ui-monospace, monospace); }
+.gp-sim svg { width: 17px; height: 17px; }
+.gp-svgbox { display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 0; }
+.gp-ds4 { width: 100%; max-width: 440px; height: auto; display: block; }
+.gp-ds4 .corpo { fill: url(#gpCorpoGrad); stroke: #2A3144; stroke-width: 1.5; }
+.gp-ds4 .gp-p { cursor: pointer; }
+.gp-ds4 .gp-p .b { fill: #1E2433; stroke: #39425A; stroke-width: 1.2; transition: fill .1s, stroke .1s; }
+.gp-ds4 .gp-p:hover .b { stroke: #8A93A8; }
+.gp-ds4 .gp-p.sel .b { stroke: #F5222D; stroke-width: 2.6; }
+.gp-ds4 .gp-p.press .b { fill: #3D7BFF; stroke: #9DBBFF; }
+.gp-ds4 .gp-p.press .gl { stroke: #fff !important; }
+.gp-ds4 text { font: 700 9px var(--pl-mono, ui-monospace, monospace); fill: #8A93A8; text-anchor: middle; pointer-events: none; letter-spacing: .04em; }
+.gp-ds4 text.pq { font-size: 6.5px; }
+.gp-ds4 .gl { fill: none; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.gp-ds4 .in { fill: #151A26; stroke: #2E3548; pointer-events: none; }
+.gp-ds4 .seta { fill: #8A93A8; pointer-events: none; }
+.gp-baixo { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; max-width: 440px; }
+.gp-dir { border-left: 1px solid rgba(255, 255, 255, .07); background: #0C0F17; display: flex; flex-direction: column; min-width: 0; }
+.gp-ed-topo { display: flex; align-items: center; gap: 10px; padding: 18px 18px 6px; }
+.gp-ed-topo b { font-size: 16px; }
+.gp-ed-topo small { display: block; color: #7D8597; font-size: 12px; }
+.gp-ed-dica { margin: 0 18px 8px; font-size: 12.5px; color: #7D8597; line-height: 1.45; }
+.gp-lista { flex: 1; overflow-y: auto; max-height: 560px; padding: 0 10px 14px; }
+.gp-grupo-rot { margin: 12px 8px 4px; font: 600 10.5px var(--pl-mono, ui-monospace, monospace); letter-spacing: .1em; text-transform: uppercase; color: #7D8597; }
+.gp-acao-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 7px 10px; border: 0; border-radius: 9px; background: transparent; color: #DDE2EC; text-align: left; font: 500 13.5px inherit; font-family: inherit; cursor: pointer; }
+.gp-acao-item:hover { background: rgba(255, 255, 255, .05); }
+.gp-acao-item i { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #39425A; flex: none; }
+.gp-acao-item.on { background: rgba(245, 34, 45, .10); color: #fff; font-weight: 700; }
+.gp-acao-item.on i { border-color: #F5222D; background: radial-gradient(circle, #F5222D 0 42%, transparent 46%); }
+.gp-acao-item small { margin-left: auto; font-size: 11px; color: #7D8597; white-space: nowrap; }
+.gp-geral { border-top: 1px solid rgba(255, 255, 255, .07); padding: 16px 22px 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 12px 30px; }
+.gp-linha { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; min-height: 42px; }
+.gp-linha > span { font-size: 14px; font-weight: 600; }
+.gp-linha > span small { display: block; font-size: 12px; font-weight: 500; color: #7D8597; }
+.gp-seg { display: inline-flex; gap: 3px; padding: 3px; background: rgba(255, 255, 255, .05); border-radius: 10px; }
+.gp-seg button { height: 32px; padding: 0 11px; border: 0; border-radius: 8px; background: transparent; color: #A3AABB; font: 600 12.5px inherit; font-family: inherit; cursor: pointer; white-space: nowrap; }
+.gp-seg button.on { background: #1A1F2C; color: #fff; box-shadow: inset 0 -2px 0 #3D7BFF; }
+.gp-passo { display: inline-flex; align-items: center; gap: 6px; }
+.gp-passo button, .gp-chave, .gp-btn { height: 34px; min-width: 34px; padding: 0 12px; border-radius: 9px; border: 1px solid rgba(255, 255, 255, .1); background: #12151F; color: #EEF1F7; font: 600 13px inherit; font-family: inherit; cursor: pointer; }
+.gp-passo output { min-width: 48px; text-align: center; font: 600 13px var(--pl-mono, ui-monospace, monospace); }
+.gp-chave.on { background: #2F5FE0; border-color: #3D7BFF; }
+.gp-btn:hover, .gp-passo button:hover { background: #1A1F2C; }
+.gp-btn.forte { background: #DC1C28; border-color: #F5222D; }
+.gp-btn.alerta { background: rgba(245, 34, 45, .18); border-color: #F5222D; }
+.gp-rodape-acoes { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+.gp-dicas { grid-column: 1 / -1; margin: 4px 0 0; padding: 12px 14px; border-radius: 12px; background: rgba(255, 255, 255, .03); border: 1px solid rgba(255, 255, 255, .06); font-size: 12.5px; color: #A3AABB; line-height: 1.6; }
+.gp-dicas b { color: #EEF1F7; }
+.gp-dicas .az { color: #7FA6FF; } .gp-dicas .vm { color: #FF5C63; }
+
+.gp-legenda { position: fixed; right: 16px; bottom: 16px; z-index: 99995; width: 300px; max-height: calc(100vh - 32px); overflow-y: auto; background: rgba(10, 12, 19, .96); border: 1px solid rgba(255, 255, 255, .1); border-radius: 14px; box-shadow: 0 18px 50px rgba(0, 0, 0, .55); padding: 12px 12px 10px; font-family: var(--pl-fonte, 'Manrope', system-ui, sans-serif); color: #EEF1F7; }
+.gp-legenda[hidden] { display: none; }
+.gp-legenda h4 { margin: 0 0 8px; font: 700 13px var(--pl-titulo, 'Chakra Petch', system-ui, sans-serif); letter-spacing: .03em; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.gp-legenda h4 small { font: 600 10px var(--pl-mono, ui-monospace, monospace); color: #7D8597; text-transform: uppercase; letter-spacing: .08em; }
+.gp-leg-l { display: flex; align-items: center; gap: 9px; padding: 3px 0; font-size: 13px; }
+.gp-leg-l .gp-sim { min-width: 26px; height: 26px; font-size: 10px; }
+.gp-leg-l .gp-sim svg { width: 14px; height: 14px; }
+.gp-leg-l.h span:last-child { color: #7D8597; }
+.gp-leg-rod { margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, .07); font-size: 11.5px; color: #7D8597; line-height: 1.5; }
+
+@media (max-width: 960px) {
+  .gp-corpo-painel { grid-template-columns: 1fr; }
+  .gp-dir { border-left: 0; border-top: 1px solid rgba(255, 255, 255, .07); }
+  .gp-lista { max-height: none; }
+}
+@media (max-width: 720px) {
+  .gp-painel { padding: 0; }
+  .gp-caixa { border-radius: 0; min-height: 100%; border: 0; }
+  .gp-topo { flex-wrap: wrap; padding: 14px; }
+  .gp-status { order: 3; max-width: 100%; margin-left: 0; width: 100%; }
+  .gp-esq { padding: 14px; }
+  .gp-mapa { grid-template-columns: 1fr 1fr; align-items: start; }
+  .gp-svgbox { grid-column: 1 / -1; grid-row: 1; }
+  .gp-col.dir .gp-call { flex-direction: row; text-align: left; }
+  .gp-geral { padding: 14px; }
+  .gp-legenda { left: 10px; right: 10px; width: auto; bottom: 10px; }
+}
+</style>
+<script id="gpControleJS">
+/* =====================================================================
+   CONTROLE DE PS4 (06/12/2026)
+   • Lê o controle pela Gamepad API (USB ou Bluetooth; PC e celular).
+   • Três camadas de mapeamento: Navegação, Cartão — frente, Cartão — verso.
+     Na frente/verso, botão sem função (ou com função que não cabe no momento)
+     faz o que faz na Navegação → nunca há dois comandos disputando o mesmo botão.
+   • Navegação por destaque (foco espacial), rolagem pelo analógico e ajuste de
+     listas de opções. Mouse e teclado não são alterados.
+   • Mapa guardado neste aparelho (localStorage GP_CONTROLE_V1).
+   ===================================================================== */
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const tentar = (fn) => { try { return fn(); } catch (e) { console.warn('[Controle]', e); return undefined; } };
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  const CH = 'GP_CONTROLE_V1';
+  const semMovimento = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+
+  /* ---------------- botões do DualShock 4 (mapeamento padrão do navegador) ---------------- */
+  const GLIFO = {
+    0: '<svg viewBox="0 0 20 20"><path d="M5.5 5.5l9 9M14.5 5.5l-9 9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
+    1: '<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="5.6" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>',
+    2: '<svg viewBox="0 0 20 20"><rect x="4.7" y="4.7" width="10.6" height="10.6" rx="1" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>',
+    3: '<svg viewBox="0 0 20 20"><path d="M10 3.9 16.3 15H3.7z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>'
+  };
+  const BOT = {
+    0: { nome: 'Xis', ab: '✕', sim: GLIFO[0], cor: '#7FA6FF' },
+    1: { nome: 'Bola', ab: '○', sim: GLIFO[1], cor: '#FF5C63' },
+    2: { nome: 'Quadrado', ab: '□', sim: GLIFO[2], cor: '#F08BD8' },
+    3: { nome: 'Triângulo', ab: '△', sim: GLIFO[3], cor: '#3FD8B0' },
+    4: { nome: 'L1', ab: 'L1', sim: 'L1' }, 5: { nome: 'R1', ab: 'R1', sim: 'R1' },
+    6: { nome: 'L2', ab: 'L2', sim: 'L2' }, 7: { nome: 'R2', ab: 'R2', sim: 'R2' },
+    8: { nome: 'Share', ab: 'Share', sim: 'SH' }, 9: { nome: 'Options', ab: 'Options', sim: 'OPT' },
+    10: { nome: 'L3 · apertar analógico', ab: 'L3', sim: 'L3' }, 11: { nome: 'R3 · apertar analógico', ab: 'R3', sim: 'R3' },
+    12: { nome: 'Seta para cima', ab: '↑', sim: '↑' }, 13: { nome: 'Seta para baixo', ab: '↓', sim: '↓' },
+    14: { nome: 'Seta para a esquerda', ab: '←', sim: '←' }, 15: { nome: 'Seta para a direita', ab: '→', sim: '→' },
+    16: { nome: 'Botão PS', ab: 'PS', sim: 'PS' }, 17: { nome: 'Touchpad (clique)', ab: 'Touchpad', sim: 'TP' }
+  };
+  const COL_ESQ = [6, 4, 12, 14, 15, 13, 8, 10];
+  const COL_DIR = [7, 5, 3, 1, 0, 2, 9, 11];
+  const COL_BAIXO = [17, 16];
+  const ORDEM = COL_DIR.slice(2, 6).concat([12, 13, 14, 15, 4, 5, 6, 7, 8, 9, 17, 10, 11, 16]);
+  const sim = (i) => { const b = BOT[i]; return '<span class="gp-sim" style="--c:' + (b.cor || '#EEF1F7') + '">' + b.sim + '</span>'; };
+
+  /* ---------------- funções disponíveis ---------------- */
+  const GRUPOS = [['nav', 'Navegação'], ['pag', 'Página e leitura'], ['est', 'Cartões e questões'], ['sis', 'Sistema']];
+  const ACOES = {
+    confirmar: { g: 'nav', rot: 'Confirmar / clicar no destaque', curto: 'Confirmar' },
+    voltar: { g: 'nav', rot: 'Voltar / fechar janela', curto: 'Voltar / fechar' },
+    cima: { g: 'nav', rot: 'Mover o destaque ↑', curto: 'Mover ↑' },
+    baixo: { g: 'nav', rot: 'Mover o destaque ↓', curto: 'Mover ↓' },
+    esq: { g: 'nav', rot: 'Mover o destaque ←', curto: 'Mover ←' },
+    dir: { g: 'nav', rot: 'Mover o destaque →', curto: 'Mover →' },
+    area_ant: { g: 'nav', rot: 'Área anterior (abas do topo)', curto: 'Área anterior' },
+    area_prox: { g: 'nav', rot: 'Próxima área (abas do topo)', curto: 'Próxima área' },
+    subaba_ant: { g: 'nav', rot: 'Sub-aba anterior', curto: 'Sub-aba anterior' },
+    subaba_prox: { g: 'nav', rot: 'Próxima sub-aba', curto: 'Próxima sub-aba' },
+    hoje: { g: 'nav', rot: 'Ir para Hoje', curto: 'Ir para Hoje' },
+    rolar_cima: { g: 'pag', rot: 'Rolar uma tela para cima', curto: 'Rolar ↑' },
+    rolar_baixo: { g: 'pag', rot: 'Rolar uma tela para baixo', curto: 'Rolar ↓' },
+    topo: { g: 'pag', rot: 'Voltar ao topo da página', curto: 'Topo da página' },
+    letra_mais: { g: 'pag', rot: 'Aumentar a letra do cartão', curto: 'Letra maior' },
+    letra_menos: { g: 'pag', rot: 'Diminuir a letra do cartão', curto: 'Letra menor' },
+    certo: { g: 'est', rot: 'Responder CERTO', curto: 'CERTO' },
+    errado: { g: 'est', rot: 'Responder ERRADO', curto: 'ERRADO' },
+    virar: { g: 'est', rot: 'Virar o cartão / conferir resposta', curto: 'Virar / conferir' },
+    repetir: { g: 'est', rot: 'Repetir (errei)', curto: 'Repetir' },
+    dificil: { g: 'est', rot: 'Difícil', curto: 'Difícil' },
+    dominado: { g: 'est', rot: 'Dominado', curto: 'Dominado' },
+    verso_completo: { g: 'est', rot: 'Verso completo ⇄ rápido', curto: 'Verso completo' },
+    verso_aba_ant: { g: 'est', rot: 'Aba anterior do verso', curto: 'Aba ◂ do verso' },
+    verso_aba_prox: { g: 'est', rot: 'Próxima aba do verso (Destrinchar, Exemplo…)', curto: 'Aba ▸ do verso' },
+    desfazer: { g: 'est', rot: 'Desfazer a última resposta', curto: 'Desfazer' },
+    info: { g: 'est', rot: 'Painel de informações do cartão', curto: 'Info do cartão' },
+    tela_cheia: { g: 'est', rot: 'Tela cheia do estudo', curto: 'Tela cheia' },
+    legenda: { g: 'sis', rot: 'Mostrar a legenda dos botões', curto: 'Legenda' },
+    ajustes_controle: { g: 'sis', rot: 'Abrir os ajustes do controle', curto: 'Ajustes do controle' },
+    tema: { g: 'sis', rot: 'Alternar tema claro/escuro', curto: 'Tema' }
+  };
+  const REPETE = { cima: 1, baixo: 1, esq: 1, dir: 1, rolar_cima: 2, rolar_baixo: 2, letra_mais: 2, letra_menos: 2 };
+  const CAMADAS = [
+    { k: 'nav', rot: 'Navegação', desc: 'Vale em toda a plataforma: menus, listas, formulários, leitura de textos e tabelas.' },
+    { k: 'frente', rot: 'Cartão — frente', desc: 'Enquanto a pergunta está na tela: responder Certo/Errado, virar o cartão ou conferir as alternativas.' },
+    { k: 'verso', rot: 'Cartão — verso', desc: 'Depois de responder: avaliar (Repetir · Difícil · Dominado) e ler a explicação.' }
+  ];
+  const PADRAO = {
+    ativo: true, vibrar: true, vel: 1, esq: 'foco', dir: 'rolar',
+    nav: { 0: 'confirmar', 1: 'voltar', 2: 'topo', 3: 'hoje', 4: 'area_ant', 5: 'area_prox', 6: 'rolar_cima', 7: 'rolar_baixo', 8: 'legenda', 9: 'ajustes_controle', 12: 'cima', 13: 'baixo', 14: 'esq', 15: 'dir', 17: 'subaba_prox' },
+    frente: { 0: 'certo', 1: 'errado', 2: 'desfazer', 3: 'virar' },
+    verso: { 0: 'dominado', 1: 'repetir', 2: 'dificil', 3: 'verso_completo', 4: 'verso_aba_ant', 5: 'verso_aba_prox' }
+  };
+
+  function carregar() {
+    const c = clone(PADRAO);
+    try {
+      const s = JSON.parse(localStorage.getItem(CH) || 'null');
+      if (s && typeof s === 'object') {
+        ['ativo', 'vibrar'].forEach((k) => { if (typeof s[k] === 'boolean') c[k] = s[k]; });
+        if (Number(s.vel) >= 0.4 && Number(s.vel) <= 2.6) c.vel = Number(s.vel);
+        ['esq', 'dir'].forEach((k) => { if (['foco', 'rolar', 'nada'].indexOf(s[k]) >= 0) c[k] = s[k]; });
+        ['nav', 'frente', 'verso'].forEach((k) => {
+          if (s[k] && typeof s[k] === 'object') {
+            c[k] = {};
+            Object.keys(s[k]).forEach((i) => { if (ACOES[s[k][i]] && BOT[i]) c[k][i] = s[k][i]; });
+          }
+        });
+      }
+    } catch (e) { /* usa o padrão */ }
+    return c;
+  }
+  let CFG = carregar();
+  const salvar = () => { try { localStorage.setItem(CH, JSON.stringify(CFG)); } catch (e) { /* sem armazenamento */ } };
+
+  /* ---------------- estado ---------------- */
+  let prev = [], rep = {}, ultimoT = 0, loopVivo = false, avisouConexao = false;
+  let focoEl = null, focoChave = '', ajusteEl = null, cache = null, ultimoSig = '', acumRolagem = { x: 0, y: 0 };
+  let painelAberto = false, capturando = false, selBotao = 0, camPainel = 'nav', focoDepois = null, confirmaReset = 0, ultimoPress = [];
+  const gpAtivo = () => document.body && document.body.classList.contains('gp-ativo');
+  function marcarUso() {
+    if (!document.body.classList.contains('gp-ativo')) document.body.classList.add('gp-ativo');
+    if (focoEl && focoEl.isConnected) focoEl.classList.add('gp-foco');
+  }
+  function desativarUso() {
+    if (!gpAtivo()) return;
+    document.body.classList.remove('gp-ativo');
+    sairAjuste();
+  }
+
+  /* ---------------- contexto da plataforma ---------------- */
+  const sessao = () => (typeof FC_SESSAO !== 'undefined' ? FC_SESSAO : null);
+  function playerVisivel() {
+    const p = $('fcSessaoPlayer'), a = $('area-cartoes');
+    return !!(p && a && !p.classList.contains('hidden') && !a.classList.contains('hidden') && p.getClientRects().length);
+  }
+  const ehCE = (c) => !!c && (c.tipo === 'PDF_BASE' || c.tipo === 'CADERNO_ERROS');
+  const ehInterativo = (c) => !!c && (c.tipo === 'OMISSAO' || c.tipo === 'SELECAO');
+  function camadaAtual() {
+    if (!playerVisivel()) return 'nav';
+    const S = sessao();
+    if (!S || !S.cardAtual) return 'nav';
+    return S.versoRevelado ? 'verso' : 'frente';
+  }
+  function botaoDesfazer() {
+    return ['fcBtnDesfazer', 'fcBtnDesfazerDiag'].map($).find((b) => b && !b.classList.contains('hidden') && visivel(b)) || null;
+  }
+  function aplicavel(a) {
+    const S = sessao(), c = S && S.cardAtual, pv = playerVisivel() && !!c;
+    switch (a) {
+      case 'certo': case 'errado': return pv && !S.versoRevelado && ehCE(c);
+      case 'virar': return pv && !S.versoRevelado && !ehCE(c);
+      case 'repetir': case 'dificil': case 'dominado': case 'verso_completo': return pv && !!S.versoRevelado;
+      case 'verso_aba_ant': case 'verso_aba_prox': { const b = $('fcBackLessonContainer'); return pv && !!S.versoRevelado && !!b && !b.classList.contains('hidden'); }
+      case 'desfazer': return !!botaoDesfazer();
+      case 'info': case 'tela_cheia': return playerVisivel();
+      default: return !!ACOES[a];
+    }
+  }
+  /* função que o botão executa agora (camada do momento → senão, Navegação) */
+  function acaoEfetiva(i) {
+    if (painelAberto) return PADRAO.nav[i] || CFG.nav[i] || '';
+    const cam = camadaAtual();
+    if (cam !== 'nav') { const a = CFG[cam][i]; if (a && aplicavel(a)) return a; }
+    return CFG.nav[i] || '';
+  }
+
+  /* ---------------- leitura do controle ---------------- */
+  function pegarControle() {
+    let lista = [];
+    try { lista = Array.from(navigator.getGamepads ? navigator.getGamepads() : []); } catch (e) { return null; }
+    const vivos = lista.filter((g) => g && g.connected);
+    return vivos.find((g) => /054c|dualshock|wireless controller|playstation|ps4/i.test(g.id)) || vivos[0] || null;
+  }
+  function nomeControle(g) {
+    if (!g) return '';
+    const id = String(g.id || '');
+    if (/054c|dualshock|wireless controller|playstation|ps4/i.test(id)) return 'DualShock 4 (PS4)';
+    return id.replace(/\s*\(.*$/, '').trim() || 'Controle';
+  }
+  function iniciarLoop() {
+    if (loopVivo) return;
+    loopVivo = true; ultimoT = 0;
+    requestAnimationFrame(loop);
+  }
+  function loop(t) {
+    const g = pegarControle();
+    if (!g) { loopVivo = false; prev = []; rep = {}; atualizarStatusPainel(); return; }
+    const dt = ultimoT ? Math.min(0.05, (t - ultimoT) / 1000) : 0.016;
+    ultimoT = t;
+    const n = Math.min(g.buttons.length, 18);
+    const press = [];
+    for (let i = 0; i < n; i++) { const b = g.buttons[i]; press[i] = !!b && (b.pressed || b.value > 0.5); }
+    if (painelAberto) mostrarApertos(press);
+    const ligado = CFG.ativo || painelAberto;
+    for (let i = 0; i < n; i++) {
+      if (press[i] && !prev[i]) { if (ligado) tentar(() => aoApertar(i, t)); }
+      else if (press[i] && prev[i]) { if (ligado) tentar(() => aoSegurar(i, t)); }
+      else if (!press[i] && prev[i]) delete rep['b' + i];
+    }
+    prev = press;
+    if (ligado && !capturando) tentar(() => eixos(g, dt, t));
+    if (ligado) tentar(vigiarCartao);
+    requestAnimationFrame(loop);
+  }
+  function aoApertar(i, t) {
+    marcarUso();
+    if (painelAberto && capturando) {
+      capturando = false; selBotao = i; focoDepois = 'acao-atual';
+      renderPainel(); vibrar(0.35);
+      return;
+    }
+    const a = acaoEfetiva(i);
+    if (REPETE[a]) rep['b' + i] = t + 360;
+    executar(a);
+  }
+  function aoSegurar(i, t) {
+    const lim = rep['b' + i];
+    if (!lim || t < lim) return;
+    const a = acaoEfetiva(i);
+    if (!REPETE[a]) { delete rep['b' + i]; return; }
+    rep['b' + i] = t + (REPETE[a] === 1 ? 95 : 240);
+    executar(a);
+  }
+  function vibrar(forca) {
+    if (!CFG.vibrar) return;
+    const g = pegarControle();
+    const va = g && g.vibrationActuator;
+    if (!va || typeof va.playEffect !== 'function') return;
+    tentar(() => { const p = va.playEffect('dual-rumble', { startDelay: 0, duration: 55, weakMagnitude: forca, strongMagnitude: forca * 0.35 }); if (p && p.catch) p.catch(() => {}); });
+  }
+
+  /* ---------------- analógicos ---------------- */
+  function eixos(g, dt, t) {
+    [['esq', 0], ['dir', 2]].forEach(([lado, k]) => {
+      const ax = Number(g.axes[k]) || 0, ay = Number(g.axes[k + 1]) || 0;
+      const modo = CFG[lado];
+      if (modo === 'rolar') rolarAnalogico(ax, ay, dt);
+      else if (modo === 'foco') direcaoAnalogica(lado, ax, ay, t);
+    });
+  }
+  function curva(a) {
+    const dz = 0.18, m = Math.abs(a);
+    if (m < dz) return 0;
+    return Math.sign(a) * Math.pow((m - dz) / (1 - dz), 1.8);
+  }
+  function rolarAnalogico(ax, ay, dt) {
+    const vy = curva(ay), vx = curva(ax);
+    if (!vy && !vx) return;
+    marcarUso();
+    const alvo = rolavel();
+    if (!alvo) return;
+    acumRolagem.y += vy * 1500 * CFG.vel * dt;
+    acumRolagem.x += vx * 1100 * CFG.vel * dt;
+    const dy = Math.trunc(acumRolagem.y), dx = Math.trunc(acumRolagem.x);
+    acumRolagem.y -= dy; acumRolagem.x -= dx;
+    if (dy || dx) rolarPor(alvo, dx, dy, 'instant');
+  }
+  function direcaoAnalogica(lado, ax, ay, t) {
+    const lim = 0.55, m = Math.max(Math.abs(ax), Math.abs(ay));
+    const chave = 'ax' + lado;
+    if (m < lim) { delete rep[chave]; delete rep[chave + 'd']; return; }
+    const dir = Math.abs(ay) >= Math.abs(ax) ? (ay > 0 ? 'baixo' : 'cima') : (ax > 0 ? 'dir' : 'esq');
+    if (rep[chave + 'd'] !== dir) { rep[chave + 'd'] = dir; rep[chave] = t + 360; marcarUso(); executar(dir); return; }
+    if (t >= rep[chave]) { rep[chave] = t + 110; executar(dir); }
+  }
+
+  /* ---------------- execução das funções ---------------- */
+  function aviso(msg) { if (typeof window.notificar === 'function') tentar(() => window.notificar(msg)); }
+  function executar(a) {
+    if (!a) return;
+    if (painelAberto && executarNoPainel(a)) return;
+    const S = sessao();
+    switch (a) {
+      case 'confirmar': return confirmar();
+      case 'voltar': return voltar();
+      case 'cima': case 'baixo': case 'esq': case 'dir': return mover(a);
+      case 'area_ant': return trocarArea(-1);
+      case 'area_prox': return trocarArea(1);
+      case 'subaba_ant': return trocarSubaba(-1);
+      case 'subaba_prox': return trocarSubaba(1);
+      case 'hoje':
+        if (playerVisivel()) return aviso('Termine o bloco (ou saia dele) antes de trocar de área.');
+        limparFoco(); return tentar(() => window.irParaAreaPrincipal('hoje'));
+      case 'rolar_cima': return rolarTela(-1);
+      case 'rolar_baixo': return rolarTela(1);
+      case 'topo': return irTopo();
+      case 'letra_mais': return tentar(() => window.plLetra && window.plLetra.mais());
+      case 'letra_menos': return tentar(() => window.plLetra && window.plLetra.menos());
+      case 'legenda': return alternarLegenda();
+      case 'ajustes_controle': return painelAberto ? fecharPainel() : abrirPainel();
+      case 'tema': return tentar(() => window.alternarTemaGlobal && window.alternarTemaGlobal());
+    }
+    if (!aplicavel(a)) return;
+    limparFoco();
+    switch (a) {
+      case 'certo': vibrar(0.45); return tentar(() => window.julgarCardCertoErradoFC('CERTO'));
+      case 'errado': vibrar(0.45); return tentar(() => window.julgarCardCertoErradoFC('ERRADO'));
+      case 'virar':
+        if (ehInterativo(S.cardAtual)) return tentar(() => window.conferirInterativoFC());
+        return tentar(() => window.revelarVersoCardAtualFC());
+      case 'repetir': vibrar(0.3); return tentar(() => window.avaliarCardSessaoFC('ERREI'));
+      case 'dificil': vibrar(0.3); return tentar(() => window.avaliarCardSessaoFC('DIFICIL'));
+      case 'dominado': vibrar(0.3); return tentar(() => window.avaliarCardSessaoFC('FACIL'));
+      case 'verso_completo': return tentar(() => window.alternarVersoCompletoFC());
+      case 'verso_aba_ant': return tecla('ArrowLeft');
+      case 'verso_aba_prox': return tecla('ArrowRight');
+      case 'desfazer': { const b = botaoDesfazer(); if (b) clicar(b); return; }
+      case 'info': return tentar(() => window.fcxAlternarInfo && window.fcxAlternarInfo());
+      case 'tela_cheia': return tentar(() => window.alternarModoTelaCheiaFC && window.alternarModoTelaCheiaFC());
+    }
+  }
+  function tecla(key, alvo) {
+    const kc = { Escape: 27, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, Enter: 13 }[key] || 0;
+    const ev = new KeyboardEvent('keydown', { key, code: key, keyCode: kc, which: kc, bubbles: true, cancelable: true });
+    (alvo || document.activeElement || document.body).dispatchEvent(ev);
+  }
+
+  /* ---------------- foco espacial ---------------- */
+  const SEL = 'a[href],button,input:not([type="hidden"]),select,textarea,summary,[tabindex]:not([tabindex="-1"]),[onclick],[role="button"],[role="tab"],[role="link"],[role="checkbox"],[role="switch"],[role="option"],[role="menuitem"],[contenteditable="true"]';
+  function visivel(el) {
+    if (!el || !el.isConnected || el.disabled) return false;
+    if (el.closest('[inert],.gp-ignorar,[aria-hidden="true"]')) return false;
+    const r = el.getBoundingClientRect();
+    if (r.width < 4 || r.height < 4) return false;
+    if (r.right < 0 || r.left > window.innerWidth) return false;
+    if (typeof el.checkVisibility === 'function') {
+      if (!el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
+    } else {
+      const cs = getComputedStyle(el);
+      if (cs.visibility === 'hidden' || cs.display === 'none') return false;
+    }
+    return getComputedStyle(el).pointerEvents !== 'none';
+  }
+  function escopo() {
+    if (painelAberto && $('gpPainel')) return $('gpPainel');
+    const pts = [[window.innerWidth / 2, window.innerHeight / 2], [window.innerWidth / 2, window.innerHeight * 0.3]];
+    for (const [x, y] of pts) {
+      const el = document.elementFromPoint(x, y);
+      let alvo = null;
+      for (let n = el; n && n !== document.body && n !== document.documentElement; n = n.parentElement) {
+        if (n.id === 'gpLegenda' || n.id === 'plLuz' || n.id === 'plTransicao') continue;
+        if (getComputedStyle(n).position === 'fixed') alvo = n;
+      }
+      if (alvo && alvo.querySelector(SEL)) return alvo;
+    }
+    /* durante o estudo, o destaque fica preso ao cartão: nada de clicar sem querer em botões da página atrás */
+    if (playerVisivel()) return $('fcSessaoPlayer');
+    return document.body;
+  }
+  function extrasPonteiro(raiz, base) {
+    const out = [], set = new Set(base), H = window.innerHeight, W = window.innerWidth;
+    const els = raiz.querySelectorAll('div,span,li,td,th,tr,img,svg,p,h3,h4,article,label');
+    for (let k = 0; k < els.length; k++) {
+      const el = els[k];
+      if (set.has(el)) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 8 || r.height < 8 || r.bottom < -H || r.top > H * 2 || r.right < 0 || r.left > W) continue;
+      if (getComputedStyle(el).cursor !== 'pointer') continue;
+      const pai = el.parentElement;
+      if (pai && getComputedStyle(pai).cursor === 'pointer') continue;
+      if ((pai && pai.closest(SEL)) || el.querySelector(SEL)) continue;
+      if (!visivel(el)) continue;
+      out.push(el);
+    }
+    return out;
+  }
+  function candidatos() {
+    const agora = performance.now(), raiz = escopo();
+    if (cache && cache.raiz === raiz && agora - cache.t < 280) return cache.lista;
+    let lista = Array.from(raiz.querySelectorAll(SEL)).filter(visivel);
+    /* caixas de marcar escondidas: o rótulo vira o alvo */
+    raiz.querySelectorAll('label').forEach((lb) => {
+      const inp = lb.querySelector('input[type="checkbox"],input[type="radio"]');
+      if (inp && !visivel(inp) && visivel(lb)) lista.push(lb);
+    });
+    lista = lista.concat(tentar(() => extrasPonteiro(raiz, lista)) || []);
+    /* fundos de janela que ocupam a tela toda não são "botões" */
+    lista = lista.filter((el) => { const r = el.getBoundingClientRect(); return !(r.width >= window.innerWidth * 0.9 && r.height >= window.innerHeight * 0.9); });
+    /* tira o "pai" quando ele é praticamente o mesmo retângulo do filho */
+    const set = new Set(lista), fora = new Set();
+    lista.forEach((el) => {
+      const r = el.getBoundingClientRect();
+      let p = el.parentElement;
+      for (let d = 0; p && d < 3; d++, p = p.parentElement) {
+        if (!set.has(p)) continue;
+        const q = p.getBoundingClientRect();
+        if (Math.abs(q.left - r.left) < 8 && Math.abs(q.right - r.right) < 8 && Math.abs(q.top - r.top) < 8 && Math.abs(q.bottom - r.bottom) < 8) fora.add(p);
+      }
+    });
+    lista = lista.filter((el) => !fora.has(el));
+    cache = { raiz, t: agora, lista };
+    return lista;
+  }
+  const noVisor = (r) => r.bottom > 48 && r.top < window.innerHeight - 40 && r.right > 0 && r.left < window.innerWidth;
+  function limparFoco() {
+    if (focoEl) focoEl.classList.remove('gp-foco', 'gp-ajuste');
+    focoEl = null; focoChave = ''; ajusteEl = null; cache = null;
+  }
+  function focar(el, semRolar) {
+    if (!el) return;
+    if (focoEl && focoEl !== el) focoEl.classList.remove('gp-foco', 'gp-ajuste');
+    ajusteEl = null;
+    focoEl = el; focoChave = chave(el);
+    el.classList.add('gp-foco');
+    const ae = document.activeElement;
+    if (ae && ae !== el && (ae.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))) tentar(() => ae.blur());
+    const texto = (el.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|reset|range|color|file|image)$/i.test(el.type)) || el.tagName === 'TEXTAREA' || el.isContentEditable;
+    if (!texto && typeof el.focus === 'function') tentar(() => el.focus({ preventScroll: true }));
+    if (semRolar) return;
+    const r = el.getBoundingClientRect();
+    if (r.top < 70 || r.bottom > window.innerHeight - 80 || r.left < 0 || r.right > window.innerWidth) {
+      tentar(() => el.scrollIntoView({ block: r.height > window.innerHeight * 0.6 ? 'start' : 'center', inline: 'nearest', behavior: semMovimento() ? 'auto' : 'smooth' }));
+    }
+  }
+  function focoInicial(dir) {
+    const lista = candidatos().filter((el) => noVisor(el.getBoundingClientRect()));
+    if (!lista.length) return null;
+    const cx = window.innerWidth / 2, cy = window.innerHeight / 2;
+    const pont = (el) => {
+      const r = el.getBoundingClientRect();
+      if (dir === 'baixo') return r.top * 3 + Math.abs((r.left + r.right) / 2 - cx) * 0.2;
+      if (dir === 'cima') return (window.innerHeight - r.bottom) * 3 + Math.abs((r.left + r.right) / 2 - cx) * 0.2;
+      return Math.hypot((r.left + r.right) / 2 - cx, (r.top + r.bottom) / 2 - cy);
+    };
+    return lista.reduce((m, el) => (pont(el) < pont(m) ? el : m), lista[0]);
+  }
+  function contexto(el) {
+    for (let n = el; n && n !== document.body; n = n.parentElement) {
+      const pos = getComputedStyle(n).position;
+      if (pos === 'fixed' || pos === 'sticky') return n;
+    }
+    return null;
+  }
+  function distIntervalo(a1, a2, b1, b2) { return b2 < a1 ? a1 - b2 : b1 > a2 ? b1 - a2 : 0; }
+  function pontuar(o, r, dir) {
+    const ocx = (o.left + o.right) / 2, ocy = (o.top + o.bottom) / 2, cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+    let prim, orto;
+    if (dir === 'baixo') { if (cy <= ocy + 1 || r.top < o.top + 2) return Infinity; prim = Math.max(0, r.top - o.bottom); orto = distIntervalo(o.left, o.right, r.left, r.right); }
+    else if (dir === 'cima') { if (cy >= ocy - 1 || r.bottom > o.bottom - 2) return Infinity; prim = Math.max(0, o.top - r.bottom); orto = distIntervalo(o.left, o.right, r.left, r.right); }
+    else if (dir === 'dir') { if (cx <= ocx + 1 || r.left < o.left + 2) return Infinity; prim = Math.max(0, r.left - o.right); orto = distIntervalo(o.top, o.bottom, r.top, r.bottom); }
+    else { if (cx >= ocx - 1 || r.right > o.right - 2) return Infinity; prim = Math.max(0, o.left - r.right); orto = distIntervalo(o.top, o.bottom, r.top, r.bottom); }
+    if ((dir === 'esq' || dir === 'dir') && orto > Math.max(160, (o.bottom - o.top) * 3)) return Infinity;
+    const desalinho = (dir === 'baixo' || dir === 'cima') ? Math.abs(cx - ocx) : Math.abs(cy - ocy);
+    return prim + orto * 2.2 + (orto > 0 ? 40 : 0) + desalinho * 0.04;
+  }
+  /* a tela se redesenhou sozinha (ex.: dados chegando da nuvem): reencontra o mesmo item */
+  function recuperarFoco() {
+    if (!focoEl || focoEl.isConnected || !focoChave) return;
+    cache = null;
+    const achado = candidatos().find((c) => chave(c) === focoChave);
+    if (achado) { focoEl = achado; achado.classList.add('gp-foco'); } else focoEl = null;
+  }
+  function mover(dir) {
+    if (ajusteEl) { ajustarValor(dir); return; }
+    recuperarFoco();
+    const vertical = dir === 'cima' || dir === 'baixo';
+    const atual = focoEl && visivel(focoEl) && escopo().contains(focoEl) ? focoEl : null;
+    const H = window.innerHeight;
+    let o = atual ? atual.getBoundingClientRect() : null;
+    /* o destaque ficou para trás porque a página rolou na leitura: continua da borda da tela, na mesma coluna */
+    if (o && !noVisor(o) && vertical && ((dir === 'baixo' && o.bottom <= 48) || (dir === 'cima' && o.top >= H - 40))) {
+      o = dir === 'baixo' ? { left: o.left, right: o.right, top: 0, bottom: 48 } : { left: o.left, right: o.right, top: H - 40, bottom: H };
+    } else if (!o || !noVisor(o)) {
+      const ini = focoInicial(dir);
+      if (ini) focar(ini); else if (vertical) rolarPasso(dir === 'baixo' ? 1 : -1);
+      return;
+    }
+    /* no sobe/desce, fica na mesma região (conteúdo × barra lateral/cabeçalho fixos) e, se der, na mesma coluna */
+    const ctx = contexto(atual);
+    const escolher = (lista) => {
+      let melhor = null, ms = Infinity, alinhado = null, ma = Infinity;
+      lista.forEach((el) => {
+        if (el === atual || el.contains(atual) || atual.contains(el)) return;
+        const r = el.getBoundingClientRect();
+        const s = pontuar(o, r, dir);
+        if (s < ms) { ms = s; melhor = el; }
+        if (vertical && s < ma && distIntervalo(o.left, o.right, r.left, r.right) === 0) { ma = s; alinhado = el; }
+      });
+      return alinhado || melhor;
+    };
+    const todos = candidatos();
+    let melhor = vertical ? escolher(todos.filter((el) => contexto(el) === ctx)) : null;
+    if (!melhor) melhor = escolher(todos);
+    if (vertical) {
+      /* texto longo entre um botão e outro: rola primeiro, para dar para ler */
+      const longe = melhor && (() => {
+        const r = melhor.getBoundingClientRect();
+        return dir === 'baixo' ? (r.top > H - 40 && r.top - o.bottom > H * 0.5) : (r.bottom < 48 && o.top - r.bottom > H * 0.5);
+      })();
+      if (!melhor || longe) { if (!rolarPasso(dir === 'baixo' ? 1 : -1) && melhor) focar(melhor); return; }
+    }
+    if (melhor) focar(melhor);
+  }
+
+  /* ---------------- confirmar / voltar / ajustar ---------------- */
+  function chave(el) {
+    if (!el) return '';
+    if (el.dataset && el.dataset.gpk) return 'k:' + el.dataset.gpk;
+    if (el.id) return '#' + el.id;
+    const dados = Array.from(el.attributes || []).filter((a) => /^data-/.test(a.name)).map((a) => a.name + '=' + a.value).join('&');
+    return el.tagName + '|' + dados + '|' + String(el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 50);
+  }
+  function clicar(el) {
+    const k = chave(el), r0 = el.getBoundingClientRect();
+    if (typeof el.click === 'function') el.click();
+    else el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
+    cache = null;
+    /* se a tela se redesenhou, reencontra o mesmo item para o destaque não se perder */
+    setTimeout(() => {
+      if (!focoEl || focoEl.isConnected || !gpAtivo()) return;
+      cache = null;
+      const lista = candidatos().filter((c) => chave(c) === k);
+      if (lista.length) {
+        const perto = lista.reduce((m, c) => { const r = c.getBoundingClientRect(), q = m.getBoundingClientRect(); return Math.hypot(r.top - r0.top, r.left - r0.left) < Math.hypot(q.top - r0.top, q.left - r0.left) ? c : m; }, lista[0]);
+        focar(perto, true);
+      } else limparFoco();
+    }, 140);
+  }
+  function confirmar() {
+    if (ajusteEl) { sairAjuste(); return; }
+    recuperarFoco();
+    const el = focoEl && visivel(focoEl) && escopo().contains(focoEl) ? focoEl : null;
+    if (!el) { const ini = focoInicial('centro'); if (ini) focar(ini); return; }
+    const tag = el.tagName, tipo = String(el.type || '').toLowerCase();
+    if (tag === 'SELECT' || (tag === 'INPUT' && (tipo === 'number' || tipo === 'range'))) { entrarAjuste(el); return; }
+    if ((tag === 'INPUT' && !/^(checkbox|radio|button|submit|reset|file|color|image)$/.test(tipo)) || tag === 'TEXTAREA' || el.isContentEditable) {
+      tentar(() => el.focus());
+      return;
+    }
+    clicar(el);
+  }
+  function entrarAjuste(el) {
+    ajusteEl = el;
+    el.classList.add('gp-ajuste');
+    tentar(() => el.focus({ preventScroll: true }));
+  }
+  function sairAjuste() {
+    if (ajusteEl) ajusteEl.classList.remove('gp-ajuste');
+    ajusteEl = null;
+  }
+  function ajustarValor(dir) {
+    const el = ajusteEl;
+    if (!el || !el.isConnected) { sairAjuste(); return; }
+    const d = (dir === 'baixo' || dir === 'dir') ? 1 : -1;
+    if (el.tagName === 'SELECT') {
+      let i = el.selectedIndex + d;
+      while (i >= 0 && i < el.options.length && el.options[i].disabled) i += d;
+      if (i < 0 || i >= el.options.length) return;
+      el.selectedIndex = i;
+    } else {
+      try { if (d > 0) el.stepUp(); else el.stepDown(); } catch (e) { el.value = String((Number(el.value) || 0) + d); }
+    }
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  function botaoFechar(raiz) {
+    const cands = Array.from(raiz.querySelectorAll('button,[role="button"],a,[onclick]')).filter(visivel);
+    const nome = (b) => (b.getAttribute('aria-label') || '') + ' ' + (b.getAttribute('title') || '');
+    return cands.find((b) => /fechar|close/i.test(nome(b))) ||
+      cands.find((b) => /^(×|✕|✖|x|fechar|cancelar|voltar)$/i.test(String(b.textContent || '').trim())) ||
+      cands.find((b) => /fechar/i.test(b.getAttribute('onclick') || '')) || null;
+  }
+  function voltar() {
+    if (ajusteEl) { sairAjuste(); return; }
+    const leg = $('gpLegenda');
+    if (leg && !leg.hidden) { alternarLegenda(false); return; }
+    const ae = document.activeElement;
+    if (ae && (ae.isContentEditable || /^(INPUT|TEXTAREA)$/.test(ae.tagName))) { ae.blur(); return; }
+    const raiz = escopo();
+    const player = $('fcSessaoPlayer');
+    if (raiz !== document.body && !(player && (raiz === player || raiz.contains(player)))) {
+      const b = botaoFechar(raiz);
+      if (b) { limparFoco(); clicar(b); return; }
+    }
+    tecla('Escape');
+    const vq = $('l2QVoltar');
+    if (raiz === document.body && !playerVisivel() && vq && !vq.hidden && visivel(vq)) { limparFoco(); clicar(vq); }
+  }
+
+  /* ---------------- áreas, sub-abas e rolagem ---------------- */
+  function trocarArea(d) {
+    if (playerVisivel()) { aviso('Termine o bloco (ou saia dele) antes de trocar de área.'); return; }
+    let botoes = Array.from(document.querySelectorAll('#appHeaderPrincipal nav button')).filter(visivel);
+    let idx = botoes.findIndex((b) => b.classList.contains('main-area-active'));
+    if (!botoes.length) {
+      botoes = Array.from(document.querySelectorAll('#luTabbar button')).filter(visivel);
+      idx = botoes.findIndex((b) => b.classList.contains('on'));
+    }
+    if (!botoes.length) return;
+    const n = botoes.length;
+    const alvo = botoes[idx < 0 ? (d > 0 ? 0 : n - 1) : (idx + d + n) % n];
+    limparFoco();
+    alvo.click();
+    try { window.scrollTo(0, 0); } catch (e) { /* ignora */ }
+  }
+  function trocarSubaba(d) {
+    const sels = '.subtab-active,[role="tab"][aria-selected="true"],.l2-seg > button.on,.l2-abas > button.on';
+    const ativos = Array.from(escopo().querySelectorAll(sels)).filter(visivel).filter((b) => !b.closest('#gpPainel'));
+    if (!ativos.length) return;
+    const ref = focoEl && visivel(focoEl) ? focoEl.getBoundingClientRect().top : 120;
+    const alvo = ativos.reduce((m, b) => (Math.abs(b.getBoundingClientRect().top - ref) < Math.abs(m.getBoundingClientRect().top - ref) ? b : m), ativos[0]);
+    const irmaos = Array.from(alvo.parentElement.children).filter((b) => (b.tagName === 'BUTTON' || b.getAttribute('role') === 'tab') && visivel(b));
+    const i = irmaos.indexOf(alvo);
+    if (i < 0 || irmaos.length < 2) return;
+    const prox = irmaos[(i + d + irmaos.length) % irmaos.length];
+    if (gpAtivo()) focar(prox, true);
+    clicar(prox);
+  }
+  function rolavel() {
+    const raiz = escopo();
+    let n = focoEl && visivel(focoEl) && noVisor(focoEl.getBoundingClientRect()) ? focoEl : document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2);
+    for (; n && n !== document.body && n !== document.documentElement; n = n.parentElement) {
+      if (n.scrollHeight > n.clientHeight + 4) {
+        const oy = getComputedStyle(n).overflowY;
+        if (oy === 'auto' || oy === 'scroll' || oy === 'overlay') return n;
+      }
+    }
+    if (raiz !== document.body && raiz !== $('fcSessaoPlayer')) return null;
+    return document.scrollingElement || document.documentElement;
+  }
+  function rolarPor(alvo, dx, dy, comp) {
+    const antes = alvo.scrollTop;
+    try { alvo.scrollBy({ top: dy, left: dx, behavior: comp }); } catch (e) { alvo.scrollTop += dy; alvo.scrollLeft += dx; }
+    return comp !== 'instant' || alvo.scrollTop !== antes;
+  }
+  function podeRolar(alvo, s) {
+    if (!alvo) return false;
+    return s > 0 ? alvo.scrollTop + alvo.clientHeight < alvo.scrollHeight - 2 : alvo.scrollTop > 1;
+  }
+  function rolarPasso(s) {
+    const alvo = rolavel();
+    if (!podeRolar(alvo, s)) return false;
+    const h = alvo === document.scrollingElement || alvo === document.documentElement ? window.innerHeight : alvo.clientHeight;
+    rolarPor(alvo, 0, s * h * 0.55, semMovimento() ? 'auto' : 'smooth');
+    return true;
+  }
+  function rolarTela(s) {
+    const alvo = rolavel();
+    if (!alvo) return;
+    const h = alvo === document.scrollingElement || alvo === document.documentElement ? window.innerHeight : alvo.clientHeight;
+    rolarPor(alvo, 0, s * h * 0.85, semMovimento() ? 'auto' : 'smooth');
+  }
+  function irTopo() {
+    const alvo = rolavel();
+    if (alvo) tentar(() => alvo.scrollTo({ top: 0, behavior: semMovimento() ? 'auto' : 'smooth' }));
+    if (alvo !== document.scrollingElement) tentar(() => window.scrollTo({ top: 0, behavior: semMovimento() ? 'auto' : 'smooth' }));
+    limparFoco();
+  }
+
+  /* ---------------- cartão novo: destaque recomeça ---------------- */
+  function vigiarCartao() {
+    const S = sessao(), pv = playerVisivel();
+    const sig = pv && S && S.cardAtual ? (S.cardAtual.id + '|' + (S.versoRevelado ? 1 : 0)) : (pv ? 'p' : '');
+    if (sig === ultimoSig) return;
+    ultimoSig = sig;
+    const leg = $('gpLegenda');
+    if (leg && !leg.hidden) renderLegenda();
+    if (!gpAtivo() || painelAberto) return;
+    limparFoco();
+    if (pv && S && S.cardAtual && !S.versoRevelado && ehInterativo(S.cardAtual)) {
+      setTimeout(() => { const b = document.querySelector('#fcSessaoPlayer .fcx-alts button'); if (b && visivel(b)) focar(b, true); }, 80);
+    }
+  }
+
+  /* ---------------- legenda (Share) ---------------- */
+  let legT = 0;
+  function alternarLegenda(forcar) {
+    let el = $('gpLegenda');
+    if (!el) { el = document.createElement('div'); el.id = 'gpLegenda'; el.className = 'gp-legenda'; el.hidden = true; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+    const abrir = forcar === undefined ? el.hidden : !!forcar;
+    el.hidden = !abrir;
+    clearTimeout(legT);
+    if (abrir) { renderLegenda(); legT = setTimeout(() => { el.hidden = true; }, 9000); }
+  }
+  function renderLegenda() {
+    const el = $('gpLegenda'); if (!el) return;
+    const cam = painelAberto ? 'nav' : camadaAtual();
+    const info = CAMADAS.find((c) => c.k === cam);
+    const linhas = ORDEM.map((i) => {
+      const proprio = cam !== 'nav' ? CFG[cam][i] : '';
+      const a = proprio || CFG.nav[i];
+      if (!a) return '';
+      return '<div class="gp-leg-l' + (proprio || cam === 'nav' ? '' : ' h') + '">' + sim(i) + '<span>' + esc(ACOES[a].curto) + '</span></div>';
+    }).join('');
+    const nomeEixo = { foco: 'move o destaque', rolar: 'rola a página', nada: 'sem função' };
+    el.innerHTML = '<h4>Controle <small>' + esc(info ? info.rot : '') + '</small></h4>' + linhas +
+      '<div class="gp-leg-rod">Analógico esquerdo ' + nomeEixo[CFG.esq] + ' · direito ' + nomeEixo[CFG.dir] + '.' +
+      (cam !== 'nav' ? '<br>Em cinza: função herdada da Navegação.' : '') + '</div>';
+  }
+
+  /* ---------------- painel de ajustes do controle ---------------- */
+  function svgControle() {
+    const p = (i, miolo) => '<g class="gp-p" data-b="' + i + '">' + miolo + '</g>';
+    const face = (i, cx, cy, gl) => p(i, '<circle class="b" cx="' + cx + '" cy="' + cy + '" r="12.5"/>' + gl);
+    return '<svg class="gp-ds4" viewBox="0 0 400 268" role="img" aria-label="Mapa do controle de PS4">' +
+      '<defs><linearGradient id="gpCorpoGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1A1F2D"/><stop offset="1" stop-color="#0D1018"/></linearGradient></defs>' +
+      p(6, '<rect class="b" x="66" y="4" width="64" height="18" rx="8"/><text x="98" y="16.5">L2</text>') +
+      p(7, '<rect class="b" x="270" y="4" width="64" height="18" rx="8"/><text x="302" y="16.5">R2</text>') +
+      p(4, '<rect class="b" x="56" y="24" width="84" height="14" rx="6"/><text x="98" y="34.5">L1</text>') +
+      p(5, '<rect class="b" x="260" y="24" width="84" height="14" rx="6"/><text x="302" y="34.5">R1</text>') +
+      '<path class="corpo" d="M92 42 C120 34 150 32 200 32 C250 32 280 34 308 42 C342 48 362 64 372 96 C386 144 398 198 384 228 C372 252 338 254 320 234 C304 216 292 198 270 192 L130 192 C108 198 96 216 80 234 C62 254 28 252 16 228 C2 198 14 144 28 96 C38 64 58 48 92 42 Z"/>' +
+      p(17, '<rect class="b" x="140" y="40" width="120" height="66" rx="10"/><text x="200" y="77">TOUCHPAD</text>') +
+      p(8, '<rect class="b" x="119" y="50" width="11" height="22" rx="4.5"/><text class="pq" x="124.5" y="84">SHARE</text>') +
+      p(9, '<rect class="b" x="270" y="50" width="11" height="22" rx="4.5"/><text class="pq" x="275.5" y="84">OPTIONS</text>') +
+      p(12, '<path class="b" d="M83 82h18v17l-9 9-9-9z"/><path class="seta" d="M92 87l4 5h-8z"/>') +
+      p(13, '<path class="b" d="M83 134h18v-17l-9-9-9 9z"/><path class="seta" d="M92 129l4-5h-8z"/>') +
+      p(14, '<path class="b" d="M66 99v18h17l9-9-9-9z"/><path class="seta" d="M71 108l5-4v8z"/>') +
+      p(15, '<path class="b" d="M118 99v18h-17l-9-9 9-9z"/><path class="seta" d="M113 108l-5-4v8z"/>') +
+      face(3, 308, 84, '<path class="gl" d="M308 77.6 314.2 88.4h-12.4z" style="stroke:#3FD8B0"/>') +
+      face(1, 332, 108, '<circle class="gl" cx="332" cy="108" r="5.4" style="stroke:#FF5C63"/>') +
+      face(0, 308, 132, '<path class="gl" d="M303.2 127.2l9.6 9.6M312.8 127.2l-9.6 9.6" style="stroke:#7FA6FF"/>') +
+      face(2, 284, 108, '<rect class="gl" x="278.8" y="102.8" width="10.4" height="10.4" rx="1" style="stroke:#F08BD8"/>') +
+      p(10, '<circle class="b" cx="150" cy="158" r="24"/><circle class="in" cx="150" cy="158" r="15"/><text x="150" y="161.5">L3</text>') +
+      p(11, '<circle class="b" cx="250" cy="158" r="24"/><circle class="in" cx="250" cy="158" r="15"/><text x="250" y="161.5">R3</text>') +
+      p(16, '<circle class="b" cx="200" cy="160" r="10"/><text class="pq" x="200" y="162.5">PS</text>') +
+      '</svg>';
+  }
+  function avisosNavegacao() {
+    const m = CFG.nav, tem = (a) => Object.keys(m).some((i) => m[i] === a);
+    const out = [];
+    if (!tem('confirmar')) out.push('Nenhum botão está com “Confirmar” na Navegação — você não conseguirá clicar nos itens pelo controle.');
+    if (!tem('voltar')) out.push('Nenhum botão está com “Voltar / fechar” na Navegação — janelas abertas só fecham pelo mouse/teclado.');
+    if (!['cima', 'baixo', 'esq', 'dir'].every(tem) && CFG.esq !== 'foco' && CFG.dir !== 'foco') out.push('Faltam direções para mover o destaque (setas ou um analógico em “Mover o destaque”).');
+    if (!tem('ajustes_controle')) out.push('Nenhum botão abre estes ajustes — eles continuam em Ajustes › Controle de PS4.');
+    return out;
+  }
+  function renderPainel() {
+    const p = $('gpPainel'); if (!p) return;
+    const caixaAnt = p.querySelector('.gp-caixa'), listaAnt = p.querySelector('.gp-lista');
+    const rolCaixa = p.scrollTop, rolLista = listaAnt ? listaAnt.scrollTop : 0;
+    const kFoco = focoDepois || (focoEl && focoEl.dataset && focoEl.dataset.gpk) || (document.activeElement && document.activeElement.dataset && document.activeElement.dataset.gpk) || '';
+    focoDepois = null;
+    const cam = camPainel, mapa = CFG[cam];
+    const g = pegarControle();
+    const callout = (i) => {
+      const a = mapa[i] || '';
+      let txt, cls = '';
+      if (a) txt = ACOES[a].curto;
+      else if (cam !== 'nav' && CFG.nav[i]) { txt = '↳ ' + ACOES[CFG.nav[i]].curto; cls = ' herdado'; }
+      else { txt = 'Sem função'; cls = ' vazio'; }
+      return '<button type="button" class="gp-call' + (i === selBotao ? ' sel' : '') + cls + '" data-gpk="b' + i + '" data-b="' + i + '" aria-pressed="' + (i === selBotao) + '">' + sim(i) +
+        '<span class="gp-call-txt"><span class="gp-call-nome">' + esc(BOT[i].nome) + '</span><span class="gp-call-acao">' + esc(txt) + '</span></span></button>';
+    };
+    const usos = {};
+    Object.keys(mapa).forEach((i) => { (usos[mapa[i]] = usos[mapa[i]] || []).push(Number(i)); });
+    const atual = mapa[selBotao] || '';
+    const ordemGrupos = cam === 'nav' ? GRUPOS : [GRUPOS[2], GRUPOS[0], GRUPOS[1], GRUPOS[3]];
+    const item = (a, rot) => {
+      const outros = (usos[a] || []).filter((i) => i !== selBotao);
+      return '<button type="button" class="gp-acao-item' + (a === atual ? ' on' : '') + '" role="radio" aria-checked="' + (a === atual) + '" data-gpk="a-' + (a || 'nada') + '" data-acao="' + a + '"><i></i><span>' + esc(rot) + '</span>' +
+        (outros.length ? '<small>também em ' + outros.map((i) => esc(BOT[i].ab)).join(', ') + '</small>' : '') + '</button>';
+    };
+    const herdada = cam !== 'nav' && CFG.nav[selBotao] ? ' (' + ACOES[CFG.nav[selBotao]].curto + ')' : '';
+    const lista = item('', cam === 'nav' ? 'Sem função' : 'Usar a função da Navegação' + herdada) +
+      ordemGrupos.map(([gk, grot]) => '<div class="gp-grupo-rot">' + esc(grot) + '</div>' +
+        Object.keys(ACOES).filter((a) => ACOES[a].g === gk).map((a) => item(a, ACOES[a].rot)).join('')).join('');
+    const avisos = cam === 'nav' ? avisosNavegacao() : [];
+    const seg = (lado) => '<div class="gp-seg" role="radiogroup">' + [['foco', 'Mover o destaque'], ['rolar', 'Rolar a página'], ['nada', 'Nada']].map(([k, r]) =>
+      '<button type="button" role="radio" aria-checked="' + (CFG[lado] === k) + '" class="' + (CFG[lado] === k ? 'on' : '') + '" data-gpk="s-' + lado + '-' + k + '" data-eixo="' + lado + '" data-modo="' + k + '">' + r + '</button>').join('') + '</div>';
+    const info = CAMADAS.find((c) => c.k === cam);
+    p.innerHTML = '<div class="gp-caixa" role="dialog" aria-modal="true" aria-label="Ajustes do controle de PS4">' +
+      '<div class="gp-topo"><div class="gp-ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M7 8h10a4 4 0 0 1 4 4l.6 4.2a2.4 2.4 0 0 1-4.3 1.8L15.6 16H8.4l-1.7 2a2.4 2.4 0 0 1-4.3-1.8L3 12a4 4 0 0 1 4-4Z" stroke="#EEF1F7" stroke-width="1.6"/><path d="M7.5 11v3M6 12.5h3" stroke="#7FA6FF" stroke-width="1.6" stroke-linecap="round"/><circle cx="16.5" cy="11.5" r="1" fill="#FF5C63"/><circle cx="18" cy="13.5" r="1" fill="#7FA6FF"/></svg></div>' +
+      '<div><div class="gp-eyebrow">Ajustes · Controle</div><h2 class="gp-titulo">Controle de PS4</h2></div>' +
+      '<div class="gp-status' + (g ? ' on' : '') + '" id="gpStatus"><i></i><span>' + (g ? 'Conectado: ' + esc(nomeControle(g)) + (g.mapping !== 'standard' ? ' · mapeamento não padrão' : '') : 'Conecte o controle (USB ou Bluetooth) e aperte qualquer botão') + '</span></div>' +
+      '<button type="button" class="gp-x" data-gpk="fechar" data-fechar="1" aria-label="Fechar os ajustes do controle">×</button></div>' +
+      '<div class="gp-corpo-painel"><div class="gp-esq">' +
+      '<div class="gp-camadas" role="tablist">' + CAMADAS.map((c) => '<button type="button" role="tab" aria-selected="' + (c.k === cam) + '" class="' + (c.k === cam ? 'on' : '') + '" data-gpk="c-' + c.k + '" data-cam="' + c.k + '">' + esc(c.rot) + '</button>').join('') + '</div>' +
+      '<p class="gp-cam-desc">' + esc(info.desc) + (cam !== 'nav' ? ' Botão sem função aqui — ou com função que não cabe no momento — faz o que faz na Navegação.' : '') + '</p>' +
+      (g && g.mapping !== 'standard' ? '<div class="gp-avisos"><div class="gp-aviso">Este navegador não reconhece o controle no padrão. Use “Detectar botão” para conferir qual botão é qual.</div></div>' : '') +
+      (avisos.length ? '<div class="gp-avisos">' + avisos.map((t) => '<div class="gp-aviso">' + esc(t) + '</div>').join('') + '</div>' : '') +
+      (capturando ? '<div class="gp-captura">Aperte no controle o botão que você quer configurar…</div>' : '') +
+      '<div class="gp-mapa"><div class="gp-col esq">' + COL_ESQ.map(callout).join('') + '</div>' +
+      '<div class="gp-svgbox">' + svgControle() + '<div class="gp-baixo">' + COL_BAIXO.map(callout).join('') + '</div></div>' +
+      '<div class="gp-col dir">' + COL_DIR.map(callout).join('') + '</div></div></div>' +
+      '<div class="gp-dir"><div class="gp-ed-topo">' + sim(selBotao) + '<div><b>' + esc(BOT[selBotao].nome) + '</b><small>' + esc(info.rot) + '</small></div></div>' +
+      '<p class="gp-ed-dica">Escolha o que este botão faz. Clique em outro botão do mapa — ou use “Detectar botão” e aperte-o no controle.</p>' +
+      '<div class="gp-lista" role="radiogroup" aria-label="Função do botão">' + lista + '</div></div></div>' +
+      '<div class="gp-geral">' +
+      '<div class="gp-linha"><span>Analógico esquerdo</span>' + seg('esq') + '</div>' +
+      '<div class="gp-linha"><span>Analógico direito</span>' + seg('dir') + '</div>' +
+      '<div class="gp-linha"><span>Velocidade da rolagem<small>Analógico e botões de rolar</small></span><div class="gp-passo"><button type="button" data-gpk="v-menos" data-vel="-1" aria-label="Rolagem mais lenta">−</button><output>' + Math.round(CFG.vel * 100) + '%</output><button type="button" data-gpk="v-mais" data-vel="1" aria-label="Rolagem mais rápida">+</button></div></div>' +
+      '<div class="gp-linha"><span>Vibrar ao responder<small>Toque curto em Certo/Errado e nas avaliações</small></span><button type="button" class="gp-chave' + (CFG.vibrar ? ' on' : '') + '" role="switch" aria-checked="' + CFG.vibrar + '" data-gpk="t-vibrar" data-tg="vibrar">' + (CFG.vibrar ? 'Ligado' : 'Desligado') + '</button></div>' +
+      '<div class="gp-linha"><span>Usar o controle na plataforma<small>Desligado, o controle só funciona nesta tela</small></span><button type="button" class="gp-chave' + (CFG.ativo ? ' on' : '') + '" role="switch" aria-checked="' + CFG.ativo + '" data-gpk="t-ativo" data-tg="ativo">' + (CFG.ativo ? 'Ligado' : 'Desligado') + '</button></div>' +
+      '<div class="gp-rodape-acoes"><button type="button" class="gp-btn forte" data-gpk="cmd-detectar" data-cmd="detectar">' + (capturando ? 'Cancelar detecção' : 'Detectar botão') + '</button>' +
+      '<button type="button" class="gp-btn" data-gpk="cmd-camada" data-cmd="padrao-camada">Restaurar o padrão desta camada</button>' +
+      '<button type="button" class="gp-btn' + (Date.now() < confirmaReset ? ' alerta' : '') + '" data-gpk="cmd-tudo" data-cmd="padrao-tudo">' + (Date.now() < confirmaReset ? 'Confirmar: restaurar tudo?' : 'Restaurar tudo') + '</button>' +
+      '<button type="button" class="gp-btn" data-gpk="cmd-legenda" data-cmd="legenda">Ver legenda</button></div>' +
+      '<div class="gp-dicas"><b>Para lembrar:</b> <span class="az">✕ é azul</span> como o <b>CERTO</b> e o <b>Dominado</b>; <span class="vm">○ é vermelho</span> como o <b>ERRADO</b> e o <b>Repetir</b>. △ “aponta para cima” = virar o cartão. ' +
+      'Analógico direito rola o texto; as setas também rolam quando o próximo botão está longe, para você ler o que fica no meio. Em listas de opções e campos numéricos, ✕ entra no ajuste (contorno vermelho), as setas mudam o valor e ✕/○ saem. ' +
+      '<br>Dentro desta tela, ✕ ○ e as setas sempre funcionam no padrão — assim você nunca fica preso. Mouse e teclado seguem iguais: o destaque azul só aparece enquanto você usa o controle. O mapa fica guardado neste aparelho.</div>' +
+      '</div></div>';
+    p.scrollTop = rolCaixa;
+    const lst = p.querySelector('.gp-lista'); if (lst) lst.scrollTop = rolLista;
+    /* marca no desenho o botão escolhido */
+    p.querySelectorAll('.gp-ds4 .gp-p').forEach((el) => el.classList.toggle('sel', Number(el.getAttribute('data-b')) === selBotao));
+    ultimoPress = [];
+    cache = null;
+    let alvo = null;
+    if (kFoco === 'acao-atual') alvo = p.querySelector('.gp-acao-item.on');
+    else if (kFoco) alvo = p.querySelector('[data-gpk="' + kFoco + '"]');
+    if (alvo) {
+      if (gpAtivo()) focar(alvo, kFoco !== 'acao-atual');
+      else tentar(() => alvo.focus({ preventScroll: true }));
+      if (kFoco === 'acao-atual') tentar(() => alvo.scrollIntoView({ block: 'nearest' }));
+    } else if (focoEl && !focoEl.isConnected) limparFoco();
+  }
+  function mostrarApertos(press) {
+    const p = $('gpPainel'); if (!p || p.hidden) return;
+    for (let i = 0; i < 18; i++) {
+      const v = !!press[i];
+      if (v === !!ultimoPress[i]) continue;
+      p.querySelectorAll('[data-b="' + i + '"]').forEach((el) => el.classList.toggle('press', v));
+    }
+    ultimoPress = press.slice();
+  }
+  function atualizarStatusPainel() {
+    const s = $('gpStatus'); if (!s || !painelAberto) return;
+    const g = pegarControle();
+    s.classList.toggle('on', !!g);
+    const sp = s.querySelector('span');
+    if (sp) sp.textContent = g ? 'Conectado: ' + nomeControle(g) : 'Conecte o controle (USB ou Bluetooth) e aperte qualquer botão';
+  }
+  function aoClicarPainel(ev) {
+    const p = $('gpPainel');
+    if (ev.target === p) { fecharPainel(); return; }
+    const t = ev.target.closest('[data-b],[data-cam],[data-acao],[data-eixo],[data-vel],[data-tg],[data-cmd],[data-fechar]');
+    if (!t || !p.contains(t)) return;
+    const d = t.dataset;
+    if (d.fechar) { fecharPainel(); return; }
+    if (d.b !== undefined) { selBotao = Number(d.b); capturando = false; if (gpAtivo()) focoDepois = 'acao-atual'; renderPainel(); return; }
+    if (d.cam) { camPainel = d.cam; capturando = false; renderPainel(); return; }
+    if (d.acao !== undefined) {
+      if (d.acao) CFG[camPainel][selBotao] = d.acao; else delete CFG[camPainel][selBotao];
+      salvar();
+      if (gpAtivo()) focoDepois = 'b' + selBotao;
+      renderPainel(); return;
+    }
+    if (d.eixo) { CFG[d.eixo] = d.modo; salvar(); renderPainel(); return; }
+    if (d.vel) { CFG.vel = Math.max(0.4, Math.min(2.6, Math.round((CFG.vel + Number(d.vel) * 0.2) * 10) / 10)); salvar(); renderPainel(); return; }
+    if (d.tg) { CFG[d.tg] = !CFG[d.tg]; salvar(); renderPainel(); return; }
+    if (d.cmd === 'detectar') { capturando = !capturando; renderPainel(); return; }
+    if (d.cmd === 'padrao-camada') { CFG[camPainel] = clone(PADRAO[camPainel]); salvar(); renderPainel(); aviso('Camada “' + CAMADAS.find((c) => c.k === camPainel).rot + '” voltou ao padrão.'); return; }
+    if (d.cmd === 'padrao-tudo') {
+      if (Date.now() < confirmaReset) { confirmaReset = 0; CFG = clone(PADRAO); salvar(); renderPainel(); aviso('Controle voltou ao mapa padrão.'); return; }
+      confirmaReset = Date.now() + 4000; renderPainel();
+      setTimeout(() => { if (painelAberto && confirmaReset && Date.now() >= confirmaReset) { confirmaReset = 0; renderPainel(); } }, 4100);
+      return;
+    }
+    if (d.cmd === 'legenda') { alternarLegenda(true); }
+  }
+  /* dentro do painel: L1/R1 trocam a camada, ○ fecha, Options fecha */
+  function executarNoPainel(a) {
+    if (a === 'area_ant' || a === 'area_prox' || a === 'subaba_ant' || a === 'subaba_prox') {
+      const i = CAMADAS.findIndex((c) => c.k === camPainel), n = CAMADAS.length;
+      camPainel = CAMADAS[(i + (/_ant$/.test(a) ? -1 : 1) + n) % n].k;
+      focoDepois = 'c-' + camPainel;
+      capturando = false;
+      renderPainel();
+      return true;
+    }
+    if (a === 'voltar') {
+      if (ajusteEl) { sairAjuste(); return true; }
+      const leg = $('gpLegenda'); if (leg && !leg.hidden) { alternarLegenda(false); return true; }
+      if (capturando) { capturando = false; renderPainel(); return true; }
+      fecharPainel(); return true;
+    }
+    if (a === 'hoje') return true;
+    if (a === 'topo') { const p = $('gpPainel'); if (p) p.scrollTo({ top: 0, behavior: 'smooth' }); return true; }
+    return ['certo', 'errado', 'virar', 'repetir', 'dificil', 'dominado', 'verso_completo', 'verso_aba_ant', 'verso_aba_prox', 'desfazer', 'info', 'tela_cheia'].indexOf(a) >= 0;
+  }
+  let focoAntesPainel = null;
+  function abrirPainel(cam) {
+    let p = $('gpPainel');
+    if (!p) {
+      p = document.createElement('div');
+      p.id = 'gpPainel'; p.className = 'gp-painel'; p.hidden = true;
+      p.addEventListener('click', aoClicarPainel);
+      document.body.appendChild(p);
+    }
+    focoAntesPainel = focoEl && focoEl.isConnected ? focoEl : null;
+    limparFoco();
+    painelAberto = true; capturando = false; confirmaReset = 0;
+    camPainel = cam || camadaAtual();
+    p.hidden = false;
+    document.documentElement.classList.add('gp-painel-aberto');
+    focoDepois = 'b' + selBotao;
+    renderPainel();
+    if (!gpAtivo()) tentar(() => p.querySelector('.gp-x').focus({ preventScroll: true }));
+  }
+  function fecharPainel() {
+    const p = $('gpPainel');
+    painelAberto = false; capturando = false;
+    if (p) p.hidden = true;
+    document.documentElement.classList.remove('gp-painel-aberto');
+    limparFoco();
+    if (focoAntesPainel && focoAntesPainel.isConnected && gpAtivo() && visivel(focoAntesPainel)) focar(focoAntesPainel, true);
+    focoAntesPainel = null;
+    const aj = $('l2-area-ajustes');
+    if (aj && !aj.classList.contains('hidden')) tentar(() => window.irParaAreaPrincipal('ajustes'));
+  }
+
+  /* ---------------- ligações ---------------- */
+  window.addEventListener('gamepadconnected', (e) => {
+    iniciarLoop();
+    if (!avisouConexao) { avisouConexao = true; aviso('Controle conectado' + (e && e.gamepad ? ' (' + nomeControle(e.gamepad) + ')' : '') + '. Options abre os ajustes do controle; Share mostra a legenda.'); }
+    atualizarStatusPainel();
+  });
+  window.addEventListener('gamepaddisconnected', () => { setTimeout(() => { if (!pegarControle()) { prev = []; rep = {}; aviso('Controle desconectado.'); } atualizarStatusPainel(); }, 50); });
+  /* o Chrome só "mostra" o controle depois de um botão apertado: confere de tempos em tempos */
+  setInterval(() => { if (!loopVivo && pegarControle()) iniciarLoop(); }, 1500);
+  if (pegarControle()) iniciarLoop();
+
+  /* mouse ou teclado de verdade → o destaque do controle some (nada mais muda) */
+  let acumMouse = 0;
+  window.addEventListener('mousemove', (e) => {
+    if (!gpAtivo()) return;
+    acumMouse += Math.abs(e.movementX || 0) + Math.abs(e.movementY || 0);
+    if (acumMouse > 14) { acumMouse = 0; desativarUso(); }
+  }, { passive: true });
+  ['mousedown', 'touchstart', 'wheel'].forEach((tp) => window.addEventListener(tp, (e) => { if (e.isTrusted) desativarUso(); }, { passive: true, capture: true }));
+  window.addEventListener('keydown', (e) => {
+    if (painelAberto && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (capturando) { capturando = false; renderPainel(); } else fecharPainel(); return; }
+    if (e.isTrusted) desativarUso();
+  }, true);
+  window.addEventListener('scroll', () => { cache = null; }, { passive: true, capture: true });
+
+  window.gpControle = {
+    abrir: abrirPainel,
+    fechar: fecharPainel,
+    legenda: alternarLegenda,
+    status: () => (!CFG.ativo ? 'Desligado' : pegarControle() ? 'Conectado' : ''),
+    _cfg: () => CFG
+  };
 })();
 </script>
 </body>
