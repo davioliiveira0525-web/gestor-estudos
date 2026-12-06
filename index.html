@@ -24039,7 +24039,7 @@ REGRA DO GRIFO ÚNICO: cada trecho recebe UM só grifo. Nunca coloque um grifo d
   function rapido(v, gab, rotRes) {
     const sub = [];
     if (v.frase) sub.push('<div class="fc4-sub fc4-sub-ok"><div class="fc4-lbl">Afirmação correta</div>' + P(v.frase) + '</div>');
-    if (v.bizu) sub.push('<div class="fc4-sub fc4-sub-az"><div class="fc4-lbl" style="display:flex;gap:6px;align-items:center">' + svg(ICO.bulb, 'currentColor', 14) + 'Bizu</div>' + P(v.bizu) + '</div>');
+    if (v.bizu) sub.push('<div class="fc4-sub fc4-sub-az"><div class="fc4-lbl" style="display:flex;gap:6px;align-items:center">' + svg(ICO.bulb, 'currentColor', 14) + 'Bizu</div>' + linhas(v.bizu).map((x) => P(x)).join('') + '</div>');
     const topo = gab ? selo(gab) : '<div class="fc4-lbl" style="margin-bottom:8px">' + escH(rotRes || 'Resposta') + '</div>';
     return '<div class="fc4-box">' + topo + P(v.resumo || v.explicacao || '', 'fc4-txt') + (sub.length ? '<div class="fc4-grid2">' + sub.join('') + '</div>' : '') + '</div>';
   }
