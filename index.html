@@ -29646,8 +29646,9 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
     const c = cli();
     if (!c || (typeof navigator !== 'undefined' && navigator.onLine === false)) { status('Sem internet: salvo no aparelho'); return; }
     try {
-      const { error } = await c.from('flashcards').update(campos).eq('id', id);
+      const { data, error } = await c.from('flashcards').update(campos).eq('id', id).select('id');
       if (error) throw error;
+      if (!data || !data.length) throw new Error('nenhuma linha atualizada (sessão expirada?)');
       const g = lerFila(); if (JSON.stringify(g[id]) === JSON.stringify(campos)) { delete g[id]; gravarFila(g); }
       status('Salvo');
     } catch (e) { console.warn('anotação do cartão', e); status('Sem conexão: salvo no aparelho'); }
