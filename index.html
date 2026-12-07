@@ -8751,7 +8751,8 @@
       { id: 'PDF_BASE', label: 'PDF Base', cor: 'emerald' },
       { id: 'CADERNO_ERROS', label: 'Caderno de Erros', cor: 'rose' },
       { id: 'DECOREBA', label: 'Decoreba', cor: 'purple' },
-      { id: 'MATRIZ', label: 'Pergunta matriz', cor: 'amber' }
+      { id: 'MATRIZ', label: 'Pergunta matriz', cor: 'amber' },
+      { id: 'MARCADOS', label: 'Marcados', cor: 'rose' }
     ];
     /* (2026-11-16) Associação = cartão OMISSAO marcado como associação (tag mod-associacao / frente-associacao, ou várias linhas ¶).
        Omissão = OMISSAO que não é associação. Decoreba = tipo DECOREBA ou tag decoreba-diaria (pode coincidir com outra modalidade). */
@@ -8764,6 +8765,7 @@
       if (!c || !m) return true;
       if (m === 'DECOREBA') return fcEhDecoreba_(c);
       if (m === 'MATRIZ') return fcEhMatrizCard_(c);
+      if (m === 'MARCADOS') return !!(window.fmnTemMarca && window.fmnTemMarca(c.id));
       if (m === 'ASSOCIACAO') return fcEhAssociacao_(c);
       if (m === 'OMISSAO') return c.tipo === 'OMISSAO' && !fcEhAssociacao_(c);
       return c.tipo === m;
@@ -25587,7 +25589,7 @@ REGRA DO GRIFO ÚNICO: cada trecho recebe UM só grifo. Nunca coloque um grifo d
   /* ===== REVISÃO LIVRE: você escolhe matéria, tópico, modalidades, ordem e blocos ===== */
   const W = (nome) => (typeof window[nome] === 'function' ? window[nome] : null);
   const chamar = (nome, ...args) => tentar(() => { const f = W(nome); return f ? f.apply(window, args) : undefined; });
-  const MOD_LIVRE = [['PDF_BASE', 'PDF-Base'], ['CADERNO_ERROS', 'Caderno de Erros'], ['DECOREBA', 'Decoreba'], ['MATRIZ', 'Pergunta matriz']];
+  const MOD_LIVRE = [['PDF_BASE', 'PDF-Base'], ['CADERNO_ERROS', 'Caderno de Erros'], ['DECOREBA', 'Decoreba'], ['MATRIZ', 'Pergunta matriz'], ['MARCADOS', 'Marcados']];
   const ORDENS_LIVRE = [['SEQUENCIAL_INICIAL_DEPOIS_ERROS', 'Ordem de criação na 1ª vez, depois por erros'], ['SEQUENCIAL_CRIACAO', 'Sempre na ordem de criação'], ['PRIORIDADE_ERROS', 'Mais errados primeiro'], ['ALEATORIO', 'Embaralhado']];
   const opcoesDe = (id) => { const el = $(id); return el ? Array.from(el.options).map((o) => [o.value, o.textContent.trim()]) : []; };
   const valDe = (id, def) => { const el = $(id); return el ? el.value : def; };
@@ -29427,7 +29429,8 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
   .fmx-dica { font-size: 12.5px; color: #6B6B6B; }
   mark.fmx-g { color: inherit; padding: 0 1px; border-radius: 2px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
   #fcCardShell.fmx .fmx-v [data-fmx], #fcCardShell.fmx #fcCardFrente { -webkit-user-select: text !important; user-select: text !important; }
-  .fmx-v.fmx-m-grifar [data-fmx] { cursor: text; }
+  .fmx-v.fmx-m-grifar [data-fmx], .fmx-v.fmx-m-sublinhar [data-fmx] { cursor: text; }
+  .fmx-v.fmx-m-borracha [data-fmx] .fmx-u { cursor: pointer; text-decoration-color: #B3121C; }
   .fmx-v.fmx-m-borracha mark.fmx-g { cursor: pointer; outline: 1px dashed rgba(179, 18, 28, .55); }
   .fmx-v.fmx-m-editar [data-fmx] { outline: 1px dashed #D9D1BD; outline-offset: 3px; border-radius: 2px; cursor: text; }
   .fmx-v.fmx-m-editar [data-fmx]:focus { outline: 2px solid #1E4FC2; }
@@ -29473,6 +29476,7 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
   const LUPA = svg('<circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.8-4.8"/>');
   const MARCA = svg('<path d="M15.5 4.5l4 4L10 18H6v-4l9.5-9.5z"/><path d="M4 21h9"/>', 16);
   const BORRACHA = svg('<path d="M8.5 20H20"/><path d="M5.6 14.6l8.8-8.8a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L12 18.2a2 2 0 0 1-1.4.6H8.1a2 2 0 0 1-1.4-.6l-1.1-1.1a2 2 0 0 1 0-2.5z"/><path d="M9.5 10.7l4.8 4.8"/>', 16);
+  const SUBL = svg('<path d="M7 4v7a5 5 0 0 0 10 0V4"/><path d="M5 20h14"/>', 16);
   const LAPIS = svg('<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>', 16);
 
   const ehMatriz = (c) => !!c && /(^|[,\s])mod-matriz(?=[,\s]|$)/i.test(String(c.tags || ''));
@@ -29556,7 +29560,8 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
     const p = pref();
     return '<div class="fmx-ferr" role="toolbar" aria-label="Anotações no cartão">' +
       '<button type="button" class="fmx-fb" data-fmx-modo="grifar" aria-pressed="false" title="Selecione um trecho para grifar">' + MARCA + '<span>Grifar</span></button>' +
-      '<button type="button" class="fmx-fb" data-fmx-modo="borracha" aria-pressed="false" title="Clique num grifo (ou selecione um trecho) para apagar">' + BORRACHA + '<span>Apagar grifo</span></button>' +
+      '<button type="button" class="fmx-fb" data-fmx-modo="sublinhar" aria-pressed="false" title="Selecione um trecho para sublinhar">' + SUBL + '<span>Sublinhar</span></button>' +
+      '<button type="button" class="fmx-fb" data-fmx-modo="borracha" aria-pressed="false" title="Clique num grifo ou sublinhado (ou selecione um trecho) para apagar">' + BORRACHA + '<span>Apagar</span></button>' +
       '<button type="button" class="fmx-fb" data-fmx-modo="editar" aria-pressed="false" title="Clique num texto para reescrever com as suas palavras">' + LAPIS + '<span>Editar texto</span></button>' +
       '<span class="fmx-status" aria-live="polite"></span></div>' +
       '<div class="fmx-paleta" hidden>' +
@@ -29678,6 +29683,7 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
     const v = raiz(); if (!v) return;
     MODO = MODO === m ? '' : m;
     v.classList.toggle('fmx-m-grifar', MODO === 'grifar');
+    v.classList.toggle('fmx-m-sublinhar', MODO === 'sublinhar');
     v.classList.toggle('fmx-m-borracha', MODO === 'borracha');
     v.classList.toggle('fmx-m-editar', MODO === 'editar');
     v.querySelectorAll('[data-fmx-modo]').forEach((b) => b.setAttribute('aria-pressed', String(b.getAttribute('data-fmx-modo') === MODO)));
@@ -29688,7 +29694,7 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
     if (fr) { if (editar) fr.setAttribute('contenteditable', 'true'); else fr.removeAttribute('contenteditable'); }
     if (sh) sh.classList.toggle('fmx-editando', editar);
     if (!editar && document.activeElement && document.activeElement.isContentEditable) document.activeElement.blur();
-    status(MODO === 'grifar' ? 'Selecione um trecho' : MODO === 'borracha' ? 'Clique num grifo' : MODO === 'editar' ? 'Clique num texto' : '');
+    status(MODO === 'grifar' || MODO === 'sublinhar' ? 'Selecione um trecho' : MODO === 'borracha' ? 'Clique num grifo ou sublinhado' : MODO === 'editar' ? 'Clique num texto' : '');
   }
 
   function unidadesNoIntervalo(v, r) { return Array.from(v.querySelectorAll('[data-fmx]')).filter((el) => r.intersectsNode(el)); }
@@ -29717,12 +29723,28 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
     tocadas.forEach(salvarUnidade);
     return tocadas.size > 0;
   }
+  function sublinharSelecao() {
+    const v = raiz(); const sel = window.getSelection();
+    if (!v || !sel || sel.isCollapsed || !sel.rangeCount) return false;
+    const r = sel.getRangeAt(0); const tocadas = new Set();
+    unidadesNoIntervalo(v, r).forEach((el) => {
+      textosNoIntervalo(el, r).forEach(({ n, a, b }) => {
+        if (n.parentElement && n.parentElement.closest('.fmx-u, .fmx-err')) return;
+        let alvo = n; if (a > 0) alvo = alvo.splitText(a); if (b - a < alvo.nodeValue.length) alvo.splitText(b - a);
+        const sp = document.createElement('span'); sp.className = 'fmx-u';
+        alvo.parentNode.insertBefore(sp, alvo); sp.appendChild(alvo); tocadas.add(el);
+      });
+    });
+    sel.removeAllRanges();
+    tocadas.forEach(salvarUnidade);
+    return tocadas.size > 0;
+  }
   function desfazerMark(mk) { const pai = mk.parentNode; while (mk.firstChild) pai.insertBefore(mk.firstChild, mk); pai.removeChild(mk); pai.normalize(); }
   function apagarSelecao() {
     const v = raiz(); const sel = window.getSelection();
     if (!v || !sel || sel.isCollapsed || !sel.rangeCount) return false;
     const r = sel.getRangeAt(0); const tocadas = new Set();
-    v.querySelectorAll('mark.fmx-g').forEach((mk) => { if (r.intersectsNode(mk)) { const u = mk.closest('[data-fmx]'); desfazerMark(mk); if (u) tocadas.add(u); } });
+    v.querySelectorAll('mark.fmx-g, [data-fmx] .fmx-u').forEach((mk) => { if (r.intersectsNode(mk)) { const u = mk.closest('[data-fmx]'); desfazerMark(mk); if (u) tocadas.add(u); } });
     sel.removeAllRanges(); tocadas.forEach(salvarUnidade);
     return tocadas.size > 0;
   }
@@ -29734,6 +29756,8 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
     if (cor) { const p = pref(); p.cor = cor.dataset.cor; salvarPref(p); v.querySelectorAll('.fmx-cor').forEach((x) => x.setAttribute('aria-pressed', String(x === cor))); const am = v.querySelector('.fmx-amostra'); if (am) am.style.background = fundoGrifo(p.cor, p.int); return; }
     const mk = ev.target.closest('mark.fmx-g');
     if (mk && MODO === 'borracha') { const u = mk.closest('[data-fmx]'); desfazerMark(mk); if (u) salvarUnidade(u); return; }
+    const sb = ev.target.closest('[data-fmx] .fmx-u');
+    if (sb && MODO === 'borracha' && window.getSelection().isCollapsed) { const u = sb.closest('[data-fmx]'); desfazerMark(sb); if (u) salvarUnidade(u); return; }
     if (mk && MODO === 'grifar' && window.getSelection().isCollapsed) { const p = pref(); mk.dataset.cor = p.cor; mk.dataset.int = String(p.int); mk.style.background = fundoGrifo(p.cor, p.int); const u = mk.closest('[data-fmx]'); if (u) salvarUnidade(u); }
   }, true);
   document.addEventListener('input', (ev) => {
@@ -29757,17 +29781,17 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
   }, true);
   /* seleção para grifar: mouse (ao soltar) e toque (quando a seleção para de mudar) */
   document.addEventListener('pointerup', (ev) => {
-    if (MODO !== 'grifar' && MODO !== 'borracha') return;
+    if (MODO !== 'grifar' && MODO !== 'borracha' && MODO !== 'sublinhar') return;
     if (!(ev.target.closest && ev.target.closest('#fcCardVersoTexto .fmx-v'))) return;
     if (ev.target.closest('button, input, a, .fmx-paleta')) return;
-    setTimeout(() => { if (MODO === 'grifar') grifarSelecao(); else apagarSelecao(); }, 20);
+    setTimeout(() => { if (MODO === 'grifar') grifarSelecao(); else if (MODO === 'sublinhar') sublinharSelecao(); else apagarSelecao(); }, 20);
   }, true);
   let tSel = 0;
   document.addEventListener('selectionchange', () => {
-    if (MODO !== 'grifar' && MODO !== 'borracha') return;
+    if (MODO !== 'grifar' && MODO !== 'borracha' && MODO !== 'sublinhar') return;
     if (!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches)) return;
     clearTimeout(tSel);
-    tSel = setTimeout(() => { const v = raiz(); const s = window.getSelection(); if (!v || !s || s.isCollapsed || !s.rangeCount || !v.contains(s.anchorNode)) return; if (MODO === 'grifar') grifarSelecao(); else apagarSelecao(); }, 900);
+    tSel = setTimeout(() => { const v = raiz(); const s = window.getSelection(); if (!v || !s || s.isCollapsed || !s.rangeCount || !v.contains(s.anchorNode)) return; if (MODO === 'grifar') grifarSelecao(); else if (MODO === 'sublinhar') sublinharSelecao(); else apagarSelecao(); }, 900);
   });
   /* enquanto escreve num texto do cartão, as teclas não respondem o cartão (1, 2, 3, 4, espaço, setas) */
   window.addEventListener('keydown', (ev) => {
@@ -29814,6 +29838,267 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
     setTimeout(enviarPendentes, 4000);
   }
   if (document.readyState === 'complete') setTimeout(instalar, 0); else window.addEventListener('load', () => setTimeout(instalar, 0));
+})();
+</script>
+
+<style id="fmnEstilo">
+  /* ===== REVISÃO PESSOAL (07/12/2026): marcar cartão, motivos e observação; área "Cartões marcados" ===== */
+  .fmn-flag { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 10px; border-radius: 8px; cursor: pointer;
+    font: 700 12.5px Arial, Helvetica, sans-serif; color: #6B6B6B; border: 1px solid transparent; }
+  .fmn-flag:hover { color: #1F1F1F; background: rgba(127, 110, 60, .10); }
+  .fmn-flag:focus-visible { outline: 2px solid #1E4FC2; outline-offset: 2px; }
+  .fmn-flag[aria-pressed="true"] { color: #B3121C; border-color: rgba(179, 18, 28, .35); }
+  .fmn-flag[aria-pressed="true"] svg { fill: #B3121C; }
+  .fmn-faixa { all: unset; box-sizing: border-box; display: flex; gap: 8px; align-items: baseline; width: 100%; padding: 8px 12px; margin: 8px 0 0; border-radius: 8px; cursor: pointer;
+    background: #FFF7F5; border: 1px solid #F1D3CF; font: 13.5px/1.45 Arial, Helvetica, sans-serif; color: #3A3A3A; text-align: left; }
+  .fmn-faixa b { color: #B3121C; white-space: nowrap; }
+  .fmn-faixa[hidden] { display: none; }
+  .fmn-painel { margin: 10px 0 4px; padding: 16px 18px; border: 1px solid #E6DFCD; border-radius: 12px; background: #FFFFFF; font-family: Arial, Helvetica, sans-serif; color: #1F1F1F; text-align: left; }
+  .fmn-painel[hidden] { display: none; }
+  .fmn-painel h3 { margin: 0 0 10px; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #6B6B6B; }
+  .fmn-motivos { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .fmn-chip { all: unset; box-sizing: border-box; min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid #D9D1BD; cursor: pointer; font: 700 13px Arial, Helvetica, sans-serif; color: #4A4A4A; display: inline-flex; align-items: center; }
+  .fmn-chip:focus-visible { outline: 2px solid #1E4FC2; outline-offset: 2px; }
+  .fmn-chip[aria-pressed="true"] { background: #1F1F1F; border-color: #1F1F1F; color: #FFFFFF; }
+  .fmn-painel label { display: block; font-size: 13px; font-weight: 700; color: #4A4A4A; margin-bottom: 6px; }
+  .fmn-painel textarea, .fmn-item textarea { width: 100%; box-sizing: border-box; min-height: 84px; resize: vertical; padding: 10px 12px; border: 1px solid #D9D1BD; border-radius: 10px;
+    font: 15px/1.5 Arial, Helvetica, sans-serif; color: #1F1F1F; background: #FFFFFF; }
+  .fmn-painel textarea:focus, .fmn-item textarea:focus { outline: 2px solid #1E4FC2; outline-offset: 0; border-color: transparent; }
+  .fmn-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+  .fmn-btn { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 14px; border-radius: 8px; cursor: pointer; font: 700 13.5px Arial, Helvetica, sans-serif; color: #1F1F1F; border: 1px solid #D9D1BD; background: #FFFFFF; }
+  .fmn-btn:hover { background: #F6F1E4; }
+  .fmn-btn:focus-visible { outline: 2px solid #1E4FC2; outline-offset: 2px; }
+  .fmn-btn.pri { background: #1F1F1F; border-color: #1F1F1F; color: #FFFFFF; }
+  .fmn-btn.perigo { color: #B3121C; border-color: rgba(179, 18, 28, .35); }
+  .fmn-status { font-size: 12.5px; color: #6B6B6B; margin-left: auto; }
+  /* área "Cartões marcados" */
+  .fmn-fundo { position: fixed; inset: 0; z-index: 9800; background: rgba(30, 26, 15, .45); display: flex; align-items: flex-start; justify-content: center; padding: 4vh 16px; overflow: auto; }
+  .fmn-fundo[hidden] { display: none; }
+  .fmn-dlg { width: min(980px, 100%); background: #F6F1E4; border-radius: 16px; box-shadow: 0 30px 80px -30px rgba(0, 0, 0, .6); font-family: Arial, Helvetica, sans-serif; color: #1F1F1F; }
+  .fmn-dlg-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 20px 24px 12px; }
+  .fmn-dlg-cab h2 { margin: 0; font-size: 22px; font-weight: 700; margin-right: auto; }
+  .fmn-dlg-filtros { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 0 24px 14px; }
+  .fmn-dlg-filtros input[type=search] { flex: 1 1 220px; min-height: 38px; padding: 0 12px; border: 1px solid #D9D1BD; border-radius: 10px; font: 14px Arial, Helvetica, sans-serif; background: #FFFFFF; }
+  .fmn-lista { padding: 0 24px 24px; display: flex; flex-direction: column; gap: 12px; }
+  .fmn-item { background: #FFFFFF; border: 1px solid #E6DFCD; border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+  .fmn-item-top { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 12.5px; color: #6B6B6B; }
+  .fmn-item-top b { color: #1F1F1F; }
+  .fmn-item-frente { margin: 0; font-size: 16px; line-height: 1.5; font-weight: 700; }
+  .fmn-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .fmn-tag { font-size: 12px; font-weight: 700; color: #B3121C; border: 1px solid rgba(179, 18, 28, .3); border-radius: 999px; padding: 2px 10px; }
+  .fmn-vazio { padding: 28px; text-align: center; color: #6B6B6B; background: #FFFFFF; border-radius: 12px; border: 1px dashed #D9D1BD; }
+  @media (max-width: 640px) { .fmn-dlg-cab, .fmn-dlg-filtros, .fmn-lista { padding-left: 14px; padding-right: 14px; } }
+</style>
+<script>
+/* ==========================================================================
+ * REVISÃO PESSOAL (07/12/2026) — vale para todos os cartões.
+ *  • Botão "Marcar" no topo do cartão: motivos (errando com frequência, conteúdo precisa de ajuste,
+ *    informação incorreta, outro) + observação livre. Salva sozinho.
+ *  • Tabela public.flashcard_notas (user_id, card_id, marcado, motivos[], nota) com RLS por usuário;
+ *    cópia no aparelho e fila de envio se a internet cair.
+ *  • Área "Cartões marcados" (botão na tela de Cartões) com busca, filtro por motivo e "Estudar os marcados";
+ *    modalidade "Marcados" nos filtros (Revisão livre).
+ * ========================================================================== */
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const escH = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const MOTIVOS = [['errando', 'Errando com frequência'], ['ajuste', 'Conteúdo precisa de ajuste'], ['incorreta', 'Informação incorreta'], ['outro', 'Outro']];
+  const rotMotivo = (k) => (MOTIVOS.find((m) => m[0] === k) || [k, k])[1];
+  const FLAG = '<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg>';
+  const cli = () => (typeof supabaseClient !== 'undefined' ? supabaseClient : null);
+  const sessao = () => (typeof FC_SESSAO !== 'undefined' ? FC_SESSAO : null);
+  const deck = () => (typeof FC_DECK !== 'undefined' && Array.isArray(FC_DECK) ? FC_DECK : []);
+
+  /* ---------------- dados: cópia local + fila ---------------- */
+  const CH = 'FMN_NOTAS', FILA = 'FMN_FILA';
+  const ler = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || '') || d; } catch (e) { return d; } };
+  const gravar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* sem armazenamento */ } };
+  let NOTAS = ler(CH, {});
+  window.FMN_NOTAS = () => NOTAS;
+  window.fmnTemMarca = (id) => !!NOTAS[String(id)];
+  async function uid() { const c = cli(); if (!c) return null; try { const r = await c.auth.getSession(); return r && r.data && r.data.session ? r.data.session.user.id : null; } catch (e) { return null; } }
+  async function carregar() {
+    const c = cli(); if (!c) return;
+    try {
+      const { data, error } = await c.from('flashcard_notas').select('card_id,marcado,motivos,nota,atualizado_em');
+      if (error) throw error;
+      const novo = {}; (data || []).forEach((r) => { novo[r.card_id] = { motivos: r.motivos || [], nota: r.nota || '', em: r.atualizado_em }; });
+      const fila = ler(FILA, {}); Object.keys(fila).forEach((id) => { if (fila[id] === null) delete novo[id]; else novo[id] = fila[id]; });
+      NOTAS = novo; gravar(CH, NOTAS); atualizarTudo();
+    } catch (e) { console.warn('marcações dos cartões', e); }
+  }
+  const timers = {};
+  function definir(id, dado) {
+    id = String(id);
+    if (dado) NOTAS[id] = Object.assign({}, dado, { em: new Date().toISOString() }); else delete NOTAS[id];
+    gravar(CH, NOTAS);
+    const f = ler(FILA, {}); f[id] = dado ? NOTAS[id] : null; gravar(FILA, f);
+    status('Salvando…');
+    clearTimeout(timers[id]); timers[id] = setTimeout(() => enviar(id), 600);
+    atualizarTudo();
+  }
+  async function enviar(id) {
+    const f = ler(FILA, {}); if (!(id in f)) return;
+    const c = cli(); const u = await uid();
+    if (!c || !u) { status('Sem conexão: salvo no aparelho'); return; }
+    try {
+      const d = f[id];
+      if (d === null) { const { error } = await c.from('flashcard_notas').delete().eq('card_id', id); if (error) throw error; }
+      else {
+        const { data, error } = await c.from('flashcard_notas').upsert({ user_id: u, card_id: id, marcado: true, motivos: d.motivos || [], nota: d.nota || '', atualizado_em: d.em || new Date().toISOString() }, { onConflict: 'user_id,card_id' }).select('card_id');
+        if (error) throw error; if (!data || !data.length) throw new Error('nada gravado');
+      }
+      const g = ler(FILA, {}); if (JSON.stringify(g[id]) === JSON.stringify(d)) { delete g[id]; gravar(FILA, g); }
+      status('Salvo');
+    } catch (e) { console.warn('marcação do cartão', e); status('Sem conexão: salvo no aparelho'); }
+  }
+  function enviarFila() { Object.keys(ler(FILA, {})).forEach(enviar); }
+  window.addEventListener('online', () => setTimeout(enviarFila, 1200));
+  function status(t) { document.querySelectorAll('.fmn-status').forEach((s) => { s.textContent = t; }); }
+
+  /* ---------------- no cartão: botão, faixa e painel ---------------- */
+  function cardAtual() { const s = sessao(); return s && s.cardAtual; }
+  function garantirUI() {
+    const topo = $('fcCardTopo'); if (!topo) return null;
+    let btn = $('fmnFlag');
+    if (!btn) {
+      btn = document.createElement('button'); btn.type = 'button'; btn.id = 'fmnFlag'; btn.className = 'fmn-flag';
+      btn.title = 'Marcar este cartão para revisão (com observação)'; btn.innerHTML = FLAG + '<span>Marcar</span>';
+      btn.addEventListener('click', (e) => { e.stopPropagation(); alternarPainel(); });
+      const dir = topo.lastElementChild || topo; dir.insertBefore(btn, dir.firstChild);
+    }
+    let faixa = $('fmnFaixa');
+    if (!faixa) { faixa = document.createElement('button'); faixa.type = 'button'; faixa.id = 'fmnFaixa'; faixa.className = 'fmn-faixa'; faixa.hidden = true; faixa.addEventListener('click', () => alternarPainel(true)); topo.insertAdjacentElement('afterend', faixa); }
+    let painel = $('fmnPainel');
+    if (!painel) {
+      painel = document.createElement('section'); painel.id = 'fmnPainel'; painel.className = 'fmn-painel'; painel.hidden = true; painel.setAttribute('aria-label', 'Marcação do cartão');
+      painel.innerHTML = '<h3>Marcar para revisão</h3><div class="fmn-motivos" role="group" aria-label="Motivo">' + MOTIVOS.map(([k, r]) => '<button type="button" class="fmn-chip" data-motivo="' + k + '" aria-pressed="false">' + r + '</button>').join('') + '</div>' +
+        '<label for="fmnNota">Observação</label><textarea id="fmnNota" placeholder="Por que revisar este cartão? Qual erro encontrou? O que precisa ser corrigido?"></textarea>' +
+        '<div class="fmn-acoes"><button type="button" class="fmn-btn perigo" id="fmnRemover">Remover marcação</button><button type="button" class="fmn-btn" id="fmnFechar">Fechar</button><span class="fmn-status" aria-live="polite"></span></div>';
+      faixa.insertAdjacentElement('afterend', painel);
+      painel.addEventListener('click', (e) => {
+        const ch = e.target.closest('.fmn-chip'); const c = cardAtual(); if (!c) return;
+        if (ch) { const d = Object.assign({ motivos: [], nota: '' }, NOTAS[String(c.id)] || {}); const k = ch.dataset.motivo; d.motivos = d.motivos.indexOf(k) >= 0 ? d.motivos.filter((x) => x !== k) : d.motivos.concat(k); definir(c.id, d); return; }
+        if (e.target.closest('#fmnRemover')) { definir(c.id, null); alternarPainel(false); return; }
+        if (e.target.closest('#fmnFechar')) alternarPainel(false);
+      });
+      painel.querySelector('textarea').addEventListener('input', (e) => {
+        const c = cardAtual(); if (!c) return; const ta = e.target;
+        clearTimeout(ta.__t); ta.__t = setTimeout(() => { const d = Object.assign({ motivos: [], nota: '' }, NOTAS[String(c.id)] || {}); d.nota = ta.value.trim(); definir(c.id, d); }, 700);
+      });
+    }
+    return { btn, faixa, painel };
+  }
+  function alternarPainel(forcar) {
+    const ui = garantirUI(); const c = cardAtual(); if (!ui || !c) return;
+    const abrir = typeof forcar === 'boolean' ? forcar : ui.painel.hidden;
+    if (abrir && !NOTAS[String(c.id)]) definir(c.id, { motivos: [], nota: '' });
+    ui.painel.hidden = !abrir;
+    atualizarCartao();
+    if (abrir) { const ta = ui.painel.querySelector('textarea'); setTimeout(() => ta && ta.focus(), 30); }
+  }
+  function atualizarCartao() {
+    const ui = garantirUI(); const c = cardAtual(); if (!ui || !c) return;
+    const d = NOTAS[String(c.id)];
+    ui.btn.setAttribute('aria-pressed', String(!!d)); ui.btn.querySelector('span').textContent = d ? 'Marcado' : 'Marcar';
+    ui.painel.querySelectorAll('.fmn-chip').forEach((b) => b.setAttribute('aria-pressed', String(!!d && (d.motivos || []).indexOf(b.dataset.motivo) >= 0)));
+    const ta = ui.painel.querySelector('textarea'); if (document.activeElement !== ta) ta.value = d ? d.nota || '' : '';
+    if (d && ui.painel.hidden) {
+      const mot = (d.motivos || []).map(rotMotivo).join(' · ');
+      ui.faixa.innerHTML = '<b>Marcado' + (mot ? ': ' + escH(mot) : '') + '</b><span>' + escH(d.nota || 'Sem observação. Clique para escrever.') + '</span>';
+      ui.faixa.hidden = false;
+    } else ui.faixa.hidden = true;
+  }
+
+  /* ---------------- área "Cartões marcados" ---------------- */
+  let FILTRO = { motivo: '', busca: '' };
+  function topicoDe(c) { try { return (ESTADO.topicos || []).find((t) => t.id === c.idTopico) || {}; } catch (e) { return {}; } }
+  function listaMarcados() {
+    const ids = Object.keys(NOTAS);
+    const porId = {}; deck().forEach((c) => { porId[String(c.id)] = c; });
+    return ids.map((id) => ({ id, d: NOTAS[id], c: porId[id] })).filter((x) => x.c)
+      .sort((a, b) => String(b.d.em || '').localeCompare(String(a.d.em || '')));
+  }
+  function textoFrente(c) { return String(c.frente || '').replace(/\{\{c\d+::([^}:]+)(::[^}]*)?\}\}/g, '$1').replace(/[­]/g, ''); }
+  function htmlLista() {
+    const busca = FILTRO.busca.trim().toLowerCase();
+    const itens = listaMarcados().filter((x) => (!FILTRO.motivo || (x.d.motivos || []).indexOf(FILTRO.motivo) >= 0) && (!busca || (textoFrente(x.c) + ' ' + (x.d.nota || '') + ' ' + (topicoDe(x.c).topico || '')).toLowerCase().indexOf(busca) >= 0));
+    if (!itens.length) return '<div class="fmn-vazio">' + (Object.keys(NOTAS).length ? 'Nenhum cartão marcado neste filtro.' : 'Nenhum cartão marcado ainda. No cartão, use o botão “Marcar” no topo.') + '</div>';
+    return itens.map(({ id, d, c }) => {
+      const t = topicoDe(c);
+      return '<article class="fmn-item" data-id="' + escH(id) + '"><div class="fmn-item-top"><b>' + escH(t.topico || 'Tópico') + '</b><span>' + escH(t.materia || '') + '</span><span>' + (c.totalErros || 0) + ' erros · ' + (c.totalAcertos || 0) + ' acertos</span>' +
+        (d.em ? '<span>marcado em ' + escH(new Date(d.em).toLocaleDateString('pt-BR')) + '</span>' : '') + '</div>' +
+        '<p class="fmn-item-frente">' + escH(textoFrente(c)) + '</p>' +
+        ((d.motivos || []).length ? '<div class="fmn-tags">' + d.motivos.map((m) => '<span class="fmn-tag">' + escH(rotMotivo(m)) + '</span>').join('') + '</div>' : '') +
+        '<textarea aria-label="Observação" placeholder="Escreva a observação deste cartão">' + escH(d.nota || '') + '</textarea>' +
+        '<div class="fmn-acoes"><button type="button" class="fmn-btn perigo" data-remover="' + escH(id) + '">Remover marcação</button></div></article>';
+    }).join('');
+  }
+  function garantirDialogo() {
+    let f = $('fmnFundo'); if (f) return f;
+    f = document.createElement('div'); f.id = 'fmnFundo'; f.className = 'fmn-fundo'; f.hidden = true;
+    f.innerHTML = '<div class="fmn-dlg" role="dialog" aria-modal="true" aria-labelledby="fmnTitulo"><div class="fmn-dlg-cab"><h2 id="fmnTitulo">Cartões marcados</h2>' +
+      '<button type="button" class="fmn-btn pri" id="fmnEstudar">Estudar os marcados</button><button type="button" class="fmn-btn" id="fmnFecharDlg">Fechar</button></div>' +
+      '<div class="fmn-dlg-filtros"><input type="search" id="fmnBusca" placeholder="Buscar na pergunta, no tópico ou na observação" aria-label="Buscar">' +
+      '<div class="fmn-motivos" role="group" aria-label="Filtrar por motivo" style="margin:0"><button type="button" class="fmn-chip" data-fm="" aria-pressed="true">Todos</button>' + MOTIVOS.map(([k, r]) => '<button type="button" class="fmn-chip" data-fm="' + k + '" aria-pressed="false">' + r + '</button>').join('') + '</div>' +
+      '<span class="fmn-status" aria-live="polite"></span></div><div class="fmn-lista" id="fmnLista"></div></div>';
+    document.body.appendChild(f);
+    f.addEventListener('click', (e) => {
+      if (e.target === f || e.target.closest('#fmnFecharDlg')) { fecharDialogo(); return; }
+      const fm = e.target.closest('[data-fm]'); if (fm) { FILTRO.motivo = fm.dataset.fm; f.querySelectorAll('[data-fm]').forEach((b) => b.setAttribute('aria-pressed', String(b === fm))); renderLista(); return; }
+      const rm = e.target.closest('[data-remover]'); if (rm) { definir(rm.dataset.remover, null); renderLista(); return; }
+      if (e.target.closest('#fmnEstudar')) estudarMarcados();
+    });
+    f.addEventListener('input', (e) => {
+      if (e.target.id === 'fmnBusca') { FILTRO.busca = e.target.value; renderLista(); return; }
+      const it = e.target.closest('.fmn-item'); if (!it || e.target.tagName !== 'TEXTAREA') return;
+      const ta = e.target; clearTimeout(ta.__t);
+      ta.__t = setTimeout(() => { const id = it.dataset.id; const d = Object.assign({ motivos: [], nota: '' }, NOTAS[id] || {}); d.nota = ta.value.trim(); definir(id, d); }, 700);
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !f.hidden) { e.preventDefault(); fecharDialogo(); } });
+    return f;
+  }
+  function renderLista() { const l = $('fmnLista'); if (l) l.innerHTML = htmlLista(); }
+  let focoAntes = null;
+  function abrirDialogo() { const f = garantirDialogo(); focoAntes = document.activeElement; renderLista(); f.hidden = false; setTimeout(() => { const b = $('fmnBusca'); if (b) b.focus(); }, 30); carregar().then(renderLista); }
+  function fecharDialogo() { const f = $('fmnFundo'); if (f) f.hidden = true; if (focoAntes && focoAntes.focus) focoAntes.focus(); }
+  window.fmnAbrirMarcados = abrirDialogo;
+  function estudarMarcados() {
+    fecharDialogo();
+    try {
+      const aleat = $('l2kAleatoria'); if (aleat) aleat.click();
+      ['fcFiltroMateria', 'fcFiltroTopico'].forEach((id) => { const el = $(id); if (el) { el.value = el.options && el.options.length ? el.options[0].value : 'ALL'; } });
+      if (typeof aoMudarMateriaFiltroFC === 'function') aoMudarMateriaFiltroFC();
+      if (typeof fcAplicarModalidades_ === 'function') fcAplicarModalidades_(['MARCADOS']);
+      if (window.L2Cart && window.L2Cart.render) window.L2Cart.render();
+    } catch (e) { console.warn('estudar marcados', e); }
+  }
+
+  /* botão "Marcados" na tela de Cartões */
+  function garantirBotaoTela() {
+    const box = $('l2Cart'); if (!box) return;
+    const acoes = box.querySelector('.l2-acoes'); if (!acoes) return;
+    const n = listaMarcados().length;
+    let b = $('fmnBtnTela');
+    if (!b || !acoes.contains(b)) {
+      b = document.createElement('button'); b.type = 'button'; b.id = 'fmnBtnTela'; b.className = 'l2-btn';
+      b.addEventListener('click', abrirDialogo);
+      const ref = $('l2kNovo'); if (ref && ref.parentNode === acoes) acoes.insertBefore(b, ref); else acoes.appendChild(b);
+    }
+    const txt = 'Marcados (' + n + ')'; if (b.textContent !== txt) b.textContent = txt;
+  }
+  function atualizarTudo() { atualizarCartao(); garantirBotaoTela(); if ($('fmnFundo') && !$('fmnFundo').hidden && !($('fmnLista').contains(document.activeElement))) renderLista(); }
+
+  function instalar() {
+    const orig = window.renderizarCardAtualNoPlayerFC_;
+    if (typeof orig === 'function') window.renderizarCardAtualNoPlayerFC_ = function () { const r = orig.apply(this, arguments); try { const ui = garantirUI(); if (ui) ui.painel.hidden = true; atualizarCartao(); } catch (e) { /* ignora */ } return r; };
+    const box = () => $('l2Cart');
+    new MutationObserver(() => { if (box() && !$('fmnBtnTela')) garantirBotaoTela(); }).observe(document.body, { childList: true, subtree: true });
+    garantirBotaoTela();
+    setTimeout(() => { carregar(); enviarFila(); }, 2500);
+  }
+  if (document.readyState === 'complete') setTimeout(instalar, 50); else window.addEventListener('load', () => setTimeout(instalar, 50));
 })();
 </script>
 
