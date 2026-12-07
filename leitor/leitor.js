@@ -393,7 +393,7 @@
       '<button type="button" class="lpdf-b lpdf-sairfoco" data-acao="telaCheia" title="Sair da tela cheia" aria-label="Sair da tela cheia" style="background:#15171c">' + ico('cheia') + '</button>' +
       '<div class="lpdf-pop" id="lpdfPopSel" hidden></div>' +
       '<div class="lpdf-pop" id="lpdfPopAn" hidden></div>' +
-      '<div class="lpdf-crono" id="lpdfCrono" role="timer" aria-live="off" title="Tempo efetivo de leitura deste PDF (arraste para mover)"><span class="lpdf-pt"></span><span id="lpdfCronoT">00:00:00</span><small id="lpdfCronoH"></small><button type="button" data-crono="pausa" aria-label="Pausar ou retomar o cronômetro">' + ico('pausa', 13) + '</button></div>';
+      '<div class="lpdf-crono" id="lpdfCrono" hidden role="timer" aria-live="off" title="Tempo efetivo de leitura deste PDF (arraste para mover)"><span class="lpdf-pt"></span><span id="lpdfCronoT">00:00:00</span><small id="lpdfCronoH"></small><button type="button" data-crono="pausa" aria-label="Pausar ou retomar o cronômetro">' + ico('pausa', 13) + '</button></div>';
     document.body.appendChild(r);
     L.raiz = r; L.vista = $('#lpdfVista', r); L.cont = $('#lpdfPaginas', r);
     ligarEventos();
@@ -973,7 +973,7 @@
     CR.ultimaAtiv = agora(); CR.ultimoTick = agora(); CR.manual = false;
     CR.sessao = { id: uid8(), ini: agora(), fim: agora(), ms: 0, pIni: paginaAtual(), pFim: paginaAtual(), dev: dispositivo() };
     clearInterval(CR.tick); CR.tick = setInterval(tickCrono, 1000);
-    posicionarCrono(); desenharCrono();
+    desenharCrono(); posicionarCrono();
   }
   function tickCrono() {
     if (!L.aberto || !L.est) return;
@@ -1003,10 +1003,12 @@
     document.getElementById('lpdfCronoH').textContent = 'hoje ' + fmtTempo(hoje, true);
     c.title = 'Tempo efetivo de leitura deste PDF — total ' + fmtTempo(total) + ' · hoje ' + fmtTempo(hoje) + ' · nesta sessão ' + fmtTempo(CR.sessao ? CR.sessao.ms : 0) + (CR.manual ? ' (pausado por você)' : CR.rodando ? ' (contando)' : ' (pausado: sem interação)') + '. Arraste para mover.';
     const bt = c.querySelector('[data-crono]'); if (bt) bt.innerHTML = ico(CR.manual ? 'play' : 'pausa', 13);
+    /* nunca sai da tela (o texto pode crescer) */
+    if (!c.hidden && !c.classList.contains('arr') && (c.offsetLeft + c.offsetWidth > window.innerWidth - 2 || c.offsetTop + c.offsetHeight > window.innerHeight - 2)) posicionarCrono();
   }
   function posicionarCrono() {
     const c = document.getElementById('lpdfCrono'); if (!c) return;
-    c.hidden = !CFG.timer.visivel;
+    c.hidden = !CFG.timer.visivel || !L.aberto;
     const w = c.offsetWidth || 170, h = c.offsetHeight || 32;
     let x = CFG.timer.x, y = CFG.timer.y;
     if (x == null || y == null) { x = 1; y = 1; } /* padrão: canto inferior direito */
