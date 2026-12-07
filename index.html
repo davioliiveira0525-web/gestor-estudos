@@ -30070,5 +30070,362 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
 })();
 </script>
 
+<!-- PENDÊNCIA DE MATERIAIS (07/12/2026) — aba na tela de Cartões.
+     Os 30 tópicos das semanas 1 a 4 na ordem de refação dos cartões (faixas por banco de questões do TEC),
+     com Apostila · Bizuário · Matriz · Cartões. No PC (Chrome/Edge) lê a pasta "Dedicação Delta" do computador:
+     marca sozinho o que já existe e abre o documento direto. Marcações, data e observação ficam salvas na nuvem. -->
+<style id="pmatEstilo">
+  .pmat-fundo { position: fixed; inset: 0; z-index: 9800; background: rgba(5, 6, 10, .55); display: flex; align-items: flex-start; justify-content: center; padding: 3vh 14px; overflow: auto; }
+  .pmat-fundo[hidden] { display: none; }
+  .pmat-dlg { width: min(1240px, 100%); background: var(--lu-sup); color: var(--lu-txt); border: 1px solid var(--lu-borda); border-radius: 16px; box-shadow: 0 30px 80px -30px rgba(0, 0, 0, .7); }
+  .pmat-cab { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; padding: 20px 22px 10px; }
+  .pmat-cab h2 { margin: 0; font-size: 22px; font-weight: 700; }
+  .pmat-cab .pmat-sub { font-size: 13px; color: var(--lu-txt2); margin-top: 3px; }
+  .pmat-cab .pmat-esp { margin-right: auto; }
+  .pmat-btn { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 14px; border-radius: 9px; cursor: pointer; font-size: 13.5px; font-weight: 600; color: var(--lu-txt); border: 1px solid var(--lu-borda); background: var(--lu-sup2); }
+  .pmat-btn:hover { border-color: var(--lu-txt3); }
+  .pmat-btn:focus-visible, .pmat-ck:focus-visible, .pmat-link:focus-visible { outline: 2px solid var(--l2-ok); outline-offset: 2px; }
+  .pmat-btn.pri { background: var(--lu-txt); color: var(--lu-sup); border-color: var(--lu-txt); }
+  .pmat-pasta { margin: 0 22px 12px; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--lu-borda); background: var(--lu-sup2); display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; font-size: 13px; color: var(--lu-txt2); }
+  .pmat-pasta b { color: var(--lu-txt); }
+  .pmat-pasta .pmat-esp { margin-right: auto; }
+  .pmat-placar { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 22px 12px; }
+  .pmat-kpi { border: 1px solid var(--lu-borda); border-radius: 10px; padding: 8px 12px; min-width: 118px; background: var(--lu-sup2); }
+  .pmat-kpi span { display: block; font-size: 11px; color: var(--lu-txt3); text-transform: uppercase; letter-spacing: .08em; }
+  .pmat-kpi b { font-size: 18px; font-variant-numeric: tabular-nums; }
+  .pmat-filtros { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 22px 12px; align-items: center; }
+  .pmat-chip { all: unset; cursor: pointer; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--lu-borda); font-size: 13px; font-weight: 600; color: var(--lu-txt2); }
+  .pmat-chip[aria-pressed="true"] { background: var(--lu-txt); color: var(--lu-sup); border-color: var(--lu-txt); }
+  .pmat-status { font-size: 12px; color: var(--lu-txt3); margin-left: auto; }
+  .pmat-tab { width: calc(100% - 44px); margin: 0 22px 22px; border-collapse: separate; border-spacing: 0; font-size: 13.5px; border: 1px solid var(--lu-borda); border-radius: 12px; overflow: hidden; }
+  .pmat-tab th { position: sticky; top: 0; background: var(--lu-sup2); color: var(--lu-txt2); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding: 9px 8px; text-align: center; border-bottom: 1px solid var(--lu-borda); }
+  .pmat-tab th.esq { text-align: left; }
+  .pmat-tab td { padding: 7px 8px; border-top: 1px solid var(--lu-borda); vertical-align: middle; text-align: center; }
+  .pmat-tab tr.pmat-faixa td { text-align: left; background: var(--lu-sup2); font-weight: 700; font-size: 13px; border-left: 4px solid var(--m3, #DC1C28); padding: 7px 12px; }
+  .pmat-tab tr.pmat-faixa td span { float: right; font-weight: 500; color: var(--lu-txt3); font-size: 12px; }
+  .pmat-tab tr.completo td:not(.pmat-n) { opacity: .62; }
+  .pmat-n { width: 34px; font-weight: 700; color: var(--lu-txt3); font-variant-numeric: tabular-nums; }
+  .pmat-top { text-align: left !important; min-width: 220px; }
+  .pmat-top b { display: block; font-size: 14px; color: var(--lu-txt); }
+  .pmat-top small { display: block; font-size: 12px; color: var(--lu-txt3); margin-top: 1px; }
+  .pmat-q { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .pmat-cel { display: inline-flex; flex-direction: column; align-items: center; gap: 3px; }
+  .pmat-ck { all: unset; box-sizing: border-box; width: 26px; height: 26px; border-radius: 7px; border: 1.5px solid var(--lu-txt3); display: grid; place-items: center; cursor: pointer; font-size: 15px; font-weight: 800; color: transparent; }
+  .pmat-ck[aria-pressed="true"] { background: var(--l2-okbg); border-color: var(--l2-ok); color: var(--l2-ok); }
+  .pmat-ck.auto { cursor: default; }
+  .pmat-link { all: unset; cursor: pointer; font-size: 11.5px; font-weight: 700; color: var(--l2-ok); text-decoration: underline; text-underline-offset: 2px; }
+  .pmat-link.sec { color: var(--lu-txt2); }
+  .pmat-arqs { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .pmat-nc { font-size: 11px; color: var(--lu-txt3); font-variant-numeric: tabular-nums; }
+  .pmat-tab input[type=date], .pmat-tab input[type=text] { box-sizing: border-box; height: 32px; border-radius: 8px; border: 1px solid var(--lu-borda); background: var(--lu-sup); color: var(--lu-txt); padding: 0 8px; font-size: 13px; }
+  .pmat-tab input[type=text] { width: 100%; min-width: 150px; }
+  .pmat-vazio { padding: 26px; text-align: center; color: var(--lu-txt3); }
+  @media (max-width: 760px) {
+    .pmat-tab, .pmat-tab tbody, .pmat-tab tr, .pmat-tab td { display: block; width: auto; }
+    .pmat-tab { width: auto; margin: 0 12px 16px; }
+    .pmat-tab thead { display: none; }
+    .pmat-tab tr.pmat-linha { display: grid; grid-template-columns: 30px 1fr; gap: 4px 8px; padding: 10px; border-top: 1px solid var(--lu-borda); }
+    .pmat-tab tr.pmat-linha td { border: 0; padding: 2px 0; text-align: left; }
+    .pmat-tab tr.pmat-linha td.pmat-n { grid-row: span 3; }
+    .pmat-tab tr.pmat-linha td[data-r]::before { content: attr(data-r) " "; font-size: 11px; color: var(--lu-txt3); }
+    .pmat-cab, .pmat-placar, .pmat-filtros { padding-left: 12px; padding-right: 12px; }
+    .pmat-pasta { margin-left: 12px; margin-right: 12px; }
+  }
+</style>
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const escH = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const cli = () => (typeof supabaseClient !== 'undefined' ? supabaseClient : null);
+
+  /* ---------- os 30 tópicos (ordem de refação: faixas por banco de questões do TEC; dentro da faixa, ordem das semanas) ----------
+     [id, tópico, matéria (rótulo), semana, questões (referência), pasta da matéria, chave do arquivo, matéria na plataforma, chave do tópico na plataforma] */
+  const FAIXAS = [
+    ['Faixa 1 · Alta incidência', '300 questões ou mais'],
+    ['Faixa 2 · Média-alta incidência', '150 a 299 questões'],
+    ['Faixa 3 · Média incidência', '100 a 149 questões'],
+    ['Faixa 4 · Baixa incidência', '20 a 99 questões'],
+    ['Faixa 5 · Residual', 'menos de 10 questões'],
+    ['Faixa 6 · Sem caderno no TEC', 'banco ainda não registrado']
+  ];
+  const TOP = [
+    [1, 't01', 'Direitos e Garantias Fundamentais', 'Constitucional', 'S01', 577, '03', 'direitos e garantias fundamentais', 'constitucional'],
+    [1, 't02', 'Noções Iniciais e Princípios', 'Administrativo', 'S01', 412, '04', 'nocoes iniciais', 'administrativo'],
+    [1, 't03', 'Entes da Administração', 'Administrativo', 'S03', 358, '04', 'entes da administracao', 'administrativo'],
+    [1, 't04', 'Organização do Estado', 'Constitucional', 'S04', 498, '03', 'organizacao do estado', 'constitucional'],
+    [2, 't05', 'Teoria Constitucional', 'Constitucional', 'S02', 293, '03', 'teoria constitucional', 'constitucional'],
+    [2, 't06', 'Teoria do Crime – Partes 1, 2 e 3', 'Penal', 'S02/03', 242, '01', 'teoria do crime', 'direito penal'],
+    [2, 't07', 'Ação Penal', 'Processual Penal', 'S03', 154, '02', 'acao penal', 'processual penal'],
+    [2, 't08', 'Crimes do ECA – Lei 8.069/1990', 'Leis Extravagantes', 'S04', 216, '05', '8 069', 'leis extravagantes'],
+    [2, 't09', 'Serviços Públicos', 'Administrativo', 'S04', 205, '04', 'servicos publicos', 'administrativo'],
+    [2, 't10', 'Organizações Criminosas – Lei 12.850/2013', 'Leis Extravagantes', 'S04', 157, '05', '12 850', 'leis extravagantes'],
+    [3, 't11', 'Lei Maria da Penha – Lei 11.340/2006', 'Leis Extravagantes', 'S01', 119, '05', '11 340', 'leis extravagantes'],
+    [3, 't12', 'Tutela Constitucional das Liberdades', 'Constitucional', 'S02', 129, '03', 'tutela constitucional', 'constitucional'],
+    [3, 't13', 'Inquérito Policial', 'Processual Penal', 'S02', 103, '02', 'inquerito policial', 'processual penal'],
+    [3, 't14', 'Direitos Políticos', 'Constitucional', 'S03', 138, '03', 'direitos politicos', 'constitucional'],
+    [3, 't15', 'Direitos da Nacionalidade', 'Constitucional', 'S03', 130, '03', 'nacionalidade', 'constitucional'],
+    [3, 't16', 'Concurso de Pessoas e Concurso de Crimes', 'Penal', 'S04', 148, '01', 'concurso de pessoas', 'direito penal'],
+    [4, 't17', 'Noções Iniciais e Princípios', 'Penal', 'S01', 76, '01', 'nocoes iniciais', 'direito penal'],
+    [4, 't18', 'Noções Iniciais e Princípios', 'Processual Penal', 'S01', 66, '02', 'nocoes iniciais', 'processual penal'],
+    [4, 't19', 'Aplicação da Lei Penal', 'Penal', 'S02', 96, '01', 'aplicacao da lei penal', 'direito penal'],
+    [4, 't20', 'Estatuto do Desarmamento – Lei 10.826/2003', 'Leis Extravagantes', 'S03', 57, '05', '10 826', 'leis extravagantes'],
+    [4, 't21', 'Crimes Hediondos – Lei 8.072/1990', 'Leis Extravagantes', 'S03', 29, '05', '8 072', 'leis extravagantes'],
+    [5, 't22', 'Crimes do Estatuto da Pessoa Idosa – Lei 10.741/2003', 'Leis Extravagantes', 'S04', 5, '05', '10 741', 'leis extravagantes', 'pessoa idosa'],
+    [5, 't23', 'Crimes do CDC – Lei 8.078/1990', 'Leis Extravagantes', 'S04', 4, '05', '8 078', 'leis extravagantes'],
+    [5, 't24', 'Lei Antiterrorismo – Lei 13.260/2016', 'Leis Extravagantes', 'S04', 2, '05', '13 260', 'leis extravagantes'],
+    [6, 't25', 'Mandado de Segurança – Lei 12.016/2009', 'Leis Especiais', 'S02', null, '06', '12 016', 'lei seca'],
+    [6, 't26', 'Ação Popular – Lei 4.717/1965', 'Leis Especiais', 'S02', null, '06', '4 717', 'lei seca'],
+    [6, 't27', 'Ação Civil Pública – Lei 7.347/1985', 'Leis Especiais', 'S02', null, '06', '7 347', 'lei seca'],
+    [6, 't28', 'Mandado de Injunção – Lei 13.300/2016', 'Leis Especiais', 'S02', null, '06', '13 300', 'lei seca'],
+    [6, 't29', 'Agências Reguladoras – Lei 13.848/2019', 'Leis Especiais', 'S03', null, '06', '13 848', 'lei seca'],
+    [6, 't30', 'Contrato de Desempenho – Lei 13.934/2019', 'Leis Especiais', 'S03', null, '06', '13 934', 'lei seca']
+  ].map((r, i) => ({ n: i + 1, faixa: r[0], id: r[1], topico: r[2], materia: r[3], sem: r[4], q: r[5], pasta: r[6], chave: r[7], matPlat: r[8], plat: r[9] || r[7] }));
+  const COLS = [['a', 'Apostila'], ['b', 'Bizuário'], ['m', 'Matriz'], ['c', 'Cartões']];
+  /* subpasta de cada matéria → tipo de documento */
+  const tipoDaSubpasta = (nome) => { const n = norm(nome); if (n.includes('apostila')) return 'a'; if (n.includes('bizuario')) return 'b'; if (n.includes('matriz')) return 'm'; if (n.includes('caderno tec')) return 't'; if (n.includes('pdf original')) return 'o'; return null; };
+
+  /* ---------- dados salvos (nuvem + aparelho) ---------- */
+  const CHAVE = 'materiais_pendencias_v1', LOCAL = 'PMAT_REGISTRO';
+  const ler = () => { try { return JSON.parse(localStorage.getItem(LOCAL) || '') || null; } catch (e) { return null; } };
+  let REG = ler() || { itens: {}, arquivos: {}, lidoEm: null, atualizadoEm: 0 };
+  if (!REG.itens) REG.itens = {}; if (!REG.arquivos) REG.arquivos = {};
+  let timerNuvem = null;
+  function gravar(enviarNuvem) {
+    REG.atualizadoEm = Date.now();
+    try { localStorage.setItem(LOCAL, JSON.stringify(REG)); } catch (e) { /* sem armazenamento */ }
+    if (enviarNuvem === false) return;
+    status('Salvando…');
+    clearTimeout(timerNuvem);
+    timerNuvem = setTimeout(async () => {
+      const c = cli(); if (!c) { status('Salvo no aparelho'); return; }
+      try {
+        const { error } = await c.from('configuracoes').upsert({ chave: CHAVE, valor: JSON.stringify(REG), descricao: 'Pendência de materiais (cartões)' }, { onConflict: 'chave' });
+        if (error) throw error; status('Salvo');
+      } catch (e) { console.warn('pendência de materiais', e); status('Sem conexão: salvo no aparelho'); }
+    }, 700);
+  }
+  async function carregarNuvem() {
+    const c = cli(); if (!c) return;
+    try {
+      const { data, error } = await c.from('configuracoes').select('valor').eq('chave', CHAVE).limit(1);
+      if (error) throw error;
+      const raw = data && data[0] && data[0].valor; if (!raw) return;
+      const nv = JSON.parse(raw); if (!nv || !nv.itens) return;
+      let mudou = false;
+      Object.keys(nv.itens).forEach((k) => { const a = REG.itens[k], b = nv.itens[k]; if (!a || Number(b.em || 0) > Number(a.em || 0)) { REG.itens[k] = b; mudou = true; } });
+      if (nv.lidoEm && (!REG.lidoEm || nv.lidoEm > REG.lidoEm)) { REG.arquivos = nv.arquivos || {}; REG.lidoEm = nv.lidoEm; mudou = true; }
+      if (mudou) gravar(false);
+    } catch (e) { console.warn('pendência de materiais (carregar)', e); }
+  }
+  function item(id) { return REG.itens[id] || (REG.itens[id] = { a: false, b: false, m: false, c: false, data: '', obs: '', em: 0 }); }
+  function alterar(id, fn) { const it = item(id); fn(it); it.em = Date.now(); if (!it.data && completo(TOP.find((t) => t.id === id))) it.data = hojeISO(); gravar(); render(); atualizarBotao(); }
+  const hojeISO = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+
+  /* ---------- pasta do computador (Chrome/Edge no PC) ---------- */
+  const suportaPasta = () => typeof window.showDirectoryPicker === 'function';
+  const IDB = 'pmat-pasta', LOJA = 'h';
+  function idb(modo, fn) {
+    return new Promise((res, rej) => {
+      const r = indexedDB.open(IDB, 1);
+      r.onupgradeneeded = () => r.result.createObjectStore(LOJA);
+      r.onerror = () => rej(r.error);
+      r.onsuccess = () => { try { const tx = r.result.transaction(LOJA, modo); const st = tx.objectStore(LOJA); const q = fn(st); tx.oncomplete = () => res(q && q.result); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error); } catch (e) { rej(e); } };
+    });
+  }
+  let PASTA = null, PERM = 'nenhuma', MAPA = {};
+  async function carregarHandle() { if (!suportaPasta() || PASTA) return; try { const h = await idb('readonly', (st) => st.get('pasta')); if (h && !PASTA) { PASTA = h; PERM = await h.queryPermission({ mode: 'read' }); } } catch (e) { /* sem pasta guardada */ } }
+  async function conectar() {
+    try {
+      const h = await window.showDirectoryPicker({ id: 'dedicacao-delta', mode: 'read' });
+      PASTA = h; PERM = 'granted';
+      try { await idb('readwrite', (st) => st.put(h, 'pasta')); } catch (e) { console.warn('pasta não guardada para a próxima vez', e); }
+      await lerPasta();
+    } catch (e) { if (e && e.name !== 'AbortError') { console.warn(e); status('Não foi possível abrir a pasta'); } }
+  }
+  async function autorizar() { if (!PASTA) return conectar(); try { PERM = await PASTA.requestPermission({ mode: 'read' }); if (PERM === 'granted') await lerPasta(); else render(); } catch (e) { render(); } }
+  async function filhos(dir) { const out = []; for await (const [nome, h] of dir.entries()) out.push([nome, h]); return out; }
+  async function lerPasta() {
+    if (!PASTA) return;
+    status('Lendo a pasta…');
+    const mapa = {};
+    try {
+      for (const [nomeMat, hMat] of await filhos(PASTA)) {
+        if (hMat.kind !== 'directory') continue;
+        const cod = (norm(nomeMat).match(/^(\d{2})\b/) || [])[1]; if (!cod) continue;
+        for (const [nomeSub, hSub] of await filhos(hMat)) {
+          if (hSub.kind !== 'directory') continue;
+          const tipo = tipoDaSubpasta(nomeSub); if (!tipo) continue;
+          for (const [nomeArq, hArq] of await filhos(hSub)) {
+            if (hArq.kind !== 'file' || /^desktop\.ini$/i.test(nomeArq)) continue;
+            const n = norm(nomeArq);
+            TOP.forEach((t) => {
+              if (t.pasta !== cod || !n.includes(t.chave)) return;
+              /* "Noções Iniciais" só no arquivo do próprio tópico; Lei Seca (00 - ...) nunca */
+              if (/^00 /.test(n)) return;
+              const m = mapa[t.id] || (mapa[t.id] = {});
+              (m[tipo] = m[tipo] || []).push({ nome: nomeArq, caminho: [nomeMat, nomeSub, nomeArq] });
+            });
+          }
+        }
+      }
+      MAPA = mapa;
+      const arquivos = {};
+      Object.keys(mapa).forEach((id) => { arquivos[id] = {}; Object.keys(mapa[id]).forEach((k) => { arquivos[id][k] = mapa[id][k].map((x) => x.caminho); }); });
+      REG.arquivos = arquivos; REG.lidoEm = new Date().toISOString();
+      gravar();
+    } catch (e) { console.warn('leitura da pasta', e); status('Não foi possível ler a pasta'); }
+    render(); atualizarBotao();
+  }
+  async function abrirArquivo(id, tipo, idx) {
+    const lista = (MAPA[id] && MAPA[id][tipo]) || [];
+    const alvo = lista[idx || 0]; if (!alvo || !PASTA) return;
+    const janela = window.open('', '_blank');
+    try {
+      let dir = PASTA; for (const p of alvo.caminho.slice(0, -1)) dir = await dir.getDirectoryHandle(p);
+      const fh = await dir.getFileHandle(alvo.caminho[alvo.caminho.length - 1]);
+      let arq = await fh.getFile();
+      if (/\.csv$/i.test(arq.name)) arq = new Blob([await arq.text()], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(arq);
+      if (janela) janela.location.href = url; else window.open(url, '_blank');
+      setTimeout(() => URL.revokeObjectURL(url), 120000);
+    } catch (e) { if (janela) janela.close(); console.warn(e); status('Arquivo não encontrado: leia a pasta de novo'); }
+  }
+
+  /* ---------- estado de cada tópico ---------- */
+  const arquivosDe = (id) => REG.arquivos[id] || {};
+  const temArq = (id, k) => (arquivosDe(id)[k] || []).length > 0;
+  function topicosPlat(t) {
+    try {
+      return (ESTADO.topicos || []).filter((x) => x.status === 'Ativo' && norm(x.materia).includes(t.matPlat) && norm(x.topico).includes(t.plat));
+    } catch (e) { return []; }
+  }
+  function qtdCartoes(t) { try { const ids = topicosPlat(t).map((x) => x.id); return (FC_DECK || []).filter((c) => ids.indexOf(c.idTopico) >= 0).length; } catch (e) { return 0; } }
+  function banco(t) { const tp = topicosPlat(t); const v = tp.reduce((a, x) => Math.max(a, Number(x.totalBanco || 0)), 0); return v || t.q; }
+  function feito(t, k) { const it = REG.itens[t.id] || {}; return k === 'c' ? !!it.c : (!!it[k] || temArq(t.id, k)); }
+  function completo(t) { return !!t && COLS.every(([k]) => feito(t, k)); }
+  const pendentes = () => TOP.filter((t) => !completo(t)).length;
+
+  /* ---------- tela ---------- */
+  let FILTRO = 'todos';
+  function status(txt) { document.querySelectorAll('.pmat-status').forEach((s) => { s.textContent = txt; }); }
+  function celula(t, k, rot) {
+    const auto = k !== 'c' && temArq(t.id, k);
+    const on = feito(t, k);
+    const nArq = (arquivosDe(t.id)[k] || []).length;
+    const podeAbrir = auto && PASTA && PERM === 'granted';
+    let extra = '';
+    if (k === 'c') extra = '<span class="pmat-nc">' + qtdCartoes(t) + ' cartões</span>';
+    else if (podeAbrir) extra = '<button type="button" class="pmat-link" data-abrir="' + t.id + '|' + k + '|0">abrir</button>' + (nArq > 1 ? '<span class="pmat-nc">' + nArq + ' arquivos</span>' : '');
+    else if (auto) extra = '<span class="pmat-nc">na pasta</span>';
+    return '<td data-r="' + rot + '"><span class="pmat-cel"><button type="button" class="pmat-ck' + (auto ? ' auto' : '') + '" aria-pressed="' + on + '" ' + (auto ? 'title="Encontrado na pasta" aria-label="' + rot + ': encontrado na pasta"' : 'data-ck="' + t.id + '|' + k + '" aria-label="' + rot + ': marcar como pronto"') + '>✓</button>' + extra + '</span></td>';
+  }
+  function arquivosExtra(t) {
+    const pode = PASTA && PERM === 'granted';
+    const lk = (k, rot) => temArq(t.id, k) ? (pode ? (arquivosDe(t.id)[k] || []).map((_, i, arr) => '<button type="button" class="pmat-link sec" data-abrir="' + t.id + '|' + k + '|' + i + '">' + rot + (arr.length > 1 ? ' ' + (i + 1) : '') + '</button>').join('') : '<span class="pmat-nc">' + rot + '</span>') : '';
+    const h = lk('o', 'PDF') + lk('t', 'TEC');
+    return h || '<span class="pmat-nc">—</span>';
+  }
+  function htmlTabela() {
+    let h = '<table class="pmat-tab"><thead><tr><th>Nº</th><th class="esq">Tópico</th><th>Sem.</th><th>Questões</th><th>Apostila</th><th>Bizuário</th><th>Matriz</th><th>Cartões</th><th>Arquivos</th><th>Data</th><th class="esq">Observação</th></tr></thead><tbody>';
+    let algum = false;
+    FAIXAS.forEach((f, fi) => {
+      const lista = TOP.filter((t) => t.faixa === fi + 1 && (FILTRO === 'todos' || (FILTRO === 'pend' ? !completo(t) : completo(t))));
+      if (!lista.length) return; algum = true;
+      h += '<tr class="pmat-faixa"><td colspan="11">' + f[0] + '<span>' + f[1] + ' · ' + lista.length + (lista.length === 1 ? ' tópico' : ' tópicos') + '</span></td></tr>';
+      lista.forEach((t) => {
+        const it = REG.itens[t.id] || {};
+        const b = banco(t);
+        h += '<tr class="pmat-linha' + (completo(t) ? ' completo' : '') + '"><td class="pmat-n">' + t.n + '</td>' +
+          '<td class="pmat-top"><b>' + escH(t.topico) + '</b><small>' + escH(t.materia) + (t.id === 't16' ? ' · depois de Teoria do Crime' : '') + '</small></td>' +
+          '<td data-r="Semana">' + t.sem + '</td><td class="pmat-q" data-r="Questões">' + (b == null ? '–' : b) + '</td>' +
+          COLS.map(([k, r]) => celula(t, k, r)).join('') +
+          '<td data-r="Arquivos"><div class="pmat-arqs">' + arquivosExtra(t) + '</div></td>' +
+          '<td data-r="Data"><input type="date" data-data="' + t.id + '" value="' + escH(it.data || '') + '" aria-label="Data de conclusão"></td>' +
+          '<td data-r="Obs."><input type="text" data-obs="' + t.id + '" value="' + escH(it.obs || '') + '" placeholder="Observação" aria-label="Observação"></td></tr>';
+      });
+    });
+    h += '</tbody></table>';
+    return algum ? h : '<div class="pmat-vazio">' + (FILTRO === 'pend' ? 'Nenhuma pendência. Todos os tópicos estão completos.' : 'Nenhum tópico completo ainda.') + '</div>';
+  }
+  function htmlPasta() {
+    const lido = REG.lidoEm ? new Date(REG.lidoEm).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : null;
+    if (!suportaPasta()) return '<div class="pmat-pasta"><span class="pmat-esp">Leitura da pasta e links só no PC (Chrome ou Edge).' + (lido ? ' Situação da última leitura: <b>' + lido + '</b>.' : '') + '</span></div>';
+    if (!PASTA) return '<div class="pmat-pasta"><span class="pmat-esp">Conecte a pasta <b>Dedicação Delta</b> do computador para marcar sozinho o que já existe e abrir cada documento daqui.</span><button type="button" class="pmat-btn pri" id="pmatConectar">Conectar pasta</button></div>';
+    if (PERM !== 'granted') return '<div class="pmat-pasta"><span class="pmat-esp">Pasta <b>' + escH(PASTA.name) + '</b> conectada. O navegador pede sua autorização de novo para ler os arquivos.</span><button type="button" class="pmat-btn pri" id="pmatAutorizar">Autorizar leitura</button><button type="button" class="pmat-btn" id="pmatConectar">Trocar pasta</button></div>';
+    return '<div class="pmat-pasta"><span class="pmat-esp">Pasta <b>' + escH(PASTA.name) + '</b> conectada' + (lido ? ' · última leitura <b>' + lido + '</b>' : '') + '</span><button type="button" class="pmat-btn" id="pmatLer">Ler a pasta de novo</button><button type="button" class="pmat-btn" id="pmatConectar">Trocar pasta</button></div>';
+  }
+  function htmlPlacar() {
+    const k = (rot, v) => '<div class="pmat-kpi"><span>' + rot + '</span><b>' + v + '/30</b></div>';
+    return '<div class="pmat-placar">' + COLS.map(([c, r]) => k(r, TOP.filter((t) => feito(t, c)).length)).join('') + k('Tópicos completos', TOP.filter(completo).length) + '</div>';
+  }
+  function render() {
+    const corpo = $('pmatCorpo'); if (!corpo) return;
+    const foco = document.activeElement && corpo.contains(document.activeElement) && (document.activeElement.dataset.obs || document.activeElement.dataset.data) ? document.activeElement : null;
+    if (foco) return; /* não redesenha enquanto você digita */
+    corpo.innerHTML = htmlPasta() + htmlPlacar() +
+      '<div class="pmat-filtros" role="group" aria-label="Filtrar">' + [['todos', 'Todos'], ['pend', 'Pendentes'], ['ok', 'Completos']].map(([v, r]) => '<button type="button" class="pmat-chip" data-f="' + v + '" aria-pressed="' + (FILTRO === v) + '">' + r + '</button>').join('') + '<span class="pmat-status" aria-live="polite"></span></div>' +
+      htmlTabela();
+  }
+  function garantirDialogo() {
+    let f = $('pmatFundo'); if (f) return f;
+    f = document.createElement('div'); f.id = 'pmatFundo'; f.className = 'pmat-fundo'; f.hidden = true;
+    f.innerHTML = '<div class="pmat-dlg" role="dialog" aria-modal="true" aria-labelledby="pmatTitulo"><div class="pmat-cab"><div class="pmat-esp"><h2 id="pmatTitulo">Pendência de materiais</h2><div class="pmat-sub">Ordem de refação dos cartões · semanas 1 a 4 · 30 tópicos · prioridade pelo banco de questões do TEC</div></div>' +
+      '<button type="button" class="pmat-btn" id="pmatFechar">Fechar</button></div><div id="pmatCorpo"></div></div>';
+    document.body.appendChild(f);
+    f.addEventListener('click', (e) => {
+      if (e.target === f || e.target.closest('#pmatFechar')) { fechar(); return; }
+      if (e.target.closest('#pmatConectar')) { conectar(); return; }
+      if (e.target.closest('#pmatAutorizar')) { autorizar(); return; }
+      if (e.target.closest('#pmatLer')) { lerPasta(); return; }
+      const fb = e.target.closest('[data-f]'); if (fb) { FILTRO = fb.dataset.f; render(); return; }
+      const ab = e.target.closest('[data-abrir]'); if (ab) { const [id, k, i] = ab.dataset.abrir.split('|'); abrirArquivo(id, k, Number(i)); return; }
+      const ck = e.target.closest('[data-ck]'); if (ck) { const [id, k] = ck.dataset.ck.split('|'); alterar(id, (it) => { it[k] = !it[k]; }); }
+    });
+    f.addEventListener('change', (e) => {
+      const d = e.target.dataset;
+      if (d.data) { const it = item(d.data); it.data = e.target.value; it.em = Date.now(); gravar(); }
+    });
+    f.addEventListener('input', (e) => {
+      const d = e.target.dataset; if (!d.obs) return;
+      clearTimeout(e.target.__t); e.target.__t = setTimeout(() => { const it = item(d.obs); it.obs = e.target.value.trim(); it.em = Date.now(); gravar(); }, 600);
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !f.hidden) { e.preventDefault(); fechar(); } });
+    return f;
+  }
+  let focoAntes = null;
+  async function abrir() {
+    const f = garantirDialogo(); focoAntes = document.activeElement;
+    await carregarHandle();
+    f.hidden = false; render();
+    setTimeout(() => { const b = $('pmatFechar'); if (b) b.focus(); }, 30);
+    if (PASTA && PERM === 'granted') await lerPasta();
+    await carregarNuvem(); render(); atualizarBotao();
+  }
+  function fechar() { const f = $('pmatFundo'); if (f) f.hidden = true; if (focoAntes && focoAntes.focus) focoAntes.focus(); }
+  window.pmatAbrir = abrir;
+
+  /* ---------- botão na tela de Cartões (ao lado de "Marcados" e "+ Criar cartão") ---------- */
+  function atualizarBotao() {
+    const box = $('l2Cart'); if (!box) return;
+    const acoes = box.querySelector('.l2-acoes'); if (!acoes) return;
+    let b = $('pmatBtnTela');
+    if (!b || !acoes.contains(b)) {
+      b = document.createElement('button'); b.type = 'button'; b.id = 'pmatBtnTela'; b.className = 'l2-btn';
+      b.addEventListener('click', abrir);
+      const ref = $('fmnBtnTela') || $('l2kNovo'); if (ref && ref.parentNode === acoes) acoes.insertBefore(b, ref); else acoes.appendChild(b);
+    }
+    const txt = 'Pendência de materiais (' + pendentes() + ')'; if (b.textContent !== txt) b.textContent = txt;
+  }
+  function instalar() {
+    new MutationObserver(() => { if ($('l2Cart') && !$('pmatBtnTela')) atualizarBotao(); }).observe(document.body, { childList: true, subtree: true });
+    atualizarBotao();
+    setTimeout(async () => { await carregarNuvem(); atualizarBotao(); }, 3000);
+  }
+  if (document.readyState === 'complete') setTimeout(instalar, 60); else window.addEventListener('load', () => setTimeout(instalar, 60));
+})();
+</script>
+
 </body>
 </html>
