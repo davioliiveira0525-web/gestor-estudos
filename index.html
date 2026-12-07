@@ -27380,7 +27380,8 @@ window.plAcordeao = function (btn) {
   window.plMobPdfs = function (el) {
     if (!el) return;
     if (!el.querySelector('.pmp-busca')) {
-      el.innerHTML = '<div class="lu-mob-data">Consulta rápida · sem abrir arquivos</div><div class="lu-mob-titulo">PDFs</div>' +
+      el.innerHTML = '<div class="lu-mob-data">Consulta rápida</div><div class="lu-mob-titulo">PDFs</div>' +
+        '<button type="button" onclick="window.LeitorPDF && window.LeitorPDF.biblioteca()" style="all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;margin:4px 0 10px;border-radius:10px;background:#DC1C28;color:#fff;font-weight:700;font-size:15px;cursor:pointer">Abrir o leitor de PDF</button>' +
         '<div class="pmp-busca"><input type="search" id="pmpBusca" inputmode="search" enterkeyhint="search" autocomplete="off" placeholder="Página, matéria ou assunto (ex.: 30, caducidade)" aria-label="Buscar página, matéria ou assunto"><div class="pmp-dica">Mostra de qual matéria e tópico é cada página das apostilas.</div></div>' +
         '<div class="pmp-chips" id="pmpChips"></div><div id="pmpLista"></div>';
       const inp = $('pmpBusca'); inp.value = busca;
@@ -30286,9 +30287,42 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
     } catch (e) { console.warn('leitura da pasta', e); status('Não foi possível ler a pasta'); }
     render(); atualizarBotao();
   }
+  /* LEITOR DE PDF (07/12/2026): PDFs abrem no leitor da plataforma; a Matriz (CSV/Excel) continua como antes */
+  let SALVOS = {};
+  async function atualizarSalvos() { try { if (window.LeitorPDF) SALVOS = await window.LeitorPDF.documentosSalvos(); } catch (e) { /* ignora */ } }
+  const ehPdf = (nome) => /\.pdf$/i.test(String(nome || ''));
+  const docIdDe = (caminho) => (window.LeitorPDF ? window.LeitorPDF.idDoCaminho(caminho) : '');
+  const naNuvem = (caminho) => { const d = SALVOS[docIdDe(caminho)]; return !!(d && !d.excluido && d.caminho_storage); };
+  /* caminhos salvos de um tipo (a leitura da pasta guarda os caminhos na nuvem) */
+  const caminhosDe = (id, tipo) => (arquivosDe(id)[tipo] || []);
+  const podeLer = (id, tipo, i) => { const c = caminhosDe(id, tipo)[i || 0]; if (!c || !ehPdf(c[c.length - 1])) return false; return !!(PASTA && PERM === 'granted') || naNuvem(c); };
+  async function obterArquivoDoCaminho(caminho) {
+    if (!PASTA || PERM !== 'granted') return null;
+    let dir = PASTA; for (const p of caminho.slice(0, -1)) dir = await dir.getDirectoryHandle(p);
+    const fh = await dir.getFileHandle(caminho[caminho.length - 1]);
+    return fh.getFile();
+  }
+  function abrirNoLeitor(t, caminho) {
+    if (!window.LeitorPDF) { status('Leitor de PDF ainda carregando… tente de novo'); return; }
+    const nome = caminho[caminho.length - 1];
+    window.LeitorPDF.abrir({ docId: docIdDe(caminho), nome, origem: window.LeitorPDF.origemDoNome(nome), materia: t ? t.materia : '', topico: t ? t.topico : '', obterArquivo: (PASTA && PERM === 'granted') ? () => obterArquivoDoCaminho(caminho) : null });
+  }
+  window.addEventListener('leitor-pdf-fechado', () => { atualizarSalvos().then(() => { if ($('pmatFundo') && !$('pmatFundo').hidden) render(); }); });
+  /* para a biblioteca do leitor */
+  window.pmatListarPdfs = function () {
+    const out = [];
+    TOP.forEach((t) => { const a = arquivosDe(t.id); Object.keys(a).forEach((k) => (a[k] || []).forEach((c) => { if (ehPdf(c[c.length - 1])) out.push({ caminho: c, nome: c[c.length - 1], topico: t.topico, materia: t.materia, tipo: k, podeAbrir: !!(PASTA && PERM === 'granted') }); })); });
+    return out;
+  };
+  window.pmatObterArquivo = obterArquivoDoCaminho;
+  window.pmatEstadoPasta = () => ({ suporta: suportaPasta(), conectada: !!PASTA, autorizada: !!(PASTA && PERM === 'granted') });
+  window.pmatConectarPasta = async () => { await carregarHandle(); if (PASTA) await autorizar(); else await conectar(); };
   async function abrirArquivo(id, tipo, idx) {
+    const caminhoSalvo = caminhosDe(id, tipo)[idx || 0];
+    if (caminhoSalvo && ehPdf(caminhoSalvo[caminhoSalvo.length - 1])) { abrirNoLeitor(TOP.find((t) => t.id === id), caminhoSalvo); return; }
     const lista = (MAPA[id] && MAPA[id][tipo]) || [];
     const alvo = lista[idx || 0]; if (!alvo || !PASTA) return;
+    if (ehPdf(alvo.nome)) { abrirNoLeitor(TOP.find((t) => t.id === id), alvo.caminho); return; }
     const janela = window.open('', '_blank');
     try {
       let dir = PASTA; for (const p of alvo.caminho.slice(0, -1)) dir = await dir.getDirectoryHandle(p);
@@ -30322,16 +30356,16 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
     const auto = k !== 'c' && temArq(t.id, k);
     const on = feito(t, k);
     const nArq = (arquivosDe(t.id)[k] || []).length;
-    const podeAbrir = auto && PASTA && PERM === 'granted';
+    const podeAbrir = auto && ((PASTA && PERM === 'granted') || podeLer(t.id, k, 0));
     let extra = '';
     if (k === 'c') extra = '<span class="pmat-nc">' + qtdCartoes(t) + ' cartões</span>';
-    else if (podeAbrir) extra = '<button type="button" class="pmat-link" data-abrir="' + t.id + '|' + k + '|0">abrir</button>' + (nArq > 1 ? '<span class="pmat-nc">' + nArq + ' arquivos</span>' : '');
+    else if (podeAbrir) extra = '<button type="button" class="pmat-link" data-abrir="' + t.id + '|' + k + '|0" title="' + (podeLer(t.id, k, 0) ? 'Abrir no leitor de PDF' : 'Abrir') + '">' + (podeLer(t.id, k, 0) ? 'ler' : 'abrir') + '</button>' + (nArq > 1 ? '<span class="pmat-nc">' + nArq + ' arquivos</span>' : '');
     else if (auto) extra = '<span class="pmat-nc">na pasta</span>';
     return '<td data-r="' + rot + '"><span class="pmat-cel"><button type="button" class="pmat-ck' + (auto ? ' auto' : '') + '" aria-pressed="' + on + '" ' + (auto ? 'title="Encontrado na pasta" aria-label="' + rot + ': encontrado na pasta"' : 'data-ck="' + t.id + '|' + k + '" aria-label="' + rot + ': marcar como pronto"') + '>✓</button>' + extra + '</span></td>';
   }
   function arquivosExtra(t) {
-    const pode = PASTA && PERM === 'granted';
-    const lk = (k, rot) => temArq(t.id, k) ? (pode ? (arquivosDe(t.id)[k] || []).map((_, i, arr) => '<button type="button" class="pmat-link sec" data-abrir="' + t.id + '|' + k + '|' + i + '">' + rot + (arr.length > 1 ? ' ' + (i + 1) : '') + '</button>').join('') : '<span class="pmat-nc">' + rot + '</span>') : '';
+    const pasta = PASTA && PERM === 'granted';
+    const lk = (k, rot) => temArq(t.id, k) ? ((pasta || podeLer(t.id, k, 0)) ? (arquivosDe(t.id)[k] || []).map((_, i) => i).filter((i) => pasta || podeLer(t.id, k, i)).map((i, j, arr) => '<button type="button" class="pmat-link sec" data-abrir="' + t.id + '|' + k + '|' + i + '">' + rot + (arr.length > 1 ? ' ' + (j + 1) : '') + '</button>').join('') : '<span class="pmat-nc">' + rot + '</span>') : '';
     const h = lk('o', 'PDF') + lk('t', 'TEC');
     return h || '<span class="pmat-nc">—</span>';
   }
@@ -30380,13 +30414,14 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
     let f = $('pmatFundo'); if (f) return f;
     f = document.createElement('div'); f.id = 'pmatFundo'; f.className = 'pmat-fundo'; f.hidden = true;
     f.innerHTML = '<div class="pmat-dlg" role="dialog" aria-modal="true" aria-labelledby="pmatTitulo"><div class="pmat-cab"><div class="pmat-esp"><h2 id="pmatTitulo">Pendência de materiais</h2><div class="pmat-sub">Ordem de refação dos cartões · semanas 1 a 4 · 30 tópicos · prioridade pelo banco de questões do TEC</div></div>' +
-      '<button type="button" class="pmat-btn" id="pmatFechar">Fechar</button></div><div id="pmatCorpo"></div></div>';
+      '<button type="button" class="pmat-btn" id="pmatBiblioteca" title="Todos os PDFs no leitor da plataforma">Biblioteca de PDFs</button><button type="button" class="pmat-btn" id="pmatFechar">Fechar</button></div><div id="pmatCorpo"></div></div>';
     document.body.appendChild(f);
     f.addEventListener('click', (e) => {
       if (e.target === f || e.target.closest('#pmatFechar')) { fechar(); return; }
       if (e.target.closest('#pmatConectar')) { conectar(); return; }
       if (e.target.closest('#pmatAutorizar')) { autorizar(); return; }
       if (e.target.closest('#pmatLer')) { lerPasta(); return; }
+      if (e.target.closest('#pmatBiblioteca')) { if (window.LeitorPDF) window.LeitorPDF.biblioteca(); return; }
       const fb = e.target.closest('[data-f]'); if (fb) { FILTRO = fb.dataset.f; render(); return; }
       const ab = e.target.closest('[data-abrir]'); if (ab) { const [id, k, i] = ab.dataset.abrir.split('|'); abrirArquivo(id, k, Number(i)); return; }
       const ck = e.target.closest('[data-ck]'); if (ck) { const [id, k] = ck.dataset.ck.split('|'); alterar(id, (it) => { it[k] = !it[k]; }); }
@@ -30407,6 +30442,7 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
     const f = garantirDialogo(); focoAntes = document.activeElement;
     await carregarHandle();
     f.hidden = false; render();
+    atualizarSalvos().then(render);
     setTimeout(() => { const b = $('pmatFechar'); if (b) b.focus(); }, 30);
     if (PASTA && PERM === 'granted') await lerPasta();
     await carregarNuvem(); render(); atualizarBotao();
@@ -30425,9 +30461,17 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
       const ref = $('fmnBtnTela') || $('l2kNovo'); if (ref && ref.parentNode === acoes) acoes.insertBefore(b, ref); else acoes.appendChild(b);
     }
     const txt = 'Pendência de materiais (' + pendentes() + ')'; if (b.textContent !== txt) b.textContent = txt;
+    /* leitor de PDF: biblioteca com todos os materiais (07/12/2026) */
+    let bl = $('lpdfBtnTela');
+    if (!bl || !acoes.contains(bl)) {
+      bl = document.createElement('button'); bl.type = 'button'; bl.id = 'lpdfBtnTela'; bl.className = 'l2-btn'; bl.textContent = 'Leitor de PDF';
+      bl.title = 'Biblioteca: Apostila, PDF original, Bizuário, Caderno TEC e PDFs adicionados por você';
+      bl.addEventListener('click', () => { if (window.LeitorPDF) window.LeitorPDF.biblioteca(); });
+      if (b.parentNode === acoes) acoes.insertBefore(bl, b.nextSibling); else acoes.appendChild(bl);
+    }
   }
   function instalar() {
-    new MutationObserver(() => { if ($('l2Cart') && !$('pmatBtnTela')) atualizarBotao(); }).observe(document.body, { childList: true, subtree: true });
+    new MutationObserver(() => { if ($('l2Cart') && (!$('pmatBtnTela') || !$('lpdfBtnTela'))) atualizarBotao(); }).observe(document.body, { childList: true, subtree: true });
     atualizarBotao();
     setTimeout(async () => { await carregarNuvem(); atualizarBotao(); }, 3000);
   }
@@ -30435,5 +30479,7 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
 })();
 </script>
 
+<!-- LEITOR DE PDF (07/12/2026): módulo próprio em leitor/leitor.js (pdf.js local em leitor/pdfjs) -->
+<script src="leitor/leitor.js" defer></script>
 </body>
 </html>
