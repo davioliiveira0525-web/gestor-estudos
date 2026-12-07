@@ -29454,7 +29454,9 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
   const SUBL = svg('<path d="M7 4v7a5 5 0 0 0 10 0V4"/><path d="M5 20h14"/>', 16);
   const LAPIS = svg('<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>', 16);
 
-  const ehMatriz = (c) => !!c && /(^|[,\s])mod-matriz(?=[,\s]|$)/i.test(String(c.tags || ''));
+  /* visual novo: Pergunta matriz (tag mod-matriz) e Decoreba no padrão novo (tag visual-matriz, verso enxuto: Resposta, Bizu, Atenção à prova) */
+  const ehPerguntaMatriz = (c) => !!c && /(^|[,\s])mod-matriz(?=[,\s]|$)/i.test(String(c.tags || ''));
+  const ehMatriz = (c) => !!c && (ehPerguntaMatriz(c) || /(^|[,\s])visual-matriz(?=[,\s]|$)/i.test(String(c.tags || '')));
   window.fcEhMatriz_ = ehMatriz;
 
   const ROT = [
@@ -29795,7 +29797,7 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
       const r = orig(...a);
       const c = sessao() && sessao().cardAtual;
       marcar(ehMatriz(c));
-      if (ehMatriz(c)) { const b = document.getElementById('fcCardBadgeTipo'); if (b) b.textContent = NOME.toUpperCase(); }
+      if (ehPerguntaMatriz(c)) { const b = document.getElementById('fcCardBadgeTipo'); if (b) b.textContent = NOME.toUpperCase(); }
       return r;
     });
     envolver('revelarVersoCardAtualFC', (orig, ...a) => {
