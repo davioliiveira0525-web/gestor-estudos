@@ -29326,26 +29326,87 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
 })();
 </script>
 <style id="fcMatrizEstilo">
-  /* ===== PERGUNTA MATRIZ (2026-12-07): verso Resposta · Bizu · Exemplo breve + Aulão e Atenção à prova ===== */
-  .fcm-lista { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-  .fcm-lista li { display: flex; gap: 10px; align-items: flex-start; }
-  .fcm-n { flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background: var(--t); color: var(--card); font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; margin-top: 1px; }
-  .fc4-sub-lj { background: var(--ljl); } .fc4-sub-lj .fc4-lbl { color: var(--lj); }
-  .fcm-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-  .fcm-btn { border: 1px solid var(--b); background: var(--card); color: var(--t); border-radius: 10px; padding: 9px 14px; font-size: 13.5px; font-weight: 700; cursor: pointer; min-height: 40px; display: inline-flex; align-items: center; gap: 6px; }
-  .fcm-btn:hover { border-color: var(--t); }
-  .fcm-btn.pri { background: var(--t); color: var(--card); border-color: var(--t); }
-  .fcm-at { display: flex; flex-direction: column; }
-  .fcm-at-cab, .fcm-at-l { display: grid; grid-template-columns: 82px minmax(0,1.25fr) minmax(0,1fr) 150px; gap: 12px; align-items: start; padding: 11px 4px; border-top: 1px solid var(--b); }
-  .fcm-at-cab { border-top: 0; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--m); padding-top: 2px; }
-  .fcm-at-l p { margin: 0; text-align: left; line-height: 1.5; }
-  .fcm-at-peg { color: var(--m); font-size: 14px; }
-  .fcm-at-q { display: flex; flex-wrap: wrap; gap: 4px 8px; }
-  .fcm-at-q a { font-weight: 800; font-size: 12.5px; color: var(--az); text-decoration: none; }
-  .fcm-at-q a:hover { text-decoration: underline; }
+  /* ===== PERGUNTA MATRIZ — identidade visual (07/12/2026, aprovada por Cruz) =====
+     Arial; fundo geral papel levemente amarelado; área de escrita branca; sem fundos coloridos;
+     destaques por sublinhado; Atenção à prova em "tabela clara" (Gabarito · Afirmação · O certo é · Banca e questão).
+     Tudo escopado em #fcSessaoPlayer.fmx-on / #fcCardShell.fmx: os outros cartões não mudam. */
+  #fcSessaoPlayer.fmx-on { background: #F6F1E4 !important; }
+  #fcCardShell.fmx {
+    background: #FFFFFF !important; color: #1F1F1F !important;
+    border: 1px solid #E6DFCD !important; border-radius: 14px !important;
+    box-shadow: 0 1px 2px rgba(70, 55, 20, .06), 0 14px 34px -20px rgba(70, 55, 20, .28) !important;
+  }
+  #fcCardShell.fmx, #fcCardShell.fmx :where(div, p, span, b, u, a, li, ol, h3, button, td, th, kbd, output, summary) { font-family: Arial, Helvetica, sans-serif !important; }
+  html.dark #fcCardShell.fmx > *, html.dark #fcCardShell.fmx #fcBackLessonContainer > *, html.dark #fcCardShell.fmx #fcBoxFeedbackEstruturado > * { filter: none !important; }
+  #fcCardShell.fmx #fcCardTopo, #fcCardShell.fmx #fcBackLessonContainer, #fcCardShell.fmx #fcCardRodape { border-color: #EEE8DA !important; }
+  #fcCardShell.fmx #fcCardBadgeTipo { background: transparent !important; border: 0 !important; padding: 0 !important; color: #6B6B6B !important; font-size: 11px !important; font-weight: 700 !important; letter-spacing: .08em; }
+  #fcCardShell.fmx #fcCardMateriaTopicoLabel, #fcCardShell.fmx #fcCardHistoricoBadge, #fcCardShell.fmx #fcCardTags { color: #6B6B6B !important; }
+  #fcCardShell.fmx.fc-mode-front #fcCardFrente {
+    font-size: calc(23px * var(--l2-zoom, 1)) !important; line-height: 1.5 !important; font-weight: 700 !important; color: #1A1A1A !important;
+    text-align: center !important; text-align-last: center !important; max-width: 780px; margin: 0 auto !important; letter-spacing: 0 !important;
+  }
+  #fcCardShell.fmx.fc-mode-back #fcCardFrente {
+    font-size: calc(16px * var(--l2-zoom, 1)) !important; line-height: 1.5 !important; font-weight: 700 !important; color: #3A3A3A !important;
+    background: transparent !important; border: 0 !important; padding: 2px 0 6px !important; text-align: center !important; text-align-last: center !important;
+  }
+  #fcCardShell.fmx #fcBoxFeedbackEstruturado { display: none !important; }
+
+  .fmx-v { color: #1F1F1F; font-size: calc(17px * var(--l2-zoom, 1)); line-height: 1.6; text-align: left; }
+  .fmx-v p { margin: 0; }
+  .fmx-v .fmx-u { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; text-decoration-color: #1F1F1F; }
+  .fmx-v .fmx-err { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; text-decoration-color: #B3121C; }
+  .fmx-v .fmx-ok { color: #1E4FC2; font-weight: 700; }
+  .fmx-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 4px; margin: 2px 0 18px; padding-bottom: 10px; border-bottom: 1px solid #EEE8DA; }
+  .fmx-v .fmx-modo { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 12px; border-radius: 8px; cursor: pointer;
+    font-size: 14.5px; font-weight: 700; color: #6B6B6B; }
+  .fmx-v .fmx-modo:hover { color: #1F1F1F; background: #F6F1E4; }
+  .fmx-v .fmx-modo:focus-visible { outline: 2px solid #1E4FC2; outline-offset: 2px; }
+  .fmx-v .fmx-modo.fc-face-btn-on { color: #1F1F1F; }
+  .fmx-v .fmx-modo.fc-face-btn-on > span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+  .fmx-v .fmx-modo svg { flex-shrink: 0; }
+  #fcCardShell .fmx-v .fmx-modo, #fcCardShell .fmx-v .fmx-modo.fc-face-btn-on { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+  #fcCardShell .fmx-v .fmx-modo { color: #6B6B6B !important; }
+  #fcCardShell .fmx-v .fmx-modo:hover { background: #F6F1E4 !important; color: #1F1F1F !important; }
+  #fcCardShell .fmx-v .fmx-modo.fc-face-btn-on { color: #1F1F1F !important; }
+  @media (min-width: 768px) { #fcCardShell.fmx { box-sizing: border-box !important; padding: 28px 40px 24px !important; } }
+  .fmx-v .fmx-modo kbd { font-size: 11.5px; font-weight: 700; color: #6B6B6B; border: 1px solid #DCD5C4; border-radius: 4px; padding: 0 5px; line-height: 18px; text-decoration: none; display: inline-block; }
+  .fmx-aval { margin-left: auto; font-size: 13px; color: #6B6B6B; }
+  .fmx-lbl { margin: 0 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #6B6B6B; }
+  .fmx-resp p + p, .fmx-resp p + ol, .fmx-resp ol + p { margin-top: 10px; }
+  .fmx-lista { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .fmx-lista li { display: flex; gap: 10px; }
+  .fmx-lista .n { flex-shrink: 0; min-width: 20px; font-weight: 700; color: #1F1F1F; }
+  .fmx-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 24px; }
+  .fmx-box { border: 1px solid #ECE6D6; border-radius: 10px; padding: 16px 18px; background: #FFFFFF; font-size: calc(16px * var(--l2-zoom, 1)); }
+  .fmx-box p + p { margin-top: 6px; }
+  .fmx-rodape { margin-top: 22px !important; padding-top: 12px; border-top: 1px solid #EEE8DA; font-size: 13px; line-height: 1.6; color: #6B6B6B; }
+  .fmx-rodape b { color: #4A4A4A; }
+  .fmx-v .fc4-tabs { display: flex; gap: 28px; background: none !important; padding: 0 !important; margin: 0 0 18px !important; border-radius: 0 !important; border-bottom: 1px solid #EEE8DA; }
+  .fmx-v .fc4-tab { background: none !important; box-shadow: none !important; border: 0; border-bottom: 2px solid transparent; border-radius: 0 !important; margin-bottom: -1px;
+    padding: 8px 0 !important; min-height: 40px; font-size: 15px !important; font-weight: 700 !important; color: #6B6B6B !important; cursor: pointer; }
+  .fmx-v .fc4-tab.on { color: #1F1F1F !important; border-bottom-color: #1F1F1F; }
+  .fmx-et { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 4px 10px; padding: 14px 0; border-top: 1px solid #F1ECE0; }
+  .fmx-et:first-child { border-top: 0; padding-top: 2px; }
+  .fmx-et .n { font-weight: 700; color: #6B6B6B; font-size: 15px; line-height: 1.6; }
+  .fmx-et .t { font-weight: 700; margin-bottom: 4px !important; }
+  .fmx-et .x { font-size: calc(16.5px * var(--l2-zoom, 1)); line-height: 1.65; }
+  .fmx-leg { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 14px; margin: 0 0 10px !important; font-size: 13px; color: #4B5563; }
+  .fmx-tab-wrap { overflow-x: auto; }
+  .fmx-tab { width: 100%; min-width: 700px; border-collapse: collapse; border: 1px solid #E5E7EB; }
+  .fmx-tab th { text-align: left; padding: 10px 12px; background: #F3F4F6; font-size: 12px; font-weight: 700; color: #4B5563; text-transform: uppercase; letter-spacing: .05em; }
+  .fmx-tab td { padding: 12px; border-top: 1px solid #E5E7EB; vertical-align: top; }
+  .fmx-tab tr:nth-child(even) td { background: #FAFAFA; }
+  .fmx-tab .g { font-size: 13px; font-weight: 700; white-space: nowrap; }
+  .fmx-tab .g.e { color: #B3121C; } .fmx-tab .g.c { color: #1E4FC2; }
+  .fmx-tab .a { font-size: calc(15.5px * var(--l2-zoom, 1)); line-height: 1.5; }
+  .fmx-tab .o { font-size: calc(15px * var(--l2-zoom, 1)); line-height: 1.5; color: #333333; }
+  .fmx-tab .o > b:first-child { color: #1F1F1F; }
+  .fmx-tab .q { font-size: 13px; line-height: 1.6; }
+  .fmx-tab .q div { display: flex; flex-wrap: wrap; gap: 0 6px; }
+  .fmx-tab .q a { color: #1E4FC2; text-decoration: underline; }
   @media (max-width: 760px) {
-    .fcm-at-cab { display: none; }
-    .fcm-at-l { grid-template-columns: 1fr; gap: 6px; padding: 12px 2px; }
+    .fmx-grid { grid-template-columns: 1fr; }
+    .fmx-aval { margin-left: 0; width: 100%; }
   }
 </style>
 <script>
@@ -29353,28 +29414,31 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
  * PERGUNTA MATRIZ (2026-12-07) — cartão de pergunta única (principal + complemento).
  *  Identificação: tag "mod-matriz" (gravado como tipo DECOREBA, fora da Decoreba diária).
  *  Verso (rótulos separados por " | "):
- *    Resposta: ... | Bizu: ... | Exemplo breve: ... | Atenção à prova: linhas "CERTO/ERRADO :: afirmação :: pegadinha :: Q1, Q2"
- *    | Aulão: "1) Título: texto" por linha | Fundamento: ... | PDF Base: ... | PDF Aprimorado: ... | Termos Jurídicos: ...
- *  Face ①: Resposta, Bizu e Exemplo breve + botões "Ver Aulão" e "Atenção à prova".
- *  Face ②: abas Aulão · Atenção à prova (só os códigos das questões, com link para o TEC).
+ *    Resposta: ... | Bizu: ... | Exemplo breve: ... | Aulão: "1) Título: texto" por linha
+ *    | Atenção à prova: linhas "ERRADO :: afirmação com __trecho errado__ :: o certo com **termo** :: Banca Ano Q123; Banca Ano Q456"
+ *    | Fundamento: ... | PDF Base: ... | PDF Aprimorado: ... | Termos Jurídicos: ...
+ *  Destaques: __x__ = sublinhado (na afirmação errada, sublinhado vermelho = trecho errado);
+ *             **x** = sublinhado no texto; na coluna "O certo é", azul em negrito.
+ *  Topo do verso: raio = Rápido · lupa = Detalhado (tecla 4). Detalhado: abas Aulão · Atenção à prova.
  * ========================================================================== */
 (function () {
   'use strict';
   const NOME = 'Pergunta matriz';
   window.FC_MATRIZ_NOME = NOME;
   const escH = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-  const MK = (t) => {
-    let h = escH(typeof window.fcGrifoUnico === 'function' ? window.fcGrifoUnico(t, true) : t)
-      .replace(/~~([\s\S]+?)~~/g, '<span class="fc-mk-risc">$1</span>');
-    h = typeof window.fcxAplicarMarkupEscapado === 'function' ? window.fcxAplicarMarkupEscapado(h) : h;
-    return h.replace(/\[([^\]]+)\]/g, '<span class="fc-destaque-correto">$1</span>');
-  };
-  const P = (t, cls) => '<p' + (cls ? ' class="' + cls + '"' : '') + '>' + MK(t) + '</p>';
+  /* marcação só por sublinhado; modo 'erro' (afirmação errada) e 'certo' (coluna O certo é) */
+  function MK(t, modo) {
+    let h = escH(t);
+    h = h.replace(/__([^_][\s\S]*?)__/g, (m, x) => '<span class="' + (modo === 'erro' ? 'fmx-err' : 'fmx-u') + '">' + x + '</span>');
+    h = h.replace(/\*\*([\s\S]+?)\*\*/g, (m, x) => modo === 'certo' ? '<b class="fmx-ok">' + x + '</b>' : '<span class="fmx-u">' + x + '</span>');
+    h = h.replace(/==([\s\S]+?)==/g, '<span class="fmx-u">$1</span>');
+    return h;
+  }
+  const P = (t, cls, modo) => '<p' + (cls ? ' class="' + cls + '"' : '') + '>' + MK(t, modo) + '</p>';
   const linhas = (t) => String(t || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-  const svg = (d, s) => '<svg aria-hidden="true" width="' + (s || 16) + '" height="' + (s || 16) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>';
-  const IX = svg('<path d="M6 6l12 12M18 6L6 18"/>', 11), IV = svg('<path d="M5 12l5 5L19 7"/>', 11);
-  const ICO_BULB = '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/>';
-  const ICO_PIN = '<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>';
+  const svg = (d, s) => '<svg aria-hidden="true" width="' + (s || 17) + '" height="' + (s || 17) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>';
+  const RAIO = svg('<path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H12L13 2z"/>');
+  const LUPA = svg('<circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.8-4.8"/>');
 
   const ehMatriz = (c) => !!c && /(^|[,\s])mod-matriz(?=[,\s]|$)/i.test(String(c.tags || ''));
   window.fcEhMatriz_ = ehMatriz;
@@ -29397,79 +29461,84 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
   }
   window.fcMatrizLerVerso_ = lerVerso;
 
-  /* Resposta: parágrafos; linhas "1. ..." viram lista numerada */
   function resposta(txt) {
     let h = '', lista = [];
-    const fecha = () => { if (lista.length) { h += '<ol class="fcm-lista">' + lista.map((x) => '<li><span class="fcm-n">' + x.n + '</span><p>' + MK(x.t) + '</p></li>').join('') + '</ol>'; lista = []; } };
-    linhas(txt).forEach((l) => { const m = l.match(/^(\d+)[.)]\s+([\s\S]+)$/); if (m) lista.push({ n: m[1], t: m[2] }); else { fecha(); h += P(l, 'fc4-txt'); } });
+    const fecha = () => { if (lista.length) { h += '<ol class="fmx-lista">' + lista.map((x) => '<li><span class="n">' + x.n + '.</span><span>' + MK(x.t) + '</span></li>').join('') + '</ol>'; lista = []; } };
+    linhas(txt).forEach((l) => { const m = l.match(/^(\d+)[.)]\s+([\s\S]+)$/); if (m) lista.push({ n: m[1], t: m[2] }); else { fecha(); h += P(l); } });
     fecha();
     return h;
+  }
+  function cobranca(txt) {
+    return String(txt || '').split(/\s*;\s*/).filter(Boolean).map((s) => {
+      const m = s.match(/^(.*?)\s*Q?(\d{5,})\s*$/);
+      if (!m) return '<div><span>' + escH(s) + '</span></div>';
+      return '<div>' + (m[1] ? '<span>' + escH(m[1]) + '</span>' : '') + '<a href="https://www.tecconcursos.com.br/questoes/' + m[2] + '" target="_blank" rel="noopener">Q' + m[2] + '</a></div>';
+    }).join('');
   }
   function atencao(txt) {
     const L = linhas(txt).map((l) => l.split(/\s*::\s*/)).filter((r) => r.length >= 2);
     if (!L.length) return P(txt || 'Sem itens.');
-    const cab = '<div class="fcm-at-cab"><div>Gabarito</div><div>Afirmação</div><div>O ponto da pegadinha</div><div>Questões</div></div>';
-    return '<div class="fcm-at">' + cab + L.map((r) => {
+    const corpo = L.map((r) => {
       const c = /^c/i.test(r[0]);
-      const qs = String(r[3] || '').split(/[,;\s·]+/).map((q) => q.trim()).filter((q) => /^Q?\d{4,}$/i.test(q));
-      return '<div class="fcm-at-l"><div><span class="fc4-chip ' + (c ? 'c' : 'e') + '">' + (c ? IV + 'CERTO' : IX + 'ERRADO') + '</span></div>' +
-        '<div><p>' + MK(r[1]) + '</p></div><div><p class="fcm-at-peg">' + MK(r[2] || '') + '</p></div>' +
-        '<div class="fcm-at-q">' + qs.map((q) => { const n = q.replace(/^Q/i, ''); return '<a href="https://www.tecconcursos.com.br/questoes/' + n + '" target="_blank" rel="noopener">Q' + n + '</a>'; }).join('') + '</div></div>';
-    }).join('') + '</div>';
+      return '<tr><td class="g ' + (c ? 'c' : 'e') + '">' + (c ? 'CERTO' : 'ERRADO') + '</td>' +
+        '<td class="a">' + MK(r[1], c ? '' : 'erro') + '</td>' +
+        '<td class="o"><b>' + (c ? 'Por quê:' : 'O certo é:') + '</b> ' + MK(r[2] || '', 'certo') + '</td>' +
+        '<td class="q">' + cobranca(r[3]) + '</td></tr>';
+    }).join('');
+    return '<p class="fmx-leg"><span><span class="fmx-err">Sublinhado</span> = trecho errado</span><span><b class="fmx-ok">Azul em negrito</b> = o certo</span></p>' +
+      '<div class="fmx-tab-wrap"><table class="fmx-tab"><colgroup><col style="width:96px"><col style="width:35%"><col><col style="width:190px"></colgroup>' +
+      '<thead><tr><th scope="col">Gabarito</th><th scope="col">Afirmação</th><th scope="col">O certo é</th><th scope="col">Banca e questão</th></tr></thead><tbody>' + corpo + '</tbody></table></div>';
   }
   function aulao(txt) {
     const et = [];
     linhas(txt).forEach((l) => { const m = l.match(/^(\d+)\s*[\)\.]\s*([^:]{2,80}):\s*([\s\S]*)$/); if (m) et.push({ t: m[2], x: m[3] }); else if (et.length) et[et.length - 1].x += ' ' + l; else et.push({ t: '', x: l }); });
-    return '<div class="fc4-lbl" style="margin-bottom:12px">Roteiro da aula · do básico ao fino</div>' + et.map((e, i) => {
-      const fim = i === et.length - 1;
-      return '<div class="fc4-trilha-i"><div class="fc4-trilha-col"><div class="fc4-num' + (fim ? ' fim' : '') + '">' + (i + 1) + '</div>' + (fim ? '' : '<div class="fc4-linha"></div>') + '</div><div class="fc4-trilha-b">' + (e.t ? '<div style="font-weight:800">' + MK(e.t) + '</div>' : '') + P(e.x) + '</div></div>';
-    }).join('');
+    return et.map((e, i) => '<div class="fmx-et"><span class="n">' + (i + 1) + '</span><div>' + (e.t ? P(e.t, 't') : '') + P(e.x, 'x') + '</div></div>').join('');
   }
   function rodape(v) {
     const pg = (t) => { t = String(t || '').trim(); return t ? (/^p[aá]g/i.test(t) ? t : 'pág. ' + t) : '—'; };
-    return '<div class="fc4-foot">' + (v.fundamento ? '<span><b>Fundamento:</b> ' + MK(v.fundamento) + '</span>' : '') +
-      '<span><b>PDF Base:</b> ' + escH(pg(v.pdfBase)) + '</span><span><b>PDF Aprimorado:</b> ' + escH(pg(v.pdfAprimorado)) + '</span></div>';
+    const it = [];
+    if (v.fundamento) it.push('<b>Fundamento:</b> ' + escH(v.fundamento));
+    it.push('<b>PDF Base:</b> ' + escH(pg(v.pdfBase)));
+    it.push('<b>PDF Aprimorado:</b> ' + escH(pg(v.pdfAprimorado)));
+    return '<p class="fmx-rodape">' + it.join(' &nbsp;·&nbsp; ') + '</p>';
   }
-  window.fcMatrizAbrir_ = function (aba) {
-    if (typeof window.alternarVersoCompletoFC === 'function') window.alternarVersoCompletoFC(true);
-    const det = document.getElementById('fcFaceDetalhada'); if (!det) return;
-    const b = det.querySelector('.fc4-tab[data-aba="' + aba + '"]'); if (b) b.click();
-  };
   window.montarHtmlVersoMatrizFC_ = function (c) {
     const v = lerVerso(c && c.verso);
-    const nAt = linhas(v.atencao).length;
     const sub = [];
-    if (v.bizu) sub.push('<div class="fc4-sub fc4-sub-az"><div class="fc4-lbl" style="display:flex;gap:6px;align-items:center">' + svg(ICO_BULB, 14) + 'Bizu</div>' + linhas(v.bizu).map((x) => P(x)).join('') + '</div>');
-    if (v.exemplo) sub.push('<div class="fc4-sub fc4-sub-lj"><div class="fc4-lbl" style="display:flex;gap:6px;align-items:center">' + svg(ICO_PIN, 14) + 'Exemplo breve</div>' + linhas(v.exemplo).map((x) => P(x)).join('') + '</div>');
-    const acoes = [];
-    if (v.aulao) acoes.push('<button type="button" class="fcm-btn pri" onclick="fcMatrizAbrir_(\'l\')">Ver Aulão →</button>');
-    if (v.atencao) acoes.push('<button type="button" class="fcm-btn" onclick="fcMatrizAbrir_(\'a\')">Atenção à prova · ' + nAt + (nAt === 1 ? ' afirmação' : ' afirmações') + '</button>');
-    const rap = '<div class="fc4-box"><div class="fc4-lbl" style="margin-bottom:8px">Resposta</div>' + resposta(v.resposta) +
-      (sub.length ? '<div class="fc4-grid2">' + sub.join('') + '</div>' : '') + (acoes.length ? '<div class="fcm-acoes">' + acoes.join('') + '</div>' : '') + '</div>';
+    if (v.bizu) sub.push('<section class="fmx-box"><h3 class="fmx-lbl">Bizu</h3>' + linhas(v.bizu).map((x) => P(x)).join('') + '</section>');
+    if (v.exemplo) sub.push('<section class="fmx-box"><h3 class="fmx-lbl">Exemplo breve</h3>' + linhas(v.exemplo).map((x) => P(x)).join('') + '</section>');
+    const rap = '<section class="fmx-resp"><h3 class="fmx-lbl">Resposta</h3>' + resposta(v.resposta) + '</section>' +
+      (sub.length ? '<div class="fmx-grid">' + sub.join('') + '</div>' : '');
     const abas = [];
     if (v.aulao) abas.push(['l', 'Aulão', aulao(v.aulao)]);
     if (v.atencao) abas.push(['a', 'Atenção à prova', atencao(v.atencao)]);
-    const det = abas.length ? '<div class="fc4-det"><div class="fc4-tabs">' + abas.map((a, i) => '<button type="button" data-aba="' + a[0] + '" class="fc4-tab' + (i ? '' : ' on') + '" onclick="fc4Aba_(this,\'' + a[0] + '\')">' + a[1] + '</button>').join('') + '</div>' +
-      '<div class="fc4-box">' + abas.map((a, i) => '<div class="fc4-pane' + (i ? '' : ' on') + '" data-p="' + a[0] + '">' + a[2] + '</div>').join('') + '</div></div>' : '<div class="fc4-box"><p>Sem Aulão.</p></div>';
-    const barra = '<div class="fc-faces-barra fc4-face-sw">' +
-      '<button type="button" id="fcFaceBtn1" onclick="alternarVersoCompletoFC(false)" class="fc-face-btn fc-face-btn-on">① Resposta</button>' +
-      '<button type="button" id="fcFaceBtn2" onclick="alternarVersoCompletoFC(true)" class="fc-face-btn">② Aulão e Atenção [4]</button>' +
-      '<span class="fc-faces-dica">Tecla <b>4</b> troca o verso</span></div>';
-    return '<div class="fc4">' + barra + '<div id="fcFaceRapida" class="fc-face">' + rap + rodape(v) + '</div>' +
-      '<div id="fcFaceDetalhada" class="fc-face hidden">' + det + rodape(v) + '</div></div>';
+    const det = abas.length ? '<div class="fc4-det"><div class="fc4-tabs" role="tablist">' + abas.map((a, i) => '<button type="button" role="tab" data-aba="' + a[0] + '" class="fc4-tab' + (i ? '' : ' on') + '" onclick="fc4Aba_(this,\'' + a[0] + '\')">' + a[1] + '</button>').join('') + '</div>' +
+      abas.map((a, i) => '<div class="fc4-pane' + (i ? '' : ' on') + '" data-p="' + a[0] + '">' + a[2] + '</div>').join('') + '</div>' : '<p>Sem detalhamento.</p>';
+    const barra = '<div class="fmx-barra">' +
+      '<button type="button" id="fcFaceBtn1" onclick="alternarVersoCompletoFC(false)" class="fc-face-btn fmx-modo fc-face-btn-on" title="Resposta rápida">' + RAIO + '<span>Rápido</span></button>' +
+      '<button type="button" id="fcFaceBtn2" onclick="alternarVersoCompletoFC(true)" class="fc-face-btn fmx-modo" title="Modo detalhado (tecla 4)">' + LUPA + '<span>Detalhado</span><kbd>4</kbd></button>' +
+      '<span class="fmx-aval">Compare com a sua resposta e avalie: 1 Repetir · 2 Dificuldade · 3 Dominado</span></div>';
+    return '<div class="fmx-v">' + barra + '<div id="fcFaceRapida" class="fc-face">' + rap + '</div>' +
+      '<div id="fcFaceDetalhada" class="fc-face hidden">' + det + '</div>' + rodape(v) + '</div>';
   };
 
-  /* ---------- no player: rótulo e verso próprios (envolve por último) ---------- */
+  /* ---------- no player: classes de identidade, rótulo e verso próprios (envolve por último) ---------- */
   function envolver(nome, fn) {
     const orig = window[nome];
     if (typeof orig !== 'function') return;
     window[nome] = function () { return fn.apply(this, [orig.bind(this)].concat(Array.prototype.slice.call(arguments))); };
   }
   const sessao = () => (typeof FC_SESSAO !== 'undefined' ? FC_SESSAO : null);
+  function marcar(on) {
+    const pl = document.getElementById('fcSessaoPlayer'), sh = document.getElementById('fcCardShell');
+    if (pl) pl.classList.toggle('fmx-on', on);
+    if (sh) sh.classList.toggle('fmx', on);
+  }
   function instalar() {
     envolver('renderizarCardAtualNoPlayerFC_', (orig, ...a) => {
       const r = orig(...a);
       const c = sessao() && sessao().cardAtual;
+      marcar(ehMatriz(c));
       if (ehMatriz(c)) { const b = document.getElementById('fcCardBadgeTipo'); if (b) b.textContent = NOME.toUpperCase(); }
       return r;
     });
@@ -29478,9 +29547,7 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
       const r = orig(...a);
       if (!c || ja || !ehMatriz(c)) return r;
       try {
-        const box = document.getElementById('fcBoxFeedbackEstruturado');
-        if (box) box.innerHTML = '<span class="text-sm md:text-base font-extrabold uppercase">' + escH(NOME) + '</span>' +
-          '<span class="text-xs opacity-90 font-semibold">Compare com a sua resposta e avalie: 1 Errei • 2 Difícil • 3 Fácil</span>';
+        const box = document.getElementById('fcBoxFeedbackEstruturado'); if (box) box.innerHTML = '';
         const el = document.getElementById('fcCardVersoTexto');
         if (el) el.innerHTML = window.montarHtmlVersoMatrizFC_(c);
       } catch (e) { console.warn('verso da pergunta matriz', e); }
