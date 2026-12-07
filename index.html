@@ -30184,6 +30184,8 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
   ].map((r, i) => ({ n: i + 1, faixa: r[0], id: r[1], topico: r[2], materia: r[3], sem: r[4], q: r[5], pasta: r[6], chave: r[7], matPlat: r[8], plat: r[9] || r[7] }));
   const COLS = [['a', 'Apostila'], ['b', 'Bizuário'], ['m', 'Matriz'], ['c', 'Cartões']];
   /* subpasta de cada matéria → tipo de documento */
+  /* tipo pelo NOME do arquivo (estrutura Matéria › Tópico) ou, se não der, pela subpasta (estrutura antiga por tipo) */
+  const tipoDoArquivo = (nome) => { const n = norm(nome); if (n.includes('apostila aprimorada')) return 'a'; if (n.includes('bizuario')) return 'b'; if (/\bmatriz\b/.test(n)) return 'm'; if (n.includes('caderno tec')) return 't'; if (/\boriginal\b/.test(n)) return 'o'; return null; };
   const tipoDaSubpasta = (nome) => { const n = norm(nome); if (n.includes('apostila')) return 'a'; if (n.includes('bizuario')) return 'b'; if (n.includes('matriz')) return 'm'; if (n.includes('caderno tec')) return 't'; if (n.includes('pdf original')) return 'o'; return null; };
 
   /* ---------- dados salvos (nuvem + aparelho) ---------- */
@@ -30256,14 +30258,14 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
         const cod = (norm(nomeMat).match(/^(\d{2})\b/) || [])[1]; if (!cod) continue;
         for (const [nomeSub, hSub] of await filhos(hMat)) {
           if (hSub.kind !== 'directory') continue;
-          const tipo = tipoDaSubpasta(nomeSub); if (!tipo) continue;
+          const tipoSub = tipoDaSubpasta(nomeSub);
           for (const [nomeArq, hArq] of await filhos(hSub)) {
             if (hArq.kind !== 'file' || /^desktop\.ini$/i.test(nomeArq)) continue;
             const n = norm(nomeArq);
+            if (/^00 /.test(n) || n.includes('resumao')) continue; /* Lei Seca e resumos não entram */
+            const tipo = tipoDoArquivo(nomeArq) || tipoSub; if (!tipo) continue;
             TOP.forEach((t) => {
-              if (t.pasta !== cod || !n.includes(t.chave)) return;
-              /* "Noções Iniciais" só no arquivo do próprio tópico; Lei Seca (00 - ...) nunca */
-              if (/^00 /.test(n)) return;
+              if (t.pasta !== cod || !(n.includes(t.chave) || norm(nomeSub).includes(t.chave))) return;
               const m = mapa[t.id] || (mapa[t.id] = {});
               (m[tipo] = m[tipo] || []).push({ nome: nomeArq, caminho: [nomeMat, nomeSub, nomeArq] });
             });
