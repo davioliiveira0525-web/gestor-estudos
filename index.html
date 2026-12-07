@@ -3611,11 +3611,8 @@
                   <!-- Valor real do filtro (oculto): '' = todas; senão lista separada por vírgula. Os botões abaixo escrevem aqui. -->
                   <select id="fcFiltroTipo" onchange="aoMudarFiltroDeckResetarBlocos()" class="hidden">
                     <option value="">Todas as modalidades</option>
-                    <option value="PDF_BASE">PDF Base</option>
                     <option value="CADERNO_ERROS">Caderno de Erros</option>
                     <option value="DECOREBA">Decoreba</option>
-                    <option value="PDF_BASE,CADERNO_ERROS">PDF Base + Caderno de Erros</option>
-                    <option value="PDF_BASE,DECOREBA">PDF Base + Decoreba</option>
                     <option value="CADERNO_ERROS,DECOREBA">Caderno de Erros + Decoreba</option>
                   </select>
                   <div id="fcFiltroTipoChips" class="flex flex-wrap gap-1.5"></div>
@@ -3764,25 +3761,18 @@
               </div>
             </div>
 
-            <!-- RESUMO DAS MODALIDADES (2026-11-30: só PDF Base, Caderno de Erros e Decoreba) -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs">
-              <div onclick="filtrarDeckPorModalidadeRapida('PDF_BASE')" class="cursor-pointer p-3 rounded-xl bg-slate-950/80 border border-emerald-800/60 hover:border-emerald-500 transition">
-                <div class="flex items-center justify-between">
-                  <span class="font-extrabold text-emerald-400 uppercase text-[10px]">1. PDF-Base (C/E)</span>
-                  <span id="fcCountPdfBase" class="px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800 font-bold text-[10px]">0</span>
-                </div>
-                <p class="text-[11px] text-slate-400 mt-1">Compreensão lógica dos PDFs estudados</p>
-              </div>
+            <!-- RESUMO DAS MODALIDADES (2026-12-07: PDF-Base retirado — só Caderno de Erros e Decoreba) -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
               <div onclick="filtrarDeckPorModalidadeRapida('CADERNO_ERROS')" class="cursor-pointer p-3 rounded-xl bg-slate-950/80 border border-rose-800/60 hover:border-rose-500 transition">
                 <div class="flex items-center justify-between">
-                  <span class="font-extrabold text-rose-400 uppercase text-[10px]">2. Caderno de Erros (C/E)</span>
+                  <span class="font-extrabold text-rose-400 uppercase text-[10px]">1. Caderno de Erros (C/E)</span>
                   <span id="fcCountCadernoErros" class="px-2 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-800 font-bold text-[10px]">0</span>
                 </div>
                 <p class="text-[11px] text-slate-400 mt-1">Alternativas difíceis convertidas em C/E</p>
               </div>
               <div onclick="filtrarDeckPorModalidadeRapida('DECOREBA')" class="cursor-pointer p-3 rounded-xl bg-slate-950/80 border border-purple-800/60 hover:border-purple-500 transition">
                 <div class="flex items-center justify-between">
-                  <span class="font-extrabold text-purple-400 uppercase text-[10px]">3. Decoreba</span>
+                  <span class="font-extrabold text-purple-400 uppercase text-[10px]">2. Decoreba</span>
                   <span id="fcCountDecoreba" class="px-2 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-800 font-bold text-[10px]">0</span>
                 </div>
                 <p class="text-[11px] text-slate-400 mt-1">Conjunto diário (tipo Decoreba ou tag decoreba-diaria)</p>
@@ -3809,7 +3799,6 @@
                 <div class="flex flex-wrap items-center gap-2">
                   <select id="fcSelectCategoriaExportCSV" class="rounded-lg border px-2 py-1 text-[11px] font-bold">
                     <option value="TODOS">Exportar: [ Todos do Filtro ]</option>
-                    <option value="PDF_BASE">Exportar: [ PDF-Base ]</option>
                     <option value="CADERNO_ERROS">Exportar: [ Caderno de Erros ]</option>
                     <option value="DECOREBA">Exportar: [ Decoreba ]</option>
                   </select>
@@ -3922,8 +3911,8 @@
                 <!-- Topo do Cartão -->
                 <div id="fcCardTopo" class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2.5 shrink-0">
                   <div class="flex flex-wrap items-center gap-1.5">
-                    <span id="fcCardBadgeTipo" class="px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800 font-extrabold text-[10px]">
-                      1. PDF-BASE (CERTO / ERRADO)
+                    <span id="fcCardBadgeTipo" class="px-2 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-800 font-extrabold text-[10px]">
+                      1. CADERNO DE ERROS (CERTO / ERRADO)
                     </span>
                     <span id="fcCardMateriaTopicoLabel" class="text-[11px] font-bold text-slate-300"></span>
                     <span id="fcCardBadgeReincidencia" class="hidden px-2 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-800 font-bold text-[10px]">Em Reforço</span>
@@ -4126,9 +4115,8 @@
               <label class="block font-bold text-slate-300 mb-1">Tipo de Cartão</label>
               <select id="ankiFiltroTipo" onchange="renderizarNavegadorAnki()" class="w-full rounded-lg border px-2.5 py-1.5 font-bold">
                 <option value="">Todos os Tipos</option>
-                <option value="PDF_BASE">1. PDF-Base (C/E)</option>
-                <option value="CADERNO_ERROS">2. Caderno de Erros (C/E)</option>
-                <option value="DECOREBA">3. Decoreba</option>
+                <option value="CADERNO_ERROS">1. Caderno de Erros (C/E)</option>
+                <option value="DECOREBA">2. Decoreba</option>
               </select>
             </div>
             <div class="lg:col-span-2">
@@ -4192,9 +4180,8 @@
             <label class="block font-semibold text-slate-300 mb-1">Modalidade</label>
             <select id="fcEstTipo" onchange="renderizarEstatisticasFlashcards()" class="w-full rounded-lg border px-2.5 py-1.5">
               <option value="">Todas as Modalidades</option>
-              <option value="PDF_BASE">1. PDF-Base (C/E)</option>
-              <option value="CADERNO_ERROS">2. Caderno de Erros (C/E)</option>
-              <option value="DECOREBA">3. Decoreba</option>
+              <option value="CADERNO_ERROS">1. Caderno de Erros (C/E)</option>
+              <option value="DECOREBA">2. Decoreba</option>
             </select>
           </div>
           <div>
@@ -4467,9 +4454,8 @@
                     <label class="block font-bold text-slate-300 mb-1">Tipo Padrão (Fallback)</label>
                     <select id="fcImportDefaultTipo" class="w-full rounded-lg border px-2.5 py-1.5 font-bold">
                       <option value="AUTO">Detectar Automaticamente pelo Código</option>
-                      <option value="PDF_BASE">1. PDF-Base (Certo/Errado)</option>
-                      <option value="CADERNO_ERROS">2. Caderno de Erros (C/E)</option>
-                      <option value="DECOREBA">4. Decoreba (Exclusão)</option>
+                      <option value="CADERNO_ERROS">1. Caderno de Erros (C/E)</option>
+                      <option value="DECOREBA">2. Decoreba (Exclusão)</option>
                     </select>
                   </div>
                 </div>
@@ -4481,7 +4467,7 @@
 
               <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 text-slate-300 space-y-1 text-[11px]">
                 <div class="font-bold text-white">Reconhecimento Inteligente de Tipos e Formatos (Separador <code>;</code>):</div>
-                <div>• Formato Recomendado (4 colunas): <code>TIPO;FRENTE;VERSO;TAGS</code> (Ex: <code>PDF_BASE;Afirmação...;Gabarito: ERRADO | Explicação: ...;Tag1</code>)</div>
+                <div>• Formato Recomendado (4 colunas): <code>TIPO;FRENTE;VERSO;TAGS</code> (Ex: <code>CADERNO_ERROS;Afirmação...;Gabarito: ERRADO | Explicação: ...;Tag1</code>)</div>
                 <div>• Formato Completo (6 colunas): <code>MATERIA;TOPICO;TIPO;FRENTE;VERSO;TAGS</code></div>
                 <div>• Formato Curto (3 colunas): <code>FRENTE;VERSO;TAGS</code> (O sistema identifica o tipo automaticamente pelas tags, lacunas <code>{{c1::...}}</code> ou gabarito C/E).</div>
               </div>
@@ -4582,7 +4568,7 @@
           <div class="px-5 py-3.5 bg-indigo-950 border-b border-indigo-800 text-white flex items-center justify-between">
             <div>
               <h3 class="text-xs font-extrabold uppercase">Cadastrar Novo Cartão de Estudo</h3>
-              <p class="text-[11px] text-indigo-300">PDF-Base (C/E), Caderno de Erros (C/E), Lei Seca ou Decoreba</p>
+              <p class="text-[11px] text-indigo-300">Caderno de Erros (C/E) ou Decoreba</p>
             </div>
             <button type="button" onclick="fecharModalNovoFlashcard()" class="text-indigo-300 hover:text-white text-xs font-bold">Fechar</button>
           </div>
@@ -4600,9 +4586,8 @@
               <div>
                 <label class="block font-bold text-slate-300 mb-1">Tipo de Cartão *</label>
                 <select id="fcNovoTipo" onchange="alternarCamposModalidadeNovoFC()" class="w-full rounded-lg border px-2.5 py-1.5 font-bold">
-                  <option value="PDF_BASE">1. PDF-Base (Certo / Errado)</option>
-                  <option value="CADERNO_ERROS">2. Caderno de Erros (Certo / Errado)</option>
-                  <option value="DECOREBA">4. Decoreba (Exclusão Diária)</option>
+                  <option value="CADERNO_ERROS">1. Caderno de Erros (Certo / Errado)</option>
+                  <option value="DECOREBA">2. Decoreba (Exclusão Diária)</option>
                 </select>
               </div>
             </div>
@@ -8573,7 +8558,7 @@
      * ========================================================================== */
     const FC_RE_LACUNA_ = /_{3,}/g;
     function fcEhInterativo_(tipo) { return tipo === 'OMISSAO' || tipo === 'SELECAO'; }
-    function fcEhTipoEstudo_(tipo) { return tipo === 'PDF_BASE' || tipo === 'CADERNO_ERROS' || fcEhInterativo_(tipo); }
+    function fcEhTipoEstudo_(tipo) { return tipo === 'CADERNO_ERROS' || fcEhInterativo_(tipo); }
     function fcNormItem_(s) {
       return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
         .replace(/\*\*|==|~~/g, '').replace(/\s+/g, ' ').replace(/^\s*(?:[\-•]+|\d+[.)])\s+/, '').replace(/[\s.;:,]+$/, '').trim();
@@ -8677,14 +8662,11 @@
         return 'CADERNO_ERROS';
       }
 
-      if (
-        tNorm === '1' ||
-        tNorm.includes('PDF') ||
-        tNorm.includes('BASE') ||
-        tNorm.includes('CERTOERRADO') ||
-        tNorm === 'CE' ||
-        tNorm === 'PADRAO'
-      ) {
+      if (tNorm.includes('CERTOERRADO') || tNorm === 'CE' || tNorm === 'PADRAO') {
+        return 'CADERNO_ERROS';
+      }
+      /* (2026-12-07) PDF_BASE retirado: o código explícito ainda é reconhecido só para a importação recusar */
+      if (tNorm.includes('PDF') || tNorm.includes('BASE')) {
         return 'PDF_BASE';
       }
 
@@ -8698,13 +8680,13 @@
         return 'CADERNO_ERROS';
       }
       if (/\bGABARITO\s*:\s*(CERTO|ERRADO|CORRETO|INCORRETO)\b/i.test(verso) || /^(CERTO|ERRADO)\b/i.test(verso)) {
-        return (fallbackTipo && fallbackTipo === 'CADERNO_ERROS') ? 'CADERNO_ERROS' : 'PDF_BASE';
+        return 'CADERNO_ERROS';
       }
 
-      if (fallbackTipo && ['PDF_BASE', 'CADERNO_ERROS', 'DECOREBA'].includes(fallbackTipo)) {
+      if (fallbackTipo && ['CADERNO_ERROS', 'DECOREBA'].includes(fallbackTipo)) {
         return fallbackTipo;
       }
-      return 'PDF_BASE';
+      return 'CADERNO_ERROS';
     }
 
     function obterChaveFiltroAtualBlocos_() {
@@ -8745,10 +8727,9 @@
       renderizarVisaoDeckFC();
     }
 
-    /* ===== MODALIDADES (2026-11-11): só 3 categorias combináveis — PDF Base, Caderno de Erros, Decoreba — + "Todas".
-       O valor fica no select oculto #fcFiltroTipo: '' = todas; senão "PDF_BASE,CADERNO_ERROS" etc. ===== */
+    /* ===== MODALIDADES (2026-12-07: PDF Base retirado): Caderno de Erros, Decoreba (+ Pergunta matriz e Marcados) + "Todas".
+       O valor fica no select oculto #fcFiltroTipo: '' = todas; senão "CADERNO_ERROS,DECOREBA" etc. ===== */
     const FC_MODALIDADES_BASE = [
-      { id: 'PDF_BASE', label: 'PDF Base', cor: 'emerald' },
       { id: 'CADERNO_ERROS', label: 'Caderno de Erros', cor: 'rose' },
       { id: 'DECOREBA', label: 'Decoreba', cor: 'purple' },
       { id: 'MATRIZ', label: 'Pergunta matriz', cor: 'amber' },
@@ -9199,7 +9180,7 @@
       let versoOriginal = String(row.verso || '').trim();
       const tagsStr = String(row.tags || '').trim();
 
-      const tipo = identificarTipoCartaoUniversal_(row.tipo, frenteOriginal, versoOriginal, tagsStr, 'PDF_BASE');
+      const tipo = identificarTipoCartaoUniversal_(row.tipo, frenteOriginal, versoOriginal, tagsStr, 'CADERNO_ERROS');
 
       if (opcoesArr.length > 0 && !versoOriginal.includes('|')) {
         const opCorreta = opcoesArr.find(o => o.correta) || opcoesArr[0];
@@ -9280,27 +9261,24 @@
     }
 
     function obterLabelFuncionalTipoFC_(tipo) {
-      if (tipo === 'PDF_BASE') return '1. PDF-BASE (CERTO / ERRADO)';
-      if (tipo === 'CADERNO_ERROS') return '2. CADERNO DE ERROS (CERTO / ERRADO)';
-      if (tipo === 'LEI_SECA') return '3. LEI SECA (LEGISLAÇÃO)';
-      if (tipo === 'DECOREBA') return '4. DECOREBA (EXCLUSÃO DIÁRIA)';
+      if (tipo === 'CADERNO_ERROS') return '1. CADERNO DE ERROS (CERTO / ERRADO)';
+      if (tipo === 'LEI_SECA') return 'LEI SECA (LEGISLAÇÃO)';
+      if (tipo === 'DECOREBA') return '2. DECOREBA (EXCLUSÃO DIÁRIA)';
       if (tipo === 'OMISSAO') return '5. OMISSÃO COM ALTERNATIVAS';
       if (tipo === 'SELECAO') return '6. SELEÇÃO DE ALTERNATIVAS';
-      return '1. PDF-BASE (CERTO / ERRADO)';
+      return '1. CADERNO DE ERROS (CERTO / ERRADO)';
     }
 
     function obterLabelCurtoTipoFC_(tipo) {
-      if (tipo === 'PDF_BASE') return 'PDF-Base (C/E)';
       if (tipo === 'CADERNO_ERROS') return 'Caderno de Erros';
       if (tipo === 'LEI_SECA') return 'Lei Seca';
       if (tipo === 'DECOREBA') return 'Decoreba';
       if (tipo === 'OMISSAO') return 'Omissão';
       if (tipo === 'SELECAO') return 'Seleção';
-      return 'PDF-Base';
+      return 'Caderno de Erros';
     }
 
     function obterClasseBadgeTipoFC_(tipo) {
-      if (tipo === 'PDF_BASE') return 'bg-emerald-950 text-emerald-300 border border-emerald-800';
       if (tipo === 'CADERNO_ERROS') return 'bg-rose-950 text-rose-300 border border-rose-800';
       if (tipo === 'LEI_SECA') return 'bg-indigo-950 text-indigo-300 border border-indigo-800';
       if (tipo === 'OMISSAO') return 'bg-amber-950 text-amber-300 border border-amber-700';
@@ -9496,7 +9474,6 @@
 
       cont.innerHTML = hojeList.map(at => {
         const cardsTopico = FC_DECK.filter(c => c.idTopico === at.idTopico);
-        const qtdPdf = cardsTopico.filter(c => c.tipo === 'PDF_BASE').length;
         const qtdErros = cardsTopico.filter(c => c.tipo === 'CADERNO_ERROS').length;
         const qtdDec = cardsTopico.filter(fcEhDecoreba_).length;
 
@@ -9511,7 +9488,7 @@
               </div>
               <div class="text-xs font-extrabold text-white mt-0.5">${esc(at.topico)}</div>
               <div class="text-[10px] text-slate-400 mt-0.5">
-                PDF: <strong>${qtdPdf}</strong> | Erros: <strong>${qtdErros}</strong> | Dec: <strong>${qtdDec}</strong>
+                Erros: <strong>${qtdErros}</strong> | Dec: <strong>${qtdDec}</strong>
               </div>
             </div>
             <div class="flex items-center gap-1.5 pt-1.5 border-t border-slate-800">
@@ -9615,10 +9592,8 @@
         return true;
       });
 
-      const elPdf = document.getElementById('fcCountPdfBase');
       const elErros = document.getElementById('fcCountCadernoErros');
       const elDec = document.getElementById('fcCountDecoreba');
-      if (elPdf) elPdf.textContent = baseTopico.filter(c => c.tipo === 'PDF_BASE').length;
       if (elErros) elErros.textContent = baseTopico.filter(c => c.tipo === 'CADERNO_ERROS').length;
       if (elDec) elDec.textContent = baseTopico.filter(fcEhDecoreba_).length;
 
@@ -11809,19 +11784,17 @@
 - Mantenha os cartões na ORDEM SEQUENCIAL LÓGICA da matéria (${nomeMat} — ${nomeTop}).
 
 2. VALORES EXATOS PERMITIDOS NA COLUNA 1 (TIPO):
-- PDF_BASE -> Afirmação objetiva de Certo ou Errado extraída da doutrina/PDF.
 - CADERNO_ERROS -> Alternativa difícil ou pegadinha de prova convertida em afirmação de Certo ou Errado.
 - LEI_SECA -> Dispositivo legal literal (pode conter lacunas no formato {{c1::termo}}).
 - DECOREBA -> Pergunta direta sobre prazos, listas taxativas, quóruns, competências ou tabelas.
 
 3. ESTRUTURA OBRIGATÓRIA DA COLUNA 3 (VERSO):
-- Para PDF_BASE e CADERNO_ERROS, separe os campos com barra vertical (|):
+- Para CADERNO_ERROS, separe os campos com barra vertical (|):
   Gabarito: CERTO ou ERRADO | Explicação: explicação didática completa | Fundamento: Art. X da Lei Y | Frase Corrigida: frase com o [conceito correto entre colchetes]
 - Para LEI_SECA e DECOREBA:
   Explicação: resposta direta e esquematizada | Fundamento: Art. X da Lei Y | Frase Corrigida: [resumo literal para fixação]
 
 4. EXEMPLO EXATO DAS 4 LINHAS QUE VOCÊ DEVE SEGUIR:
-PDF_BASE;A casa é asilo inviolável do indivíduo, podendo a autoridade policial nela ingressar durante a noite para cumprir mandado judicial.;Gabarito: ERRADO | Explicação: O ingresso por **determinação judicial** somente pode ocorrer **durante o dia**. À noite, apenas em flagrante delito, desastre ou para prestar socorro. | Fundamento: Art. 5º, XI, da CF/88 | Frase Corrigida: O cumprimento de mandado judicial em domicílio só pode ocorrer [durante o dia].;Inviolabilidade Domiciliar
 CADERNO_ERROS;É livre a manifestação do pensamento, sendo garantido o anonimato nas denúncias anônimas formais.;Gabarito: ERRADO | Explicação: A Constituição assegura a livre manifestação do pensamento, mas **veda expressamente o anonimato**. | Fundamento: Art. 5º, IV, da CF/88 | Frase Corrigida: É livre a manifestação do pensamento, sendo [vedado o anonimato].;Manifestação do Pensamento
 LEI_SECA;Nenhum brasileiro será extraditado, salvo o {{c1::naturalizado}}, em caso de crime comum praticado {{c2::antes da naturalização}}, ou de comprovado envolvimento em {{c3::tráfico ilícito de entorpecentes}}.;Explicação: O brasileiro **nato** jamais será extraditado. O **naturalizado** admite extradição nessas duas hipóteses constitucionais. | Fundamento: Art. 5º, LI, da CF/88 | Frase Corrigida: Nato: [nunca extraditado] — Naturalizado: [crime comum anterior ou tráfico].;Extradição
 DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Justiça Federal e na Lei de Drogas?;Explicação: • **CPP:** 10 dias (preso) e 30 dias (solto). • **Polícia Federal:** 15 dias (+15d) preso e 30 dias solto. • **Lei de Drogas:** 30 dias (preso) e 90 dias (solto), ambos duplicáveis. | Fundamento: Art. 10 do CPP e Art. 51 da Lei 11.343/06 | Frase Corrigida: CPP: [10d/30d] — PF: [15+15d/30d] — Drogas: [30d/90d (x2)].;Prazos IP`;
@@ -11870,7 +11843,6 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
     function inserirExemploCSVFlashcards() {
       const linhas = [
         `TIPO;FRENTE;VERSO;TAGS`,
-        `PDF_BASE;A casa é asilo inviolável do indivíduo, podendo a autoridade policial nela ingressar durante a noite para cumprir mandado judicial de busca e apreensão.;Gabarito: ERRADO | Explicação: Embora a casa seja asilo inviolável, o ingresso por **determinação judicial** somente é admitido **durante o dia**. Durante a noite, a entrada sem consentimento do morador só é lícita nas hipóteses de **flagrante delito**, **desastre** ou **para prestar socorro**. | Fundamento: Art. 5º, inciso XI, da CF/88 | Exemplo: Mandado judicial nunca pode ser cumprido às 21h. | Frase Corrigida: O cumprimento de determinação judicial em domicílio só pode ocorrer [durante o dia].;PDF-Base,Domicílio`,
         `CADERNO_ERROS;É livre a manifestação do pensamento, sendo garantido o anonimato nos casos de denúncias encaminhadas ao Ministério Público.;Gabarito: ERRADO | Explicação: A Constituição assegura a livre manifestação do pensamento, mas **veda expressamente o anonimato** em qualquer hipótese, para viabilizar direito de resposta e responsabilização por eventuais danos. | Fundamento: Art. 5º, inciso IV, da CF/88 | Frase Corrigida: É livre a manifestação do pensamento, sendo [vedado o anonimato].;Caderno de Erros,Anonimato`,
         `LEI_SECA;Nenhum brasileiro será extraditado, salvo o {{c1::naturalizado}}, em caso de crime comum, praticado {{c2::antes}} da naturalização, ou de comprovado envolvimento em {{c3::tráfico ilícito de entorpecentes}}.;Explicação: O brasileiro **nato** jamais será extraditado (vedação absoluta). O brasileiro **naturalizado** admite extradição apenas por crime comum anterior à naturalização ou comprovado envolvimento em tráfico ilícito de entorpecentes. | Fundamento: Art. 5º, inciso LI, da CF/88;Lei Seca,Extradição`,
         `DECOREBA;Quais são os prazos de conclusão do Inquérito Policial (CPP vs. Polícia Federal vs. Lei de Drogas)?;Explicação: • **CPP (Regra Geral):** 10 dias (preso) e 30 dias (solto). • **Polícia Federal (Lei 5.010/66):** 15 dias (+15 dias) para preso e 30 dias para solto. • **Lei de Drogas:** 30 dias (preso) e 90 dias (solto), ambos duplicáveis. | Fundamento: Art. 10 do CPP e Art. 51 da Lei 11.343/06 | Frase Corrigida: CPP: [10d/30d] — PF: [15+15d/30d] — Drogas: [30d/90d (x2)].;Decoreba,Prazos`,
@@ -11922,7 +11894,7 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
       const matDefault = document.getElementById('fcImportDefaultMateria')?.value || (ESTADO?.materias?.[0]?.id || '');
       const topDefault = document.getElementById('fcImportDefaultTopico')?.value || (ESTADO?.topicos?.[0]?.id || '');
       const tipoSelect = document.getElementById('fcImportDefaultTipo')?.value || 'AUTO';
-      const fallbackTipo = tipoSelect === 'AUTO' ? 'PDF_BASE' : tipoSelect;
+      const fallbackTipo = tipoSelect === 'AUTO' ? 'CADERNO_ERROS' : tipoSelect;
       const forcarPadrao = Boolean(document.getElementById('fcImportForcarSelecaoAcima')?.checked);
 
       const linhas = bruto
@@ -11998,7 +11970,7 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
         if (!frente) erroValidacao = 'Frente do cartão está vazia.';
         else if (!verso) erroValidacao = 'Verso/Explicação do cartão está vazio.';
         else if (!idMateria || !idTopico) erroValidacao = 'Matéria ou Tópico não selecionado.';
-        if (!erroValidacao && ['PDF_BASE', 'CADERNO_ERROS', 'DECOREBA'].indexOf(tipoDetectado) < 0) erroValidacao = 'Tipo "' + tipoDetectado + '" foi excluído (2026-11-30): use PDF_BASE, CADERNO_ERROS ou DECOREBA.';
+        if (!erroValidacao && ['CADERNO_ERROS', 'DECOREBA'].indexOf(tipoDetectado) < 0) erroValidacao = 'Tipo "' + tipoDetectado + '" foi excluído (PDF_BASE retirado em 2026-12-07): use CADERNO_ERROS ou DECOREBA.';
 
         FC_PREVIA_LOTE_ITENS.push({
           idxPrevia: FC_PREVIA_LOTE_ITENS.length,
@@ -12070,9 +12042,8 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
             <td class="py-2.5 px-2.5 font-mono font-bold text-slate-300">#${item.ordemSeq}</td>
             <td class="py-2.5 px-2.5">
               <select onchange="atualizarItemPreviaImportacao(${idx}, 'tipo', this.value)" class="rounded border px-2 py-1 text-[11px] font-bold">
-                <option value="PDF_BASE" ${item.tipo === 'PDF_BASE' ? 'selected' : ''}>1. PDF-Base (C/E)</option>
-                <option value="CADERNO_ERROS" ${item.tipo === 'CADERNO_ERROS' ? 'selected' : ''}>2. Caderno de Erros</option>
-                <option value="DECOREBA" ${item.tipo === 'DECOREBA' ? 'selected' : ''}>4. Decoreba</option>
+                <option value="CADERNO_ERROS" ${item.tipo === 'CADERNO_ERROS' ? 'selected' : ''}>1. Caderno de Erros</option>
+                <option value="DECOREBA" ${item.tipo === 'DECOREBA' ? 'selected' : ''}>2. Decoreba</option>
               </select>
             </td>
             <td class="py-2.5 px-2.5 text-[11px]">
@@ -12306,17 +12277,14 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
       const lblFrente = document.getElementById('lblFcNovoFrente');
       const lblVerso = document.getElementById('lblFcNovoVerso');
 
-      const isCE = tipo === 'PDF_BASE' || tipo === 'CADERNO_ERROS';
+      const isCE = tipo === 'CADERNO_ERROS';
       boxCE.classList.toggle('hidden', !isCE);
 
-      if (tipo === 'PDF_BASE') {
-        lblFrente.textContent = '1. PDF-Base — Afirmação de Certo ou Errado (Compreensão do PDF) *';
-        lblVerso.textContent = 'Explicação Didática Completa (Verso estilo Aula de Revisão) *';
-      } else if (tipo === 'CADERNO_ERROS') {
-        lblFrente.textContent = '2. Caderno de Erros — Alternativa Difícil/Errada convertida em Afirmação (C/E) *';
+      if (tipo === 'CADERNO_ERROS') {
+        lblFrente.textContent = '1. Caderno de Erros — Alternativa Difícil/Errada convertida em Afirmação (C/E) *';
         lblVerso.textContent = 'Explicação Didática Completa do Erro / Ponto de Dificuldade *';
       } else {
-        lblFrente.textContent = '3. Decoreba — Pergunta CONTEXTUALIZADA no instituto (prazo, termo técnico, regra pontual) *';
+        lblFrente.textContent = '2. Decoreba — Pergunta CONTEXTUALIZADA no instituto (prazo, termo técnico, regra pontual) *';
         lblVerso.textContent = 'Resposta Direta em Destaque + Esquema para Fixação *';
       }
     }
@@ -12330,7 +12298,7 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
       let verso = document.getElementById('fcNovoVerso').value.trim();
       const tags = document.getElementById('fcNovoTags').value.trim();
 
-      const isCE = tipo === 'PDF_BASE' || tipo === 'CADERNO_ERROS';
+      const isCE = tipo === 'CADERNO_ERROS';
       if (isCE) {
         const gabCE = document.getElementById('fcNovoGabaritoCE').value;
         const endCE = document.getElementById('fcNovoEnderecoCE').value.trim();
@@ -14552,7 +14520,7 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
     function agBateriaSemCartoesBase_(a) {
       if (a.tipo !== 'QUESTOES' || !a.vinculo || !a.vinculo.idTopico) return false;
       const deck = (typeof FC_DECK !== 'undefined' && Array.isArray(FC_DECK)) ? FC_DECK : [];
-      return !deck.some(c => c.idTopico === a.vinculo.idTopico && c.tipo === 'PDF_BASE');
+      return !deck.some(c => c.idTopico === a.vinculo.idTopico && c.tipo === 'CADERNO_ERROS');
     }
 
     /* ==========================================================================
@@ -16515,7 +16483,7 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
         const reg = CP_REGISTRO.itens[item.chave];
         const topCad = item.topicoCadastrado;
         const cartoesTopico = topCad ? deck.filter(c => c.idTopico === topCad.id) : [];
-        const qtdCartoesBase = cartoesTopico.filter(c => c.tipo === 'PDF_BASE').length;
+        const qtdCartoesBase = cartoesTopico.filter(c => c.tipo === 'CADERNO_ERROS').length;
         return Object.assign({}, item, {
           registro: reg || null,
           cartoesConcluidos: Boolean(reg && reg.concluido),
@@ -16808,7 +16776,7 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
       if (selTop) selTop.value = item.topicoCadastrado.id;
       const selTipo = document.getElementById('fcNovoTipo');
       if (selTipo) {
-        selTipo.value = 'PDF_BASE';
+        selTipo.value = 'CADERNO_ERROS';
         alternarCamposModalidadeNovoFC();
       }
     }
@@ -17205,7 +17173,7 @@ REGRA DE OURO: reduzir a quantidade de cartões, NUNCA a quantidade de conteúdo
 - SÍNTESE: 10 questões com a mesma informação = 1 cartão inteligente; se exploram particularidades diferentes, todas entram. Elimine repetições, nunca conteúdo.
 
 3. TRÊS MODALIDADES:
-- CERTO OU ERRADO (PDF_BASE / CADERNO_ERROS): compreensão, institutos, diferenciações, exceções, ressalvas, interpretação de dispositivos e pegadinhas. Redação no estilo das bancas. Não deixe esta modalidade carregar sozinha todo o conteúdo.
+- CERTO OU ERRADO (CADERNO_ERROS): compreensão, institutos, diferenciações, exceções, ressalvas, interpretação de dispositivos e pegadinhas. Redação no estilo das bancas. Não deixe esta modalidade carregar sozinha todo o conteúdo.
 - OMISSÃO COM ALTERNATIVAS (OMISSAO): prazos, terminologias, classificações, características, requisitos, exceções, competências, consequências jurídicas, expressões legais, diferenciações. Alternativas inspiradas nas confusões reais das questões.
 - SELEÇÃO DE ALTERNATIVAS (SELECAO): listas, classificações, espécies, hipóteses legais, requisitos, elementos, princípios, competências, objetivos, fundamentos, direitos e garantias, excludentes.
 
@@ -17243,9 +17211,9 @@ FORMATAÇÃO DO ARQUIVO (ZERO ERRO DE IMPORTAÇÃO):
 - NUNCA use ";" dentro dos textos (use vírgula, dois-pontos ou "|" apenas para separar campos do verso).
 - Mantenha a ordem lógica do conteúdo.
 
-TIPOS PERMITIDOS: PDF_BASE (afirmação C/E do PDF) · CADERNO_ERROS (pegadinha de prova convertida em C/E) · LEI_SECA (texto literal com UMA palavra-chave omitida, no máximo duas palavras no total: {{c1::termo}}) · DECOREBA (resposta de poucos segundos, nunca discursiva: prefira OMISSAO em associação ou SELECAO) · OMISSAO (afirmação com lacunas + alternativas: prazos, terminologias, classificações, competências, requisitos, consequências, diferenciações) · SELECAO (pergunta curta + opções misturadas, marcar todas as corretas: listas, espécies, hipóteses legais, excludentes, princípios, fundamentos/objetivos).
+TIPOS PERMITIDOS: CADERNO_ERROS (afirmação C/E: conteúdo do PDF e pegadinhas de prova) · LEI_SECA (texto literal com UMA palavra-chave omitida, no máximo duas palavras no total: {{c1::termo}}) · DECOREBA (resposta de poucos segundos, nunca discursiva: prefira OMISSAO em associação ou SELECAO) · OMISSAO (afirmação com lacunas + alternativas: prazos, terminologias, classificações, competências, requisitos, consequências, diferenciações) · SELECAO (pergunta curta + opções misturadas, marcar todas as corretas: listas, espécies, hipóteses legais, excludentes, princípios, fundamentos/objetivos).
 
-VERSO — PDF_BASE e CADERNO_ERROS (padrão aprovado, campos separados por " | "):
+VERSO — CADERNO_ERROS (padrão aprovado, campos separados por " | "):
 Gabarito: CERTO ou ERRADO | Resumo: explicação rápida e simples (1–2 frases) | Explicação: Certo./Errado. + explicação curta | Análise: ✔ "trecho" → explicação curta / ✘ "trecho" → onde está o erro / Em uma frase: síntese | Exemplo: caso prático | Atenção à prova: pegadinha / exceção | Bizu: gatilho de memória | Fundamento: Diploma, art. X, inciso/§/alínea | PDF: pág. — tópico › subtópico | Termos Jurídicos: Termo: significado • Termo: significado | Frase Corrigida: frase com o [conceito correto]
 LEI_SECA — FRENTE: Contexto: assunto em poucas palavras ¶ Diploma, art. X ¶ texto literal do dispositivo com a palavra-chave em {{c1::...}}
 - Omita preferencialmente UMA palavra-chave, juridicamente relevante e identificável pelo contexto (prazo, número, sujeito, negação, órgão). Limite absoluto: DUAS palavras omitidas por cartão. Nunca omita frases ou trechos.
@@ -17268,8 +17236,8 @@ REGRAS DE OMISSAO e SELECAO:
 FORMATAÇÃO OPCIONAL DO TEXTO: **negrito** · ==destaque== · __sublinhado__ · ~~itálico~~ · {{vm::vermelho}} {{vd::verde}} {{az::azul}} {{lj::laranja}} {{rx::roxo}}
 
 EXEMPLO (cada linha é um cartão, uma ideia por afirmação):
-PDF_BASE;O ingresso em domicílio por ordem judicial só pode ocorrer durante o dia.;Gabarito: CERTO | Explicação: Certo. A Constituição admite o ingresso sem consentimento, por determinação judicial, apenas durante o dia. | Fundamento: Constituição Federal de 1988, art. 5º, XI | Frase Corrigida: O ingresso por ordem judicial só pode ocorrer [durante o dia].;Inviolabilidade Domiciliar
-PDF_BASE;A casa é inviolável mesmo em caso de flagrante delito.;Gabarito: ERRADO | Explicação: Errado. Em flagrante delito, desastre ou para prestar socorro, o ingresso é permitido a qualquer hora. | Fundamento: Constituição Federal de 1988, art. 5º, XI | Frase Corrigida: Em [flagrante delito] o ingresso na casa é permitido a qualquer hora.;Inviolabilidade Domiciliar
+CADERNO_ERROS;O ingresso em domicílio por ordem judicial só pode ocorrer durante o dia.;Gabarito: CERTO | Explicação: Certo. A Constituição admite o ingresso sem consentimento, por determinação judicial, apenas durante o dia. | Fundamento: Constituição Federal de 1988, art. 5º, XI | Frase Corrigida: O ingresso por ordem judicial só pode ocorrer [durante o dia].;Inviolabilidade Domiciliar
+CADERNO_ERROS;A casa é inviolável mesmo em caso de flagrante delito.;Gabarito: ERRADO | Explicação: Errado. Em flagrante delito, desastre ou para prestar socorro, o ingresso é permitido a qualquer hora. | Fundamento: Constituição Federal de 1988, art. 5º, XI | Frase Corrigida: Em [flagrante delito] o ingresso na casa é permitido a qualquer hora.;Inviolabilidade Domiciliar
 LEI_SECA;Contexto: Extradição de brasileiro ¶ CF, art. 5º, LI ¶ Nenhum brasileiro será extraditado, salvo o naturalizado, em caso de crime comum, praticado {{c1::antes}} da naturalização, ou de comprovado envolvimento em tráfico ilícito de entorpecentes e drogas afins, na forma da lei.;Explicação: Crime comum só autoriza extradição se for anterior à naturalização. | Atenção à prova: a banca troca por antes ou depois. | Fundamento: Constituição Federal de 1988, art. 5º, LI;Extradição, decoreba-diaria
 OMISSAO;Associe cada conceito ao termo: ¶ _____ — conjunto de nacionais, ligado ao Estado pela nacionalidade. ¶ _____ — todos os que estão no território, inclusive estrangeiros. ¶ _____ — titularidade de direitos políticos.;Alternativas: Povo / População / Cidadania / Nação | Gabarito: Povo / População / Cidadania | Resumo: Povo é jurídico, população é demográfica, cidadania é política. | Fundamento: Doutrina (Teoria do Estado);Nacionalidade, decoreba-diaria
 OMISSAO;O erro de tipo essencial _____ exclui dolo e culpa, enquanto o _____ exclui o dolo, mas permite punição culposa.;Alternativas: inevitável / evitável / acidental / de proibição / escusável por culpa / sobre a pessoa | Gabarito: inevitável / evitável | Resumo: Inevitável (escusável) afasta dolo e culpa. Evitável (inescusável) afasta só o dolo. | Fundamento: Código Penal, art. 20, caput;Erro de Tipo
@@ -17389,7 +17357,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
   const ED = { itens: [], pagina: 0, porPagina: 6, focado: null };
 
   function rotuloTipo(t) {
-    return { PDF_BASE: '1. PDF-Base (C/E)', CADERNO_ERROS: '2. Caderno de Erros (C/E)', LEI_SECA: '3. Lei Seca', DECOREBA: '4. Decoreba', OMISSAO: '5. Omissão (lacunas)', SELECAO: '6. Seleção (marque as corretas)' }[t] || t;
+    return { CADERNO_ERROS: '1. Caderno de Erros (C/E)', LEI_SECA: 'Lei Seca', DECOREBA: '2. Decoreba', OMISSAO: '5. Omissão (lacunas)', SELECAO: '6. Seleção (marque as corretas)' }[t] || t;
   }
 
   async function abrirEditorCartoes(ids) {
@@ -17444,7 +17412,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
       '<div class="flex flex-wrap items-center justify-between gap-2">' +
       '<span class="font-mono text-[11px] font-bold text-slate-300">#' + it.seq + ' • ' + esc(it.rotuloTopico) + (edAlterado(it) ? ' <span class="text-amber-300">● alterado</span>' : '') + '</span>' +
       '<div class="flex items-center gap-1.5">' +
-      '<select data-edsel="' + idx + '|tipo" class="rounded border px-2 py-1 text-[11px] font-bold">' + opt('PDF_BASE') + opt('CADERNO_ERROS') + opt('DECOREBA') + '</select>' +
+      '<select data-edsel="' + idx + '|tipo" class="rounded border px-2 py-1 text-[11px] font-bold">' + opt('CADERNO_ERROS') + opt('DECOREBA') + '</select>' +
       (ce ? '<select data-edsel="' + idx + '|gabarito" class="rounded border px-2 py-1 text-[11px] font-extrabold"><option value="CERTO"' + (it.gabarito !== 'ERRADO' ? ' selected' : '') + '>Gabarito: CERTO</option><option value="ERRADO"' + (it.gabarito === 'ERRADO' ? ' selected' : '') + '>Gabarito: ERRADO</option></select>' : '') +
       '</div></div>' +
       campo('frente', it.tipo === 'OMISSAO' ? 'Frente (afirmação com lacunas _____ — máx. ' + limitePalavras() + ' palavras)' : it.tipo === 'SELECAO' ? 'Frente (pergunta curta)' : 'Frente (afirmação com uma única ideia)', 2) +
@@ -18776,7 +18744,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
       restringirFiltros();
       const primeiro = per.topicos.find((x) => x.topico);
       const dia2 = per.dia > 1;
-      const tipo = (cfg.manualTipo && cfg.tipo !== undefined) ? cfg.tipo : (dia2 ? '' : 'PDF_BASE');
+      const tipo = (cfg.manualTipo && cfg.tipo !== undefined) ? cfg.tipo : (dia2 ? '' : 'CADERNO_ERROS');
       const ordem = (cfg.manualOrdem && cfg.ordem) ? cfg.ordem : (dia2 ? 'PRIORIDADE_ERROS' : 'SEQUENCIAL_INICIAL_DEPOIS_ERROS');
       setVal('fcFiltroMateria', cfg.materia !== undefined ? cfg.materia : (primeiro ? primeiro.topico.idMateria : ''));
       restringirFiltros();
@@ -18916,7 +18884,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
       '<span class="px-2.5 py-1 rounded-lg bg-indigo-950 border border-indigo-800 text-indigo-200 text-[11px] font-extrabold">' + esc(fmtData(per.inicio)) + ' a ' + esc(fmtData(per.fim)) + ' • Dia ' + per.dia + ' de ' + per.dias + '</span></div>' +
       aviso_ +
       '<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">' +
-      kpi('Cartões do período', cards.length, 'PDF-Base ' + cards.filter((c) => c.tipo === 'PDF_BASE').length + ' • Erros ' + cards.filter((c) => c.tipo === 'CADERNO_ERROS').length) +
+      kpi('Cartões do período', cards.length, 'Caderno de Erros ' + cards.filter((c) => c.tipo === 'CADERNO_ERROS').length + ' • Decoreba ' + cards.filter((c) => c.tipo === 'DECOREBA').length) +
       kpi('Estudados', estud.length + ' (' + pctEst + '%)', 'esperado até hoje: ' + esperado + '%', pctEst >= esperado ? 'text-emerald-400' : 'text-amber-400') +
       kpi('Blocos concluídos', bConc + '/' + blocos.length, 'dominados: ' + dom + '/' + totBl, 'text-teal-400') +
       kpi('Acertos / Erros', acertos + 'C / ' + erros + 'E', 'taxa de acerto: ' + taxa + '%', 'text-emerald-400') +
@@ -19038,7 +19006,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
         '<input type="number" min="1" max="' + Math.max(1, d.cards.length) + '" value="' + d.qtd + '" onchange="fcxRevDefinirQtd(\'' + id + '\',this.value)" class="w-14 rounded border px-1.5 py-0.5 text-[11px] font-extrabold text-indigo-400">' +
         '<span class="text-[10px] text-slate-400">bloco(s)</span>' +
         '<button type="button" onclick="fcxRevResetar(\'' + id + '\')" class="ml-auto px-1.5 py-0.5 rounded border border-slate-700 text-slate-300 text-[10px]" title="Zerar o progresso desta divisão">↺ zerar blocos</button></div>' +
-        '<div class="flex flex-wrap gap-1.5">' + chips + '</div>' : '<div class="text-[10px] text-amber-300">Este tópico ainda não tem cartões de PDF-Base, Caderno de Erros ou Lei Seca.</div>') +
+        '<div class="flex flex-wrap gap-1.5">' + chips + '</div>' : '<div class="text-[10px] text-amber-300">Este tópico ainda não tem cartões de Caderno de Erros.</div>') +
       '<div class="flex items-center gap-1.5 pt-1.5 border-t border-slate-800">' +
       '<button type="button" ' + (d.cards.length ? '' : 'disabled ') + 'onclick="fcxRevExecutar(\'' + id + '\')" class="flex-1 py-1.5 px-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white font-bold text-[11px] transition">▶ Executar este tópico</button>' +
       '<button type="button" onclick="atalhoRegistrarEstudo(\'' + a.idMateria + '\',\'' + id + '\',' + (a.questoesPlanejadas || 0) + ')" class="py-1.5 px-2.5 rounded-lg border border-slate-700 hover:bg-slate-800 text-slate-200 font-semibold text-[11px]">Questões</button></div>' +
@@ -19990,7 +19958,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
       }
       const top = e.topico;
       const cs = top ? deck.filter((c) => c.idTopico === top.id) : [];
-      const base = cs.filter((c) => c.tipo === 'PDF_BASE').length;
+      const base = cs.filter((c) => c.tipo === 'CADERNO_ERROS').length;
       return {
         chave, materia: matNome, topico: nomeItem, tituloMeta: meta ? meta.topico : '', semana: e.sem, meta: meta ? meta.numeroMeta : null,
         idMeta: meta ? meta.id : '', idxPdf: 0, paginas: 0, ordem: (meta && meta.ordemGlobal) || (e.sem * 100 + e.ordem), leituraConcluida: true,
@@ -23725,7 +23693,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
 <script>
 /* ==========================================================================
  * PADRÃO DEFINITIVO DOS CARTÕES (2026-11-30)
- *  • Só 3 tipos: PDF_BASE (C/E), CADERNO_ERROS (C/E) e DECOREBA (sempre contextualizada).
+ *  • Só 2 tipos (2026-12-07: PDF_BASE retirado): CADERNO_ERROS (C/E) e DECOREBA (sempre contextualizada).
  *    Seleção, Associação e Omissão foram excluídas do banco e da interface (o banco recusa novos).
  *  • Toda origem dupla: "PDF Base: pág. X" e "PDF Aprimorado: pág. Y" (rótulos do verso).
  *  • Verso em 3 blocos:
@@ -23739,7 +23707,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
  * ========================================================================== */
 (function () {
   'use strict';
-  window.FC_TIPOS_PERMITIDOS = ['PDF_BASE', 'CADERNO_ERROS', 'DECOREBA'];
+  window.FC_TIPOS_PERMITIDOS = ['CADERNO_ERROS', 'DECOREBA'];
 
   const escH = (s) => (typeof esc === 'function' ? esc(s) : String(s == null ? '' : s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])));
   const F = (t) => window.formatarTextoDidaticoEmAula_(String(t || '').replace(/^\s*\*\s+/gm, '• ').replace(/\s+\/\s+(?=(•|✔|✘|Em uma frase|Não confunda|Pergunta-atalho|Resposta))/g, '\n'));
@@ -23877,8 +23845,8 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
     txtEl.value = `ATUE COMO ELABORADOR DE CARTÕES PARA CONCURSOS (${mat ? mat.nome : 'Matéria'} — ${top ? top.topico : 'Tópico'}).
 
 FONTE: só a Apostila Aprimorada, cruzada com a Matriz de Incidência (só entra o que é cobrado ou é pegadinha).
-TIPOS PERMITIDOS (só estes 3): PDF_BASE (Certo/Errado) · CADERNO_ERROS (Certo/Errado de erro cometido) · DECOREBA (prazos, termos técnicos, regras pontuais sem lógica associável).
-PROIBIDO: Seleção, Associação, Omissão, Lei Seca.
+TIPOS PERMITIDOS (só estes 2): CADERNO_ERROS (Certo/Errado) · DECOREBA (prazos, termos técnicos, regras pontuais sem lógica associável).
+PROIBIDO: PDF_BASE, Seleção, Associação, Omissão, Lei Seca.
 DECOREBA: a pergunta é SEMPRE contextualizada no instituto/situação (nunca pergunta seca).
 
 FORMATO (uma linha por cartão, separador ;): TIPO;FRENTE;VERSO;TAGS
@@ -25589,7 +25557,7 @@ REGRA DO GRIFO ÚNICO: cada trecho recebe UM só grifo. Nunca coloque um grifo d
   /* ===== REVISÃO LIVRE: você escolhe matéria, tópico, modalidades, ordem e blocos ===== */
   const W = (nome) => (typeof window[nome] === 'function' ? window[nome] : null);
   const chamar = (nome, ...args) => tentar(() => { const f = W(nome); return f ? f.apply(window, args) : undefined; });
-  const MOD_LIVRE = [['PDF_BASE', 'PDF-Base'], ['CADERNO_ERROS', 'Caderno de Erros'], ['DECOREBA', 'Decoreba'], ['MATRIZ', 'Pergunta matriz'], ['MARCADOS', 'Marcados']];
+  const MOD_LIVRE = [['CADERNO_ERROS', 'Caderno de Erros'], ['DECOREBA', 'Decoreba'], ['MATRIZ', 'Pergunta matriz'], ['MARCADOS', 'Marcados']];
   const ORDENS_LIVRE = [['SEQUENCIAL_INICIAL_DEPOIS_ERROS', 'Ordem de criação na 1ª vez, depois por erros'], ['SEQUENCIAL_CRIACAO', 'Sempre na ordem de criação'], ['PRIORIDADE_ERROS', 'Mais errados primeiro'], ['ALEATORIO', 'Embaralhado']];
   const opcoesDe = (id) => { const el = $(id); return el ? Array.from(el.options).map((o) => [o.value, o.textContent.trim()]) : []; };
   const valDe = (id, def) => { const el = $(id); return el ? el.value : def; };
@@ -25757,12 +25725,12 @@ REGRA DO GRIFO ÚNICO: cada trecho recebe UM só grifo. Nunca coloque um grifo d
     const kpi = (r, v, s) => '<div style="padding:12px 14px;border-radius:12px;background:var(--lu-sup2)"><span style="display:block;font-size:12px;color:var(--lu-txt2)">' + r + '</span><b style="font-size:20px;font-variant-numeric:tabular-nums">' + v + '</b>' + (s ? '<span style="display:block;font-size:12px;color:var(--lu-txt3)">' + s + '</span>' : '') + '</div>';
     return '<section class="l2-card" style="margin-bottom:14px"><span class="l2-eyebrow">' + esc(d.top.materia || '') + '</span>' +
       '<div class="l2-grid" style="grid-template-columns:repeat(5,minmax(0,1fr));margin-top:10px">' +
-      kpi('Cartões', d.cards.length, 'PDF-Base, Erros e Lei seca') + kpi('Hoje', d.feitos + ' de ' + d.cards.length, d.cards.length ? Math.round(d.feitos * 100 / d.cards.length) + '% feito' : '') +
+      kpi('Cartões', d.cards.length, 'Caderno de Erros') + kpi('Hoje', d.feitos + ' de ' + d.cards.length, d.cards.length ? Math.round(d.feitos * 100 / d.cards.length) + '% feito' : '') +
       kpi('Acerto', d.nunca ? '—' : d.pct + '%', d.ac + ' certos · ' + d.er + ' erros') + kpi('Erros recorrentes', d.recorrentes, 'errados 2 vezes ou mais') + kpi('Dominados', domB + ' de ' + d.cards.length, 'nos blocos de hoje') + '</div></section>' +
       '<section class="l2-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px"><div><h2 class="l2-h2">Dividir o dia em blocos</h2><span class="l2-sub">Tempo previsto pela sua média por cartão</span></div>' +
       '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--lu-txt2)">Blocos <input type="number" id="l2kQtd" min="1" max="' + Math.max(1, d.cards.length) + '" value="' + qtd + '" style="width:70px;height:40px;border:1px solid var(--lu-borda);border-radius:10px;text-align:center;font-size:14px;font-weight:600"></label>' +
       '<button type="button" class="l2-btn l2-btn-pri" id="l2kExec"' + (d.cards.length ? '' : ' disabled') + '>Estudar este tópico</button></div></div>' +
-      '<div style="border:1px solid var(--lu-borda);border-radius:12px;overflow:hidden">' + (linhas || '<div class="l2-vazio">Este tópico ainda não tem cartões de PDF-Base, Caderno de Erros ou Lei seca.</div>') + '</div>' +
+      '<div style="border:1px solid var(--lu-borda);border-radius:12px;overflow:hidden">' + (linhas || '<div class="l2-vazio">Este tópico ainda não tem cartões de Caderno de Erros ou Lei seca.</div>') + '</div>' +
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap"><span class="l2-sub">Total previsto: ' + minutos(prevB * mg) + ' — ' + Math.round(mg) + 's por cartão</span>' +
       '<div style="display:flex;gap:8px"><button type="button" class="l2-btn l2-btn-sm" id="l2kQuestoes">Registrar questões</button><button type="button" class="l2-btn l2-btn-sm" id="l2kZerar" title="Zera o progresso desta divisão em blocos">Zerar blocos</button></div></div></section>';
   }
