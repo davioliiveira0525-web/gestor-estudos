@@ -8750,7 +8750,8 @@
     const FC_MODALIDADES_BASE = [
       { id: 'PDF_BASE', label: 'PDF Base', cor: 'emerald' },
       { id: 'CADERNO_ERROS', label: 'Caderno de Erros', cor: 'rose' },
-      { id: 'DECOREBA', label: 'Decoreba', cor: 'purple' }
+      { id: 'DECOREBA', label: 'Decoreba', cor: 'purple' },
+      { id: 'MATRIZ', label: 'Pergunta matriz', cor: 'amber' }
     ];
     /* (2026-11-16) Associação = cartão OMISSAO marcado como associação (tag mod-associacao / frente-associacao, ou várias linhas ¶).
        Omissão = OMISSAO que não é associação. Decoreba = tipo DECOREBA ou tag decoreba-diaria (pode coincidir com outra modalidade). */
@@ -8762,6 +8763,7 @@
     function fcCardEhModalidade_(c, m) {
       if (!c || !m) return true;
       if (m === 'DECOREBA') return fcEhDecoreba_(c);
+      if (m === 'MATRIZ') return fcEhMatrizCard_(c);
       if (m === 'ASSOCIACAO') return fcEhAssociacao_(c);
       if (m === 'OMISSAO') return c.tipo === 'OMISSAO' && !fcEhAssociacao_(c);
       return c.tipo === m;
@@ -9366,8 +9368,10 @@
     /* DECOREBA UNIFICADA (2026-11-10): o conjunto diário reúne, de todas as matérias, os cartões do tipo DECOREBA
        e os de qualquer modalidade com a tag "decoreba-diaria" (Lei Seca, Omissão/associação, Seleção).
        A fila do dia = todos os do conjunto ainda não feitos hoje (feito = avaliado sem "Errei"), sem depender da data de revisão. */
+    /* (2026-12-07) Pergunta matriz: tag "mod-matriz"; fica fora da Decoreba diária. */
+    function fcEhMatrizCard_(c) { return !!c && /(^|[,\s])mod-matriz(?=[,\s]|$)/i.test(String(c.tags || '')); }
     function fcEhDecoreba_(c) {
-      return !!c && (c.tipo === 'DECOREBA' || /(^|,)\s*decoreba-diaria\s*(?=,|$)/i.test(String(c.tags || '')));
+      return !!c && !fcEhMatrizCard_(c) && (c.tipo === 'DECOREBA' || /(^|,)\s*decoreba-diaria\s*(?=,|$)/i.test(String(c.tags || '')));
     }
     function decorebaFeitosHoje_() {
       const hojeYMD = ESTADO ? ESTADO.hojeYMD : formatarDataYMD_(new Date());
@@ -18721,7 +18725,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
     if (abaAq !== 'estudos') return lista;
     const per = periodoAtual();
     if (!per || !per.permitidos.size) return lista;
-    return lista.filter((c) => per.permitidos.has(c.idTopico) && (fcEhTipoEstudo_(c.tipo) || fcEhDecoreba_(c)));
+    return lista.filter((c) => per.permitidos.has(c.idTopico) && (fcEhTipoEstudo_(c.tipo) || fcEhDecoreba_(c) || fcEhMatrizCard_(c)));
   });
 
   /* chave estável dos blocos durante todo o período (não muda com modalidade/ordem) */
@@ -25583,7 +25587,7 @@ REGRA DO GRIFO ÚNICO: cada trecho recebe UM só grifo. Nunca coloque um grifo d
   /* ===== REVISÃO LIVRE: você escolhe matéria, tópico, modalidades, ordem e blocos ===== */
   const W = (nome) => (typeof window[nome] === 'function' ? window[nome] : null);
   const chamar = (nome, ...args) => tentar(() => { const f = W(nome); return f ? f.apply(window, args) : undefined; });
-  const MOD_LIVRE = [['PDF_BASE', 'PDF-Base'], ['CADERNO_ERROS', 'Caderno de Erros'], ['DECOREBA', 'Decoreba']];
+  const MOD_LIVRE = [['PDF_BASE', 'PDF-Base'], ['CADERNO_ERROS', 'Caderno de Erros'], ['DECOREBA', 'Decoreba'], ['MATRIZ', 'Pergunta matriz']];
   const ORDENS_LIVRE = [['SEQUENCIAL_INICIAL_DEPOIS_ERROS', 'Ordem de criação na 1ª vez, depois por erros'], ['SEQUENCIAL_CRIACAO', 'Sempre na ordem de criação'], ['PRIORIDADE_ERROS', 'Mais errados primeiro'], ['ALEATORIO', 'Embaralhado']];
   const opcoesDe = (id) => { const el = $(id); return el ? Array.from(el.options).map((o) => [o.value, o.textContent.trim()]) : []; };
   const valDe = (id, def) => { const el = $(id); return el ? el.value : def; };
@@ -29321,5 +29325,171 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
   };
 })();
 </script>
+<style id="fcMatrizEstilo">
+  /* ===== PERGUNTA MATRIZ (2026-12-07): verso Resposta · Bizu · Exemplo breve + Aulão e Atenção à prova ===== */
+  .fcm-lista { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .fcm-lista li { display: flex; gap: 10px; align-items: flex-start; }
+  .fcm-n { flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background: var(--t); color: var(--card); font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; margin-top: 1px; }
+  .fc4-sub-lj { background: var(--ljl); } .fc4-sub-lj .fc4-lbl { color: var(--lj); }
+  .fcm-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .fcm-btn { border: 1px solid var(--b); background: var(--card); color: var(--t); border-radius: 10px; padding: 9px 14px; font-size: 13.5px; font-weight: 700; cursor: pointer; min-height: 40px; display: inline-flex; align-items: center; gap: 6px; }
+  .fcm-btn:hover { border-color: var(--t); }
+  .fcm-btn.pri { background: var(--t); color: var(--card); border-color: var(--t); }
+  .fcm-at { display: flex; flex-direction: column; }
+  .fcm-at-cab, .fcm-at-l { display: grid; grid-template-columns: 82px minmax(0,1.25fr) minmax(0,1fr) 150px; gap: 12px; align-items: start; padding: 11px 4px; border-top: 1px solid var(--b); }
+  .fcm-at-cab { border-top: 0; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--m); padding-top: 2px; }
+  .fcm-at-l p { margin: 0; text-align: left; line-height: 1.5; }
+  .fcm-at-peg { color: var(--m); font-size: 14px; }
+  .fcm-at-q { display: flex; flex-wrap: wrap; gap: 4px 8px; }
+  .fcm-at-q a { font-weight: 800; font-size: 12.5px; color: var(--az); text-decoration: none; }
+  .fcm-at-q a:hover { text-decoration: underline; }
+  @media (max-width: 760px) {
+    .fcm-at-cab { display: none; }
+    .fcm-at-l { grid-template-columns: 1fr; gap: 6px; padding: 12px 2px; }
+  }
+</style>
+<script>
+/* ==========================================================================
+ * PERGUNTA MATRIZ (2026-12-07) — cartão de pergunta única (principal + complemento).
+ *  Identificação: tag "mod-matriz" (gravado como tipo DECOREBA, fora da Decoreba diária).
+ *  Verso (rótulos separados por " | "):
+ *    Resposta: ... | Bizu: ... | Exemplo breve: ... | Atenção à prova: linhas "CERTO/ERRADO :: afirmação :: pegadinha :: Q1, Q2"
+ *    | Aulão: "1) Título: texto" por linha | Fundamento: ... | PDF Base: ... | PDF Aprimorado: ... | Termos Jurídicos: ...
+ *  Face ①: Resposta, Bizu e Exemplo breve + botões "Ver Aulão" e "Atenção à prova".
+ *  Face ②: abas Aulão · Atenção à prova (só os códigos das questões, com link para o TEC).
+ * ========================================================================== */
+(function () {
+  'use strict';
+  const NOME = 'Pergunta matriz';
+  window.FC_MATRIZ_NOME = NOME;
+  const escH = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const MK = (t) => {
+    let h = escH(typeof window.fcGrifoUnico === 'function' ? window.fcGrifoUnico(t, true) : t)
+      .replace(/~~([\s\S]+?)~~/g, '<span class="fc-mk-risc">$1</span>');
+    h = typeof window.fcxAplicarMarkupEscapado === 'function' ? window.fcxAplicarMarkupEscapado(h) : h;
+    return h.replace(/\[([^\]]+)\]/g, '<span class="fc-destaque-correto">$1</span>');
+  };
+  const P = (t, cls) => '<p' + (cls ? ' class="' + cls + '"' : '') + '>' + MK(t) + '</p>';
+  const linhas = (t) => String(t || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const svg = (d, s) => '<svg aria-hidden="true" width="' + (s || 16) + '" height="' + (s || 16) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>';
+  const IX = svg('<path d="M6 6l12 12M18 6L6 18"/>', 11), IV = svg('<path d="M5 12l5 5L19 7"/>', 11);
+  const ICO_BULB = '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/>';
+  const ICO_PIN = '<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>';
+
+  const ehMatriz = (c) => !!c && /(^|[,\s])mod-matriz(?=[,\s]|$)/i.test(String(c.tags || ''));
+  window.fcEhMatriz_ = ehMatriz;
+
+  const ROT = [
+    ['resposta', /^(resposta|resumo)$/], ['bizu', /^bizu$/], ['exemplo', /^(exemplo breve|exemplo)$/],
+    ['atencao', /^(atencao a prova|atencao em prova|atencao)$/], ['aulao', /^aulao$/], ['fundamento', /^fundamento$/],
+    ['pdfBase', /^pdf base$/], ['pdfAprimorado', /^pdf aprimorado$/], ['termos', /^(termos juridicos|termos)$/]
+  ];
+  const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
+  function lerVerso(verso) {
+    const o = {}; let ult = null;
+    String(verso || '').split(' | ').forEach((p) => {
+      const m = p.match(/^\s*([A-Za-zÀ-ú ]{3,30}?)\s*:\s*([\s\S]*)$/);
+      const k = m && (ROT.find((r) => r[1].test(norm(m[1]))) || [])[0];
+      if (k) { o[k] = (o[k] ? o[k] + '\n' : '') + m[2].trim(); ult = k; }
+      else if (ult) o[ult] += ' | ' + p;
+    });
+    return o;
+  }
+  window.fcMatrizLerVerso_ = lerVerso;
+
+  /* Resposta: parágrafos; linhas "1. ..." viram lista numerada */
+  function resposta(txt) {
+    let h = '', lista = [];
+    const fecha = () => { if (lista.length) { h += '<ol class="fcm-lista">' + lista.map((x) => '<li><span class="fcm-n">' + x.n + '</span><p>' + MK(x.t) + '</p></li>').join('') + '</ol>'; lista = []; } };
+    linhas(txt).forEach((l) => { const m = l.match(/^(\d+)[.)]\s+([\s\S]+)$/); if (m) lista.push({ n: m[1], t: m[2] }); else { fecha(); h += P(l, 'fc4-txt'); } });
+    fecha();
+    return h;
+  }
+  function atencao(txt) {
+    const L = linhas(txt).map((l) => l.split(/\s*::\s*/)).filter((r) => r.length >= 2);
+    if (!L.length) return P(txt || 'Sem itens.');
+    const cab = '<div class="fcm-at-cab"><div>Gabarito</div><div>Afirmação</div><div>O ponto da pegadinha</div><div>Questões</div></div>';
+    return '<div class="fcm-at">' + cab + L.map((r) => {
+      const c = /^c/i.test(r[0]);
+      const qs = String(r[3] || '').split(/[,;\s·]+/).map((q) => q.trim()).filter((q) => /^Q?\d{4,}$/i.test(q));
+      return '<div class="fcm-at-l"><div><span class="fc4-chip ' + (c ? 'c' : 'e') + '">' + (c ? IV + 'CERTO' : IX + 'ERRADO') + '</span></div>' +
+        '<div><p>' + MK(r[1]) + '</p></div><div><p class="fcm-at-peg">' + MK(r[2] || '') + '</p></div>' +
+        '<div class="fcm-at-q">' + qs.map((q) => { const n = q.replace(/^Q/i, ''); return '<a href="https://www.tecconcursos.com.br/questoes/' + n + '" target="_blank" rel="noopener">Q' + n + '</a>'; }).join('') + '</div></div>';
+    }).join('') + '</div>';
+  }
+  function aulao(txt) {
+    const et = [];
+    linhas(txt).forEach((l) => { const m = l.match(/^(\d+)\s*[\)\.]\s*([^:]{2,80}):\s*([\s\S]*)$/); if (m) et.push({ t: m[2], x: m[3] }); else if (et.length) et[et.length - 1].x += ' ' + l; else et.push({ t: '', x: l }); });
+    return '<div class="fc4-lbl" style="margin-bottom:12px">Roteiro da aula · do básico ao fino</div>' + et.map((e, i) => {
+      const fim = i === et.length - 1;
+      return '<div class="fc4-trilha-i"><div class="fc4-trilha-col"><div class="fc4-num' + (fim ? ' fim' : '') + '">' + (i + 1) + '</div>' + (fim ? '' : '<div class="fc4-linha"></div>') + '</div><div class="fc4-trilha-b">' + (e.t ? '<div style="font-weight:800">' + MK(e.t) + '</div>' : '') + P(e.x) + '</div></div>';
+    }).join('');
+  }
+  function rodape(v) {
+    const pg = (t) => { t = String(t || '').trim(); return t ? (/^p[aá]g/i.test(t) ? t : 'pág. ' + t) : '—'; };
+    return '<div class="fc4-foot">' + (v.fundamento ? '<span><b>Fundamento:</b> ' + MK(v.fundamento) + '</span>' : '') +
+      '<span><b>PDF Base:</b> ' + escH(pg(v.pdfBase)) + '</span><span><b>PDF Aprimorado:</b> ' + escH(pg(v.pdfAprimorado)) + '</span></div>';
+  }
+  window.fcMatrizAbrir_ = function (aba) {
+    if (typeof window.alternarVersoCompletoFC === 'function') window.alternarVersoCompletoFC(true);
+    const det = document.getElementById('fcFaceDetalhada'); if (!det) return;
+    const b = det.querySelector('.fc4-tab[data-aba="' + aba + '"]'); if (b) b.click();
+  };
+  window.montarHtmlVersoMatrizFC_ = function (c) {
+    const v = lerVerso(c && c.verso);
+    const nAt = linhas(v.atencao).length;
+    const sub = [];
+    if (v.bizu) sub.push('<div class="fc4-sub fc4-sub-az"><div class="fc4-lbl" style="display:flex;gap:6px;align-items:center">' + svg(ICO_BULB, 14) + 'Bizu</div>' + linhas(v.bizu).map((x) => P(x)).join('') + '</div>');
+    if (v.exemplo) sub.push('<div class="fc4-sub fc4-sub-lj"><div class="fc4-lbl" style="display:flex;gap:6px;align-items:center">' + svg(ICO_PIN, 14) + 'Exemplo breve</div>' + linhas(v.exemplo).map((x) => P(x)).join('') + '</div>');
+    const acoes = [];
+    if (v.aulao) acoes.push('<button type="button" class="fcm-btn pri" onclick="fcMatrizAbrir_(\'l\')">Ver Aulão →</button>');
+    if (v.atencao) acoes.push('<button type="button" class="fcm-btn" onclick="fcMatrizAbrir_(\'a\')">Atenção à prova · ' + nAt + (nAt === 1 ? ' afirmação' : ' afirmações') + '</button>');
+    const rap = '<div class="fc4-box"><div class="fc4-lbl" style="margin-bottom:8px">Resposta</div>' + resposta(v.resposta) +
+      (sub.length ? '<div class="fc4-grid2">' + sub.join('') + '</div>' : '') + (acoes.length ? '<div class="fcm-acoes">' + acoes.join('') + '</div>' : '') + '</div>';
+    const abas = [];
+    if (v.aulao) abas.push(['l', 'Aulão', aulao(v.aulao)]);
+    if (v.atencao) abas.push(['a', 'Atenção à prova', atencao(v.atencao)]);
+    const det = abas.length ? '<div class="fc4-det"><div class="fc4-tabs">' + abas.map((a, i) => '<button type="button" data-aba="' + a[0] + '" class="fc4-tab' + (i ? '' : ' on') + '" onclick="fc4Aba_(this,\'' + a[0] + '\')">' + a[1] + '</button>').join('') + '</div>' +
+      '<div class="fc4-box">' + abas.map((a, i) => '<div class="fc4-pane' + (i ? '' : ' on') + '" data-p="' + a[0] + '">' + a[2] + '</div>').join('') + '</div></div>' : '<div class="fc4-box"><p>Sem Aulão.</p></div>';
+    const barra = '<div class="fc-faces-barra fc4-face-sw">' +
+      '<button type="button" id="fcFaceBtn1" onclick="alternarVersoCompletoFC(false)" class="fc-face-btn fc-face-btn-on">① Resposta</button>' +
+      '<button type="button" id="fcFaceBtn2" onclick="alternarVersoCompletoFC(true)" class="fc-face-btn">② Aulão e Atenção [4]</button>' +
+      '<span class="fc-faces-dica">Tecla <b>4</b> troca o verso</span></div>';
+    return '<div class="fc4">' + barra + '<div id="fcFaceRapida" class="fc-face">' + rap + rodape(v) + '</div>' +
+      '<div id="fcFaceDetalhada" class="fc-face hidden">' + det + rodape(v) + '</div></div>';
+  };
+
+  /* ---------- no player: rótulo e verso próprios (envolve por último) ---------- */
+  function envolver(nome, fn) {
+    const orig = window[nome];
+    if (typeof orig !== 'function') return;
+    window[nome] = function () { return fn.apply(this, [orig.bind(this)].concat(Array.prototype.slice.call(arguments))); };
+  }
+  const sessao = () => (typeof FC_SESSAO !== 'undefined' ? FC_SESSAO : null);
+  function instalar() {
+    envolver('renderizarCardAtualNoPlayerFC_', (orig, ...a) => {
+      const r = orig(...a);
+      const c = sessao() && sessao().cardAtual;
+      if (ehMatriz(c)) { const b = document.getElementById('fcCardBadgeTipo'); if (b) b.textContent = NOME.toUpperCase(); }
+      return r;
+    });
+    envolver('revelarVersoCardAtualFC', (orig, ...a) => {
+      const s = sessao(); const c = s && s.cardAtual; const ja = s && s.versoRevelado;
+      const r = orig(...a);
+      if (!c || ja || !ehMatriz(c)) return r;
+      try {
+        const box = document.getElementById('fcBoxFeedbackEstruturado');
+        if (box) box.innerHTML = '<span class="text-sm md:text-base font-extrabold uppercase">' + escH(NOME) + '</span>' +
+          '<span class="text-xs opacity-90 font-semibold">Compare com a sua resposta e avalie: 1 Errei • 2 Difícil • 3 Fácil</span>';
+        const el = document.getElementById('fcCardVersoTexto');
+        if (el) el.innerHTML = window.montarHtmlVersoMatrizFC_(c);
+      } catch (e) { console.warn('verso da pergunta matriz', e); }
+      return r;
+    });
+  }
+  if (document.readyState === 'complete') setTimeout(instalar, 0); else window.addEventListener('load', () => setTimeout(instalar, 0));
+})();
+</script>
+
 </body>
 </html>
