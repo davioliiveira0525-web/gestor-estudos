@@ -581,10 +581,52 @@
       return res;
     }
 
+    /* (2026-12-07) EXCLUSÃO DEFINITIVA DOS CARTÕES ANTIGOS: todos os cartões anteriores ao formato novo
+       (Pergunta matriz / Decoreba visual-matriz) foram apagados do banco. Como a sincronização soma o que
+       existe em cada aparelho, o histórico desses cartões voltaria do celular/PC; por isso toda mesclagem
+       descarta os IDs antigos (criados antes do corte, o prefixo sintético 1796700000000 e os 11 de teste). */
+    const FC_CORTE_ANTIGOS = 1796671500000;
+    function fcIdAntigo_(id) {
+      const m = /^FC_(\d+)_(\d+)$/.exec(String(id || ''));
+      if (!m) return false;
+      const pre = Number(m[1]), suf = Number(m[2]);
+      return pre < FC_CORTE_ANTIGOS || pre === 1796700000000 || (pre === 1796800000000 && suf >= 1602 && suf <= 1612);
+    }
+    function fcTemIdAntigo_(v) {
+      const ids = JSON.stringify(v === undefined ? null : v).match(/FC_\d+_\d+/g) || [];
+      return ids.some(fcIdAntigo_);
+    }
+    function podarTelemetriaAntiga_(d) {
+      if (!d || typeof d !== 'object') return d;
+      Object.keys(d).forEach((k) => { if (fcIdAntigo_(k)) delete d[k]; });
+      return d;
+    }
+    function podarCicloInteligenteAntigo_(d) {
+      if (!d || typeof d !== 'object') return d;
+      Object.keys(d.cartoes || {}).forEach((k) => { if (fcIdAntigo_(k)) delete d.cartoes[k]; });
+      Object.keys(d.ctx || {}).forEach((k) => {
+        const x = d.ctx[k] || {};
+        Object.keys(x.c || {}).forEach((id) => { if (fcIdAntigo_(id)) delete x.c[id]; });
+        if (Array.isArray(x.ids)) x.ids = x.ids.filter((id) => !fcIdAntigo_(id));
+        if (!Object.keys(x.c || {}).length && !(x.ids && x.ids.length)) delete d.ctx[k];
+      });
+      return d;
+    }
+    function podarCicloFcxAntigo_(d) {
+      if (!d || typeof d !== 'object') return d;
+      ['comp', 'blocos'].forEach((s) => {
+        const sec = d[s]; if (!sec || typeof sec !== 'object') return;
+        Object.keys(sec).forEach((k) => {
+          if (fcTemIdAntigo_(sec[k])) { delete sec[k]; if (d._ts && d._ts[s]) delete d._ts[s][k]; }
+        });
+      });
+      return d;
+    }
+    window.fcIdAntigo_ = fcIdAntigo_;
     const DEF_DOCS = {
-      GR_FC_CICLO_INTELIGENTE_JSON: { ler: () => LS.get('GR_FC_CICLO_INTELIGENTE_V1', null), gravar: (v) => LS.set('GR_FC_CICLO_INTELIGENTE_V1', v), mesclar: mesclarCicloInteligente },
-      GR_FCX_CICLO_JSON: { ler: () => LS.get('GR_FCX_CICLO_V2', null), gravar: (v) => LS.set('GR_FCX_CICLO_V2', v), mesclar: mesclarSecoes, carimba: true },
-      GR_FC_TELEMETRIA_JSON: { ler: () => LS.get('GR_FC_TELEMETRIA_V2', null), gravar: (v) => LS.set('GR_FC_TELEMETRIA_V2', v), mesclar: mesclarTelemetria },
+      GR_FC_CICLO_INTELIGENTE_JSON: { ler: () => LS.get('GR_FC_CICLO_INTELIGENTE_V1', null), gravar: (v) => LS.set('GR_FC_CICLO_INTELIGENTE_V1', v), mesclar: (l, n) => podarCicloInteligenteAntigo_(mesclarCicloInteligente(l, n)) },
+      GR_FCX_CICLO_JSON: { ler: () => LS.get('GR_FCX_CICLO_V2', null), gravar: (v) => LS.set('GR_FCX_CICLO_V2', v), mesclar: (l, n) => podarCicloFcxAntigo_(mesclarSecoes(l, n)), carimba: true },
+      GR_FC_TELEMETRIA_JSON: { ler: () => LS.get('GR_FC_TELEMETRIA_V2', null), gravar: (v) => LS.set('GR_FC_TELEMETRIA_V2', v), mesclar: (l, n) => podarTelemetriaAntiga_(mesclarTelemetria(l, n)) },
       Cartoes_Pendentes_Registro: { ler: () => LS.get('GR_CARTOES_PENDENTES_REGISTRO', null), gravar: (v) => { LS.set('GR_CARTOES_PENDENTES_REGISTRO', v); try { if (typeof carregarRegistroCartoesPendentesLocal_ === 'function') carregarRegistroCartoesPendentesLocal_(); } catch (e) { /* ignora */ } }, mesclar: mesclarItens },
       GR_PREFS_JSON: { ler: () => ({ v: lerPrefsLocais() }), gravar: (d) => aplicarPrefsLocais((d && d.v) || {}), mesclar: mesclarSecoes, carimba: true },
       /* links dos cadernos do TEC Concursos por tópico (botão Resolver) */
@@ -18626,7 +18668,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
   let memoPeriodo = { t: 0, v: null };
   let revCtx = null;
   let qtdAntesRev = null;
-  const TIPOS_REV = ['PDF_BASE', 'CADERNO_ERROS', 'LEI_SECA', 'OMISSAO', 'SELECAO'];
+  const TIPOS_REV = ['PDF_BASE', 'CADERNO_ERROS', 'LEI_SECA', 'OMISSAO', 'SELECAO', 'DECOREBA']; /* (2026-12-07) DECOREBA incluída: Pergunta matriz e Decoreba no padrão novo são gravadas como DECOREBA */
   const cfgRev = (id) => { ciclo.rev = ciclo.rev || {}; return ciclo.rev[id] || { qtd: 1 }; };
 
   function topicoGlobal(nome, materiaPref) {
@@ -23714,6 +23756,13 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
 (function () {
   'use strict';
   window.FC_TIPOS_PERMITIDOS = ['CADERNO_ERROS', 'DECOREBA'];
+  /* (2026-12-07) Só o formato novo: DECOREBA precisa da tag mod-matriz (Pergunta matriz) ou visual-matriz (Decoreba).
+     O banco tem a mesma regra (restrição flashcards_formato_novo_chk). */
+  window.fcCartaoFormatoNovo_ = function (c) {
+    if (!c || window.FC_TIPOS_PERMITIDOS.indexOf(c.tipo) < 0) return false;
+    if (c.tipo === 'DECOREBA') return /(^|[,\s])(mod-matriz|visual-matriz)(?=[,\s]|$)/i.test(String(c.tags || ''));
+    return true;
+  };
 
   const escH = (s) => (typeof esc === 'function' ? esc(s) : String(s == null ? '' : s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])));
   const F = (t) => window.formatarTextoDidaticoEmAula_(String(t || '').replace(/^\s*\*\s+/gm, '• ').replace(/\s+\/\s+(?=(•|✔|✘|Em uma frase|Não confunda|Pergunta-atalho|Resposta))/g, '\n'));
@@ -23848,26 +23897,23 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
     const idTop = (document.getElementById('fcImportDefaultTopico') || {}).value || '';
     const mat = ((typeof ESTADO !== 'undefined' && ESTADO && ESTADO.materias) || []).find((m) => m.id === idMat);
     const top = ((typeof ESTADO !== 'undefined' && ESTADO && ESTADO.topicos) || []).find((t) => t.id === idTop);
-    txtEl.value = `ATUE COMO ELABORADOR DE CARTÕES PARA CONCURSOS (${mat ? mat.nome : 'Matéria'} — ${top ? top.topico : 'Tópico'}).
+    txtEl.value = `FORMATO ÚNICO DOS CARTÕES (desde 07/12/2026) — ${mat ? mat.nome : 'Matéria'} — ${top ? top.topico : 'Tópico'}
 
-FONTE: só a Apostila Aprimorada, cruzada com a Matriz de Incidência (só entra o que é cobrado ou é pegadinha).
-TIPOS PERMITIDOS (só estes 2): CADERNO_ERROS (Certo/Errado) · DECOREBA (prazos, termos técnicos, regras pontuais sem lógica associável).
-PROIBIDO: PDF_BASE, Seleção, Associação, Omissão, Lei Seca.
-DECOREBA: a pergunta é SEMPRE contextualizada no instituto/situação (nunca pergunta seca).
+Os cartões são criados no projeto "Criação de Cartões" (skill cartoes-pergunta-matriz) e gravados direto no banco.
+Só existem estes formatos:
+• Pergunta matriz — tipo DECOREBA com a tag mod-matriz: pergunta de regra, com uma resposta só.
+• Decoreba — tipo DECOREBA com a tag visual-matriz: prazos, listas e números (verso: Resposta, Bizu, Atenção à prova).
+• Caderno de Erros — tipo CADERNO_ERROS.
 
-FORMATO (uma linha por cartão, separador ;): TIPO;FRENTE;VERSO;TAGS
-Frente C/E: até 25 palavras. Decoreba: contexto + pergunta, até 30 palavras.
-VERSO (rótulos separados por " | "; nunca use "|" dentro do texto; grifos obrigatórios em TODOS os campos: **negrito**, ==marca-texto==, __sublinhado__):
-Gabarito: CERTO/ERRADO | Resumo: explicação rápida (até 25 palavras) | Afirmação correta: frase com o trecho corrigido (ou o núcleo verdadeiro) entre [colchetes] | Bizu: claro e autoexplicativo, com as palavras-chave grifadas | Análise: ✔/✘ "trecho" → explicação simples (uma linha por trecho) e "Em uma frase: ..." | Exemplo: caso concreto em 3 parágrafos | Atenção à prova: uma linha por banca ("Cebraspe: ...", "FGV: ...", "Vunesp: ...") + "Para qualquer banca: ..." (síntese transversal, com Pergunta-atalho: e Resposta:) | Fundamento: dispositivo | PDF Base: pág. X | PDF Aprimorado: pág. Y | Termos Jurídicos: termo: definição.
-(Decoreba usa "Resumo:" como resposta e "Explicação:" no lugar de "Análise:"; sem Gabarito.)
-REGRA DO GRIFO ÚNICO: cada trecho recebe UM só grifo. Nunca coloque um grifo dentro de outro nem cruzado com outro: proibido [**x**], **[x]**, **==x==**, ==**x**==, __**x**__, **__x__**. Na Afirmação correta, o trecho corrigido vai só entre [colchetes], sem ** nem == dentro. Lacunas de enunciado: ____ (4 ou mais sublinhados), nunca __.`;
+O formato antigo (Certo/Errado do PDF Base, Seleção, Associação, Omissão e Lei Seca) foi excluído.
+O banco recusa qualquer cartão fora deste padrão.`;
   };
 
   /* ---------- defesa: nenhum cartão de tipo excluído entra no baralho local ---------- */
   function filtrarDeck() {
     try {
       if (typeof FC_DECK !== 'undefined' && Array.isArray(FC_DECK)) {
-        for (let i = FC_DECK.length - 1; i >= 0; i--) if (window.FC_TIPOS_PERMITIDOS.indexOf(FC_DECK[i].tipo) < 0) FC_DECK.splice(i, 1);
+        for (let i = FC_DECK.length - 1; i >= 0; i--) if (!window.fcCartaoFormatoNovo_(FC_DECK[i])) FC_DECK.splice(i, 1);
       }
     } catch (e) { /* sem efeito */ }
   }
@@ -25508,7 +25554,7 @@ REGRA DO GRIFO ÚNICO: cada trecho recebe UM só grifo. Nunca coloque um grifo d
   const $ = (id) => document.getElementById(id);
   const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const tentar = (fn) => { try { return fn(); } catch (e) { console.warn('[Lumen 2 · cartões]', e); return undefined; } };
-  const TIPOS_REV = ['PDF_BASE', 'CADERNO_ERROS', 'LEI_SECA', 'OMISSAO', 'SELECAO'];
+  const TIPOS_REV = ['PDF_BASE', 'CADERNO_ERROS', 'LEI_SECA', 'OMISSAO', 'SELECAO', 'DECOREBA']; /* (2026-12-07) DECOREBA incluída: Pergunta matriz e Decoreba no padrão novo são gravadas como DECOREBA */
   const deck = () => { try { return typeof FC_DECK !== 'undefined' ? (FC_DECK || []) : []; } catch (e) { return []; } };
   const topicos = () => { try { return (ESTADO && ESTADO.topicos) || []; } catch (e) { return []; } };
   const hoje = () => { try { return ESTADO.hojeYMD; } catch (e) { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); } };
