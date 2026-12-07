@@ -11963,6 +11963,10 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
           }
         }
 
+        /* (2026-12-07) quebras de linha: no TXT cada quebra vem escrita como \n (Pergunta matriz depende delas) */
+        frente = frente.replace(/\\n/g, '\n');
+        verso = verso.replace(/\\n/g, '\n');
+
         const tipoDetectado = (tipoSelect !== 'AUTO' && !rawTipo)
           ? tipoSelect
           : identificarTipoCartaoUniversal_(rawTipo, frente, verso, tags, fallbackTipo);
@@ -17340,7 +17344,9 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
   }
 
   function montarTextoExportacao(lista) {
-    return lista.map((c) => [c.tipo, c.frente, c.verso, c.tags].map(flatCSV).join(';')).join('\n');
+    /* (2026-12-07) mantém as quebras de linha como \n, para a reimportação devolver o cartão igual */
+    const celTxt = (v) => String(v == null ? '' : v).replace(/\r?\n/g, '\\n').replace(/;/g, ',').trim();
+    return lista.map((c) => [c.tipo, c.frente, c.verso, c.tags].map(celTxt).join(';')).join('\n');
   }
 
   function exportarCartoes() {
@@ -29484,7 +29490,7 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
     return h;
   }
   function cobranca(txt) {
-    return String(txt || '').split(/\s*;\s*/).filter(Boolean).map((s) => {
+    return String(txt || '').split(/\s*[;,|]\s*/).filter(Boolean).map((s) => {
       const m = s.match(/^(.*?)\s*Q?(\d{5,})\s*$/);
       if (!m) return '<div><span>' + escH(s) + '</span></div>';
       return '<div>' + (m[1] ? '<span>' + escH(m[1]) + '</span>' : '') + '<a href="https://www.tecconcursos.com.br/questoes/' + m[2] + '" target="_blank" rel="noopener">Q' + m[2] + '</a></div>';
