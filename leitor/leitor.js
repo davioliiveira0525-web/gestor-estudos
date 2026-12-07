@@ -131,11 +131,19 @@
   function mesclarMapa(a, b) { const r = {}; new Set(Object.keys(a || {}).concat(Object.keys(b || {}))).forEach((k) => { const x = (a || {})[k], y = (b || {})[k]; r[k] = !x ? y : !y ? x : (Number(x.ts || 0) >= Number(y.ts || 0) ? x : y); }); return r; }
   function mesclarTempo(a, b) { const r = {}; new Set(Object.keys(a || {}).concat(Object.keys(b || {}))).forEach((d) => { const x = (a || {})[d] || {}, y = (b || {})[d] || {}; r[d] = {}; new Set(Object.keys(x).concat(Object.keys(y))).forEach((dev) => { r[d][dev] = Math.max(Number(x[dev] || 0), Number(y[dev] || 0)); }); }); return r; }
   function mesclarHist(a, b) { const m = {}; (a || []).concat(b || []).forEach((h) => { if (h && h.id && (!m[h.id] || Number(h.ms || 0) > Number(m[h.id].ms || 0))) m[h.id] = h; }); return Object.values(m).sort((x, y) => Number(y.ini || 0) - Number(x.ini || 0)).slice(0, 300); }
+  /* (Apostilas, 07/12/2026) a posição mais recente vence, mas a página máxima alcançada nunca diminui */
+  function mesclarPosicao(a, b) {
+    const x = a || {}, y = b || {};
+    const r = Object.assign({}, Number(x.ts || 0) >= Number(y.ts || 0) ? x : y);
+    const mx = Math.max(Number(x.max || 0), Number(y.max || 0), Number(r.pagina || 0));
+    if (mx) r.max = mx;
+    return r;
+  }
   function mesclarEstado(l, n) {
     if (!l) return n; if (!n) return l;
     return Object.assign({}, n, l, {
       anotacoes: mesclarMapa(l.anotacoes, n.anotacoes),
-      posicao: Number((l.posicao || {}).ts || 0) >= Number((n.posicao || {}).ts || 0) ? l.posicao : n.posicao,
+      posicao: mesclarPosicao(l.posicao, n.posicao),
       tempo: mesclarTempo(l.tempo, n.tempo), historico: mesclarHist(l.historico, n.historico),
       caminho_storage: l.caminho_storage || n.caminho_storage, tamanho: l.tamanho || n.tamanho, paginas: l.paginas || n.paginas,
       excluido: Number(l.ts || 0) >= Number(n.ts || 0) ? !!l.excluido : !!n.excluido
@@ -158,7 +166,7 @@
   }
   async function nuvemListar() {
     const c = cli(); if (!c || !(await usuario())) return null;
-    try { const { data, error } = await c.from('leitor_documentos').select('doc_id,nome,origem,materia,topico,caminho_storage,tamanho,paginas,posicao,tempo,anotacoes,excluido,atualizado_em').neq('doc_id', '__config__'); if (error) throw error; return (data || []).map(linhaParaEstado); }
+    try { const { data, error } = await c.from('leitor_documentos').select('doc_id,nome,origem,materia,topico,caminho_storage,tamanho,paginas,posicao,tempo,historico,anotacoes,excluido,atualizado_em').neq('doc_id', '__config__'); if (error) throw error; return (data || []).map(linhaParaEstado); }
     catch (e) { console.warn('[Leitor] lista na nuvem', e); return null; }
   }
   async function nuvemGravar(est) {
@@ -481,7 +489,9 @@
       salvarLocal();
       iniciarCronometro();
       L.vista.focus({ preventScroll: true });
-      if (pos.pagina > 1) aviso('Continuando da página ' + pos.pagina);
+      if (pos.pagina > 1) aviso('Continuando da página ' + pos.pagina + (opts.metaTexto ? ' · ' + opts.metaTexto : ''), 4500);
+      else if (opts.metaTexto) aviso(opts.metaTexto, 4500);
+      avisarProgresso();
       /* garante o PDF na nuvem para abrir em qualquer aparelho */
       garantirNaNuvem(est, blob, tamNuvem);
       salvarNuvemDepois(400);
@@ -598,9 +608,17 @@
     tPos = setTimeout(() => {
       if (!L.est || !L.pdf || !L.aberto || L.raiz.hidden) return;
       const n = paginaAtual();
-      L.est.posicao = { pagina: n, fracao: Math.round(fracaoPagina(n) * 1000) / 1000, zoom: Math.round(L.zoom * 1000) / 1000, modoZoom: L.modoZoom, ts: agora() };
+      const mx = Math.max(n, Number((L.est.posicao || {}).max || 0));
+      L.est.posicao = { pagina: n, max: mx, fracao: Math.round(fracaoPagina(n) * 1000) / 1000, zoom: Math.round(L.zoom * 1000) / 1000, modoZoom: L.modoZoom, ts: agora() };
       salvarLocal(); salvarNuvemDepois(4000);
+      avisarProgresso();
     }, 500);
+  }
+
+  /* (Apostilas) progresso em tempo real para a aba Apostilas e o Cronograma */
+  function avisarProgresso() {
+    if (!L.est) return;
+    try { window.dispatchEvent(new CustomEvent('leitor-pdf-progresso', { detail: { docId: L.est.docId, pagina: (L.est.posicao || {}).pagina, max: (L.est.posicao || {}).max, paginas: L.est.paginas, tempo: L.est.tempo, historico: L.est.historico } })); } catch (e) { /* ignora */ }
   }
 
   /* ------------------------------------------------------------------ salvar */
@@ -1200,7 +1218,7 @@
   function capturarPosicao() {
     if (!L.est || !L.pdf || !L.paginas.length || L.raiz.hidden) return;
     const n = paginaAtual();
-    L.posFinal = { pagina: n, fracao: Math.round(fracaoPagina(n) * 1000) / 1000, zoom: Math.round(L.zoom * 1000) / 1000, modoZoom: L.modoZoom, ts: agora() };
+    L.posFinal = { pagina: n, max: Math.max(n, Number(((L.est && L.est.posicao) || {}).max || 0)), fracao: Math.round(fracaoPagina(n) * 1000) / 1000, zoom: Math.round(L.zoom * 1000) / 1000, modoZoom: L.modoZoom, ts: agora() };
   }
   async function fechar() {
     if (!L.raiz) return;
@@ -1386,8 +1404,24 @@
   window.LeitorPDF = {
     abrir, biblioteca, fechar, idDoCaminho, origemDoNome, configurar: abrirConfig,
     estaAberto: () => !!L.aberto,
+    docAberto: () => (L.aberto && L.est ? L.est.docId : null),
+    /* (Apostilas) estado mesclado de um documento: posição, página máxima, páginas, tempo e sessões */
+    async estado(docId) { if (L.aberto && L.est && L.est.docId === docId) return L.est; return mesclarEstado(await idbGet('estado', docId), await nuvemLer(docId)); },
+    /* registra um documento sem abrir (copia o PDF para o aparelho e a nuvem) */
+    async registrar(opts) {
+      const docId = opts.docId; if (!docId || !opts.arquivo) return null;
+      const est = mesclarEstado(await idbGet('estado', docId), await nuvemLer(docId)) || { docId, anotacoes: {}, posicao: {}, tempo: {}, historico: [] };
+      Object.assign(est, { docId, nome: opts.nome || est.nome, origem: opts.origem || est.origem || 'pasta', materia: opts.materia || est.materia || '', topico: opts.topico || est.topico || '', tamanho: opts.arquivo.size, excluido: false, ts: agora() });
+      if (opts.paginas) est.paginas = opts.paginas;
+      await idbPut('arquivos', docId, opts.arquivo);
+      const p = await nuvemEnviarPdf(docId, opts.arquivo); if (p) { est.caminho_storage = p; est.tamanhoNuvem = opts.arquivo.size; }
+      await idbPut('estado', docId, est); await nuvemGravar(est);
+      return est;
+    },
+    paginasDoArquivo: async (blob) => { const lib = await pdfjs(); const d = await lib.getDocument({ data: new Uint8Array(await blob.arrayBuffer()), isEvalSupported: false }).promise; const n = d.numPages; try { d.destroy(); } catch (e) { /* ignora */ } return n; },
+    textoDaPrimeiraPagina: async (blob, maxPags) => { const lib = await pdfjs(); const d = await lib.getDocument({ data: new Uint8Array(await blob.arrayBuffer()), isEvalSupported: false }).promise; let t = ''; for (let i = 1; i <= Math.min(d.numPages, maxPags || 1); i++) { const pg = await d.getPage(i); const tc = await pg.getTextContent(); t += ' ' + tc.items.map((x) => x.str).join(' '); } const n = d.numPages; try { d.destroy(); } catch (e) { /* ignora */ } return { texto: t, paginas: n }; },
     /* lista rápida de documentos com cópia na nuvem/aparelho (para os links das Pendências) */
-    async documentosSalvos() { const m = {}; (await idbTodos('estado')).forEach((e) => { if (e && e.docId) m[e.docId] = e; }); const n = await nuvemListar(); (n || []).forEach((x) => { m[x.docId] = Object.assign({}, m[x.docId] || {}, x); }); return m; },
+    async documentosSalvos() { const m = {}; (await idbTodos('estado')).forEach((e) => { if (e && e.docId) m[e.docId] = e; }); const n = await nuvemListar(); (n || []).forEach((x) => { m[x.docId] = Object.assign({}, m[x.docId] || {}, mesclarEstado(m[x.docId], x) || x); }); return m; },
     _interno: L, _cfg: () => CFG, _crono: () => CR
   };
   try { window.dispatchEvent(new CustomEvent('leitor-pdf-pronto')); } catch (e) { /* ignora */ }

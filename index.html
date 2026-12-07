@@ -23246,7 +23246,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
     const item = (rot, acao) => '<button type="button" onclick="' + acao + '"><span>' + rot + '</span>' + svg('seta') + '</button>';
     const escuro = document.documentElement.classList.contains('dark');
     el.innerHTML = '<div class="lu-mob-titulo" style="margin-top:4px">Mais</div>' +
-      '<div class="lu-mob-menu">' + item('Hoje · cronograma do dia', "lumenAbrirAbaMob('estudo')") + item('Desempenho', "lumenIrArea('desempenho')") + item('Cronograma completo', "lumenIrArea('organizacao')") + item('Questões (área completa)', "lumenIrArea('questoes')") + item('Gerenciar cartões (criar, importar, análise)', "window.__luAreaCompleta = true; lumenIrArea('cartoes')") + '</div>' +
+      '<div class="lu-mob-menu">' + item('Hoje · cronograma do dia', "lumenAbrirAbaMob('estudo')") + item('Apostilas · leitura e materiais', "lumenIrArea('apostilas')") + item('Desempenho', "lumenIrArea('desempenho')") + item('Cronograma completo', "lumenIrArea('organizacao')") + item('Questões (área completa)', "lumenIrArea('questoes')") + item('Gerenciar cartões (criar, importar, análise)', "window.__luAreaCompleta = true; lumenIrArea('cartoes')") + '</div>' +
       '<div class="lu-mob-menu">' + item('Matérias e tópicos', "lumenIrArea('organizacao'); irParaAba('cadastros')") + item('Configurações de estudo', "lumenIrArea('organizacao'); irParaAba('config')") + item('+ Estudei a teoria hoje', 'abrirModalTeoriaHoje()') + '</div>' +
       '<div class="lu-mob-menu">' + item('Meu perfil e personalização', 'abrirModalPerfil()') + item(escuro ? 'Modo claro' : 'Modo escuro', 'alternarTemaGlobal(); setTimeout(function(){lumenAbrirAbaMob(\'mais\')},50)') + item('Sincronizar agora', 'carregarSistema()') + item('Exportar relatório (.xlsx)', 'exportarRelatorioExcel()') + item('Credenciais Supabase', 'abrirModalConexaoSupabase()') + '</div>';
   }
@@ -25321,6 +25321,8 @@ O banco recusa qualquer cartão fora deste padrão.`;
         let l = '<div class="l2c-apost"><div class="l2c-linha"><div style="min-width:0"><span class="l2-eyebrow" style="color:' + (lei ? 'var(--lu-acento-txt)' : 'var(--lu-acento-txt)') + '">' + (lei ? 'Lei seca' : 'Apostila') + '</span><b style="display:block;font-size:14px' + (feita ? ';text-decoration:line-through;color:var(--lu-txt3)' : '') + '">' + esc(st.nome) + '</b></div>' +
           '<div style="text-align:right">' + (total > 0 ? '<b style="display:block;font-size:15px;font-variant-numeric:tabular-nums">Pág. ' + de + ' a ' + ate + '</b><span style="font-size:12px;color:var(--lu-txt3)">' + q + ' páginas</span>' : '<span class="l2-sub">sem contagem de páginas</span>') + '</div>' +
           (editando ? '<span></span>' : '<button type="button" class="l2-btn l2-btn-sm" data-cel="' + i + '" data-marcar="' + (!feita) + '">' + (feita ? 'Desfazer' : 'Concluir') + '</button>') + '</div>';
+        /* (07/12/2026) leitura direto do cronograma: Começar/Continuar de onde parou, progresso e tempo (aba Apostilas) */
+        if (!editando && window.APOST && window.APOST.htmlLinhaCron) l += tentar(() => window.APOST.htmlLinhaCron(m, p, st, i, total > 0 ? de : 0, total > 0 ? ate : 0)) || '';
         if (editando) {
           l += '<div class="l2c-ajuste"><label><span>1. Total da apostila</span><input type="number" min="0" value="' + total + '" data-tot="' + i + '" aria-label="Total de páginas da apostila"> <span>páginas · dividida em ' + n + (n === 1 ? ' parte' : ' partes') + ' automaticamente</span></label>' +
             (total > 0 ? '<div class="r"><span>2. Hoje li até a pág.</span><button type="button" class="l2-btn l2-btn-sm l2-btn-ico" style="width:36px" data-menos="' + i + '" aria-label="Uma página a menos">−</button><input type="number" min="' + de + '" value="' + ate + '" data-ate="' + i + '" aria-label="Página em que parou hoje"><button type="button" class="l2-btn l2-btn-sm l2-btn-ico" style="width:36px" data-mais="' + i + '" aria-label="Uma página a mais">+</button>' +
@@ -25342,13 +25344,13 @@ O banco recusa qualquer cartão fora deste padrão.`;
         '<span style="font-size:13px;font-weight:700;color:#F5222D">META ' + esc(m.numeroMeta) + ' · PARTE ' + (p + 1) + ' DE ' + n + '</span>' +
         '<b style="font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.15;font-variant-numeric:tabular-nums">' + destaque + '</b><span style="font-size:13px;color:#98A0B3">' + sub + '</span>' +
         '<div style="margin-top:10px;padding-top:12px;border-top:1px solid #1A1E2B;display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:#AEB5C6">Matéria e semana em curso</span><b style="font-size:16px">' + esc(m.materia) + '</b><span style="font-size:13px;color:#AEB5C6">Semana ' + String(m.numeroSemana).padStart(2, '0') + ' de 50 · ' + esc(m.topico || '') + '</span></div></div>' +
-        '<div style="flex:999 1 420px;min-width:0;padding:20px 24px;display:flex;flex-direction:column;gap:12px"><h2 class="l2-h2">Apostilas de hoje</h2>' +
+        '<div style="flex:999 1 420px;min-width:0;padding:20px 24px;display:flex;flex-direction:column;gap:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 class="l2-h2">Leitura de hoje · apostilas</h2>' + (window.APOST && window.APOST.htmlResumoCron ? (tentar(() => window.APOST.htmlResumoCron(m, p, itens.map(({ st }) => st))) || '') : '') + '</div>' +
         '<div style="border:1px solid var(--lu-borda);border-radius:12px;overflow:hidden">' + (linhas || '<div class="l2-vazio">Nenhuma apostila nesta parte.</div>') +
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;background:var(--lu-sup2)"><span style="font-size:13px;font-weight:600;color:var(--lu-txt2)">Total da leitura de hoje</span><b style="font-size:16px;font-variant-numeric:tabular-nums">' + totalHoje + ' páginas</b></div></div>' +
         (leiSeca && !itens.some(({ st }) => st.categoria === 'LEI_SECA') ? '<div style="padding:10px 12px;border-radius:10px;background:var(--lu-sup2)"><span style="display:block;font-size:12px;color:var(--lu-txt2)">Lei seca do dia</span><b style="font-size:14px">' + esc(leiSeca) + '</b></div>' : '') +
         '<div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;align-items:center">' +
         (editando ? '<span class="l2-sub" style="flex:1">Leu mais ou menos hoje? As próximas partes se ajustam sozinhas.</span><button type="button" class="l2-btn" id="l2cCancelar">Cancelar</button><button type="button" class="l2-btn l2-btn-pri" id="l2cSalvar">Salvar páginas</button>'
-          : '<button type="button" class="l2-btn" id="l2cAjustar">Ajustar páginas</button>' + (parteFeita(m, p) ? '<span class="l2-pill ok" style="width:auto;padding:6px 12px">✓ Leitura de hoje concluída</span>' : '<button type="button" class="l2-btn l2-btn-pri" id="l2cConcluirTudo">Concluir leitura de hoje · ' + totalHoje + ' páginas</button>')) +
+          : '<button type="button" class="l2-btn" id="l2cAjustar">Ajustar páginas</button>' + (parteFeita(m, p) ? '<span class="l2-pill ok" style="width:auto;padding:6px 12px">✓ Leitura de hoje concluída</span>' : '<button type="button" class="l2-btn" id="l2cConcluirTudo" title="Opcional: a leitura pelo leitor marca a apostila sozinha ao chegar na página da meta">Concluir leitura de hoje · ' + totalHoje + ' páginas</button>')) +
         '</div></div></div></section>';
     } else {
       h += '<section class="l2-card" style="margin-bottom:14px"><div class="l2-vazio">Nenhuma leitura programada para hoje.</div></section>';
@@ -26452,8 +26454,8 @@ html:not(.dark) .pl-mini { background: #FFFFFF; border-color: #e6e4dd; color: #1
   }
 
   /* ---------------- 2) transição entre abas ---------------- */
-  const NOMES = { hoje: 'HOJE', organizacao: 'CRONOGRAMA', questoes: 'QUESTÕES', cartoes: 'CARTÕES', desempenho: 'DESEMPENHO', ajustes: 'AJUSTES', agenda: 'AGENDA' };
-  const AREAS = { hoje: 'l2-area-hoje', ajustes: 'l2-area-ajustes', organizacao: 'area-organizacao', questoes: 'area-questoes', cartoes: 'area-cartoes', desempenho: 'area-desempenho', agenda: 'area-agenda' };
+  const NOMES = { hoje: 'HOJE', organizacao: 'CRONOGRAMA', apostilas: 'APOSTILAS', questoes: 'QUESTÕES', cartoes: 'CARTÕES', desempenho: 'DESEMPENHO', ajustes: 'AJUSTES', agenda: 'AGENDA' };
+  const AREAS = { hoje: 'l2-area-hoje', ajustes: 'l2-area-ajustes', organizacao: 'area-organizacao', apostilas: 'area-apostilas', questoes: 'area-questoes', cartoes: 'area-cartoes', desempenho: 'area-desempenho', agenda: 'area-agenda' };
   const t0 = Date.now();
   let areaAtual = null, ultimaTransicao = 0;
 
@@ -30258,7 +30260,7 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
     timerNuvem = setTimeout(async () => {
       const c = cli(); if (!c) { status('Salvo no aparelho'); return; }
       try {
-        const { error } = await c.from('configuracoes').upsert({ chave: CHAVE, valor: JSON.stringify(REG), descricao: 'Pendência de materiais (cartões)' }, { onConflict: 'chave' });
+        const { error } = await c.from('configuracoes').upsert({ chave: CHAVE, valor: JSON.stringify(REG), descricao: 'Pendência de materiais (aba Apostilas)' }, { onConflict: 'user_id,chave' });
         if (error) throw error; status('Salvo');
       } catch (e) { console.warn('pendência de materiais', e); status('Sem conexão: salvo no aparelho'); }
     }, 700);
@@ -30458,6 +30460,40 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
       '<div class="pmat-filtros" role="group" aria-label="Filtrar">' + [['todos', 'Todos'], ['pend', 'Pendentes'], ['ok', 'Completos']].map(([v, r]) => '<button type="button" class="pmat-chip" data-f="' + v + '" aria-pressed="' + (FILTRO === v) + '">' + r + '</button>').join('') + '<span class="pmat-status" aria-live="polite"></span></div>' +
       htmlTabela();
   }
+  /* (07/12/2026) a lista saiu da tela de Cartões e vive na aba Apostilas › Pendências */
+  function ligarEventos(f) {
+    if (f.__pmat) return; f.__pmat = true;
+    f.addEventListener('click', (e) => {
+      if (e.target.closest('#pmatConectar')) { conectar(); return; }
+      if (e.target.closest('#pmatAutorizar')) { autorizar(); return; }
+      if (e.target.closest('#pmatLer')) { lerPasta(); return; }
+      const fb = e.target.closest('[data-f]'); if (fb && f.contains(fb)) { FILTRO = fb.dataset.f; render(); return; }
+      const ab = e.target.closest('[data-abrir]'); if (ab) { const [id, k, i] = ab.dataset.abrir.split('|'); abrirArquivo(id, k, Number(i)); return; }
+      const ck = e.target.closest('[data-ck]'); if (ck) { const [id, k] = ck.dataset.ck.split('|'); alterar(id, (it) => { it[k] = !it[k]; }); }
+    });
+    f.addEventListener('change', (e) => { const d = e.target.dataset; if (d.data) { const it = item(d.data); it.data = e.target.value; it.em = Date.now(); gravar(); } });
+    f.addEventListener('input', (e) => {
+      const d = e.target.dataset; if (!d.obs) return;
+      clearTimeout(e.target.__t); e.target.__t = setTimeout(() => { const it = item(d.obs); it.obs = e.target.value.trim(); it.em = Date.now(); gravar(); }, 600);
+    });
+  }
+  let jaCarregouAba = false;
+  window.pmatRenderEm = async function (el) {
+    if (!el) return;
+    if (!el.querySelector('#pmatCorpo')) el.innerHTML = '<div id="pmatCorpo"></div>';
+    ligarEventos(el);
+    await carregarHandle();
+    render();
+    atualizarSalvos().then(render);
+    if (!jaCarregouAba) { jaCarregouAba = true; if (PASTA && PERM === 'granted') await lerPasta(); await carregarNuvem(); render(); }
+  };
+  window.pmatPendentes = () => pendentes();
+  window.pmatTopicos = () => TOP.slice();
+  window.pmatLerPasta = () => lerPasta();
+  window.pmatPasta = async () => { await carregarHandle(); if (PASTA && PERM !== 'granted') { try { PERM = await PASTA.queryPermission({ mode: 'read' }); } catch (e) { /* ignora */ } } return { handle: PASTA, perm: PERM, suporta: suportaPasta() }; };
+  window.pmatAutorizar = () => autorizar();
+  window.pmatTrocarPasta = () => conectar();
+  window.pmatRender = () => render();
   function garantirDialogo() {
     let f = $('pmatFundo'); if (f) return f;
     f = document.createElement('div'); f.id = 'pmatFundo'; f.className = 'pmat-fundo'; f.hidden = true;
@@ -30496,10 +30532,13 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
     await carregarNuvem(); render(); atualizarBotao();
   }
   function fechar() { const f = $('pmatFundo'); if (f) f.hidden = true; if (focoAntes && focoAntes.focus) focoAntes.focus(); }
-  window.pmatAbrir = abrir;
+  window.pmatAbrir = function () { if (window.APOST && window.APOST.irPara) window.APOST.irPara('pendencias'); else abrir(); };
 
   /* ---------- botão na tela de Cartões (ao lado de "Marcados" e "+ Criar cartão") ---------- */
   function atualizarBotao() {
+    if (window.APOST && window.APOST.atualizarSelo) window.APOST.atualizarSelo();
+    return;
+    /* eslint-disable no-unreachable */
     const box = $('l2Cart'); if (!box) return;
     const acoes = box.querySelector('.l2-acoes'); if (!acoes) return;
     let b = $('pmatBtnTela');
@@ -30519,9 +30558,9 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
     }
   }
   function instalar() {
-    new MutationObserver(() => { if ($('l2Cart') && (!$('pmatBtnTela') || !$('lpdfBtnTela'))) atualizarBotao(); }).observe(document.body, { childList: true, subtree: true });
-    atualizarBotao();
-    setTimeout(async () => { await carregarNuvem(); atualizarBotao(); }, 3000);
+    /* (07/12/2026) Pendência de materiais e Leitor de PDF saíram da tela de Cartões: agora ficam na aba Apostilas */
+    ['pmatBtnTela', 'lpdfBtnTela'].forEach((id) => { const b = $(id); if (b) b.remove(); });
+    setTimeout(async () => { await carregarNuvem(); render(); if (window.APOST && window.APOST.atualizarSelo) window.APOST.atualizarSelo(); }, 3000);
   }
   if (document.readyState === 'complete') setTimeout(instalar, 60); else window.addEventListener('load', () => setTimeout(instalar, 60));
 })();
@@ -30529,5 +30568,8 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
 
 <!-- LEITOR DE PDF (07/12/2026): módulo próprio em leitor/leitor.js (pdf.js local em leitor/pdfjs) -->
 <script src="leitor/leitor.js" defer></script>
+<!-- APOSTILAS (07/12/2026): central de apostilas, leitura com retomada automática, tempo de leitura,
+     pendências de materiais e análise contínua da pasta Dedicação Delta — módulo em apostilas/apostilas.js -->
+<script src="apostilas/apostilas.js" defer></script>
 </body>
 </html>
