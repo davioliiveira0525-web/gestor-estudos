@@ -38,7 +38,10 @@
         if (f.nodeType === 3) return;
         if (f.nodeType !== 1 || !OK[f.tagName]) { f.replaceWith(document.createTextNode(f.textContent || '')); return; }
         const cor = f.style && f.style.color; const deco = f.style && f.style.textDecoration; const fcor = f.getAttribute('color');
+        const fbp = f.getAttribute('data-fbp'); const fbw = f.style && f.style.fontWeight;
         Array.from(f.attributes).forEach((a) => f.removeAttribute(a.name));
+        if (fbp && /^[\w-]+$/.test(fbp)) f.setAttribute('data-fbp', fbp); // marca dos pontos copiados do checklist
+        if (fbw) f.style.fontWeight = fbw;
         if (cor) f.style.color = cor;
         if (deco) f.style.textDecoration = deco;
         if (fcor && /^#?[0-9a-z]+$/i.test(fcor)) f.setAttribute('color', fcor);
@@ -96,7 +99,27 @@
   #fbx .fb-aviso{background:#3a2a06;color:#f7c948;border-radius:8px;padding:8px 12px;font-size:13px;margin-bottom:10px}
   #fbx .papel-html{background:#fdfcf8;color:#111;border-radius:10px;padding:22px 26px;font-size:16px;line-height:1.6;min-height:40vh;outline:none}
   #fbx label.fb-chk{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:#cfd4de}
+  /* checklist do bizuário (lado a lado com a folha) */
+  #fbx .fb-lista{max-height:calc(100vh - 150px);overflow:auto;padding-right:4px}
+  @media (max-width:900px){#fbx .fb-lista{max-height:none}}
+  #fbx .fb-item{display:flex;gap:10px;align-items:flex-start;border-top:1px solid #232937;padding:9px 6px;border-radius:6px}
+  #fbx .fb-item.ok{background:rgba(31,122,74,.12)}
+  #fbx .fb-item.ok .tt{color:#9fe3bd}
+  #fbx .fb-item.ver{background:rgba(200,30,30,.14)}
+  #fbx .fb-item.ver .tt,#fbx .fb-item.ver .ct{color:#ff9b9b}
+  #fbx .fb-item .tx{flex:1;min-width:0}
+  #fbx .fb-item .tt{font-weight:700;font-size:13.5px}
+  #fbx .fb-item .ct{font-size:13px;color:#c9ced8;margin-top:3px;white-space:pre-wrap}
+  #fbx .fb-mk{display:flex;gap:6px;flex-shrink:0}
+  #fbx .fb-mk button{width:36px;height:36px;border-radius:8px;border:1.5px solid #3a4152;background:#1c2230;color:#8a93a4;display:flex;align-items:center;justify-content:center;padding:0}
+  #fbx .fb-mk button svg{width:18px;height:18px}
+  #fbx .fb-mk button.b-ok.on{background:#1f7a4a;border-color:#1f7a4a;color:#fff}
+  #fbx .fb-mk button.b-ver.on{background:#c81e1e;border-color:#c81e1e;color:#fff}
+  #fbx .fb-mk button.b-ok:hover{border-color:#1f7a4a}
+  #fbx .fb-mk button.b-ver:hover{border-color:#c81e1e}
   `;
+  const ICO_OK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  const ICO_VER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 6.5v7"/><circle cx="12" cy="17.6" r="0.6" fill="currentColor"/></svg>';
 
   /* ------------------------------------------------------------------ estado do módulo */
   let RAIZ = null;
@@ -251,24 +274,27 @@
     if (!S.pontos.length) return rascunhoDe(S.folha.idTopico)
       ? '<p class="fb-aviso">Há um rascunho de bizuário para este tópico. Clique em "Editar bizuário", confira os pontos com a apostila e salve: a lista aparece aqui.</p>'
       : '<p class="fb-aviso">Este tópico ainda não tem bizuário em pontos. Corrija pelo PDF do bizuário e cadastre os pontos em "Editar bizuário".</p>';
+    /* Checklist: check = lembrei/domino; vermelho = não lembrei ou tenho dificuldade (vai para a folha em vermelho).
+       Marcações "parcial" de folhas antigas aparecem como vermelho. */
     let cap = null; const m = S.folha.marcacoes || {};
     return S.pontos.map((p) => {
       let h = '';
       if (p.capitulo !== cap) { cap = p.capitulo; h += '<div class="fb-cap">' + esc(cap) + '</div>'; }
       const v = m[p.id] || '';
-      h += '<div class="fb-ponto"><div class="tt">' + esc(p.titulo || '(sem título)') + '</div>' + (p.conteudo ? '<div class="ct">' + esc(p.conteudo) + '</div>' : '') +
-        '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><div class="fb-seg" role="group" aria-label="Como você lembrou este ponto">' +
-        '<button type="button" data-fb="marca" data-id="' + p.id + '" data-v="lembrei" class="' + (v === 'lembrei' ? 'on-l' : '') + '">Lembrei</button>' +
-        '<button type="button" data-fb="marca" data-id="' + p.id + '" data-v="parcial" class="' + (v === 'parcial' ? 'on-p' : '') + '">Parcial</button>' +
-        '<button type="button" data-fb="marca" data-id="' + p.id + '" data-v="esqueci" class="' + (v === 'esqueci' ? 'on-e' : '') + '">Esqueci</button></div>' +
-        '<button type="button" class="fb-btn" style="min-height:32px;padding:5px 10px;font-size:12px" data-fb="inserir" data-id="' + p.id + '">Inserir em vermelho</button></div></div>';
+      const ok = v === 'lembrei'; const ver = v === 'esqueci' || v === 'parcial';
+      h += '<div class="fb-item' + (ok ? ' ok' : ver ? ' ver' : '') + '"><div class="fb-mk" role="group" aria-label="Marcação do ponto">' +
+        '<button type="button" class="b-ok' + (ok ? ' on' : '') + '" data-fb="marca" data-id="' + p.id + '" data-v="lembrei" aria-pressed="' + ok + '" title="Lembrei / domino">' + ICO_OK + '</button>' +
+        '<button type="button" class="b-ver' + (ver ? ' on' : '') + '" data-fb="marca" data-id="' + p.id + '" data-v="esqueci" aria-pressed="' + ver + '" title="Não lembrei / dificuldade: vai para a folha em vermelho">' + ICO_VER + '</button></div>' +
+        '<div class="tx"><div class="tt">' + esc(p.titulo || '(sem título)') + '</div>' + (p.conteudo ? '<div class="ct">' + esc(p.conteudo) + '</div>' : '') + '</div></div>';
       return h;
     }).join('');
   }
   function resumoHTML() {
     const r = calcular();
+    const m = S.folha.marcacoes || {};
+    const nVer = S.pontos.filter((p) => m[p.id] === 'esqueci' || m[p.id] === 'parcial').length;
     return '<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><span class="fb-pct">' + r.pct.toFixed(0) + '%</span><span class="fb-muted">' +
-      String(r.lembrados).replace('.', ',') + ' de ' + r.total + ' pontos lembrados · ' + r.marcados + ' de ' + r.total + ' marcados</span></div>';
+      String(r.lembrados).replace('.', ',') + ' de ' + r.total + ' com check · ' + nVer + ' em vermelho · ' + (r.total - r.marcados) + ' sem marcar</span></div>';
   }
   async function telaCorrecao() {
     try { await carregarPontos(S.folha.idTopico); } catch (e) { S.pontos = []; }
@@ -280,13 +306,13 @@
       '<button type="button" class="fb-btn fb-pri" data-fb="salvar">Salvar correção</button>',
       (rasc ? '<div class="fb-aviso">Este bizuário é um rascunho: confira os pontos com a sua apostila e ajuste em "Editar bizuário".</div>' : '') +
       '<div class="fb-grid"><div>' +
-      '<p class="fb-muted" style="margin:0 0 8px">Tempo escrevendo: ' + mmss(S.folha.segundos || 0) + '. Com a caneta vermelha ligada, o que você digitar fica em vermelho. Selecione um trecho e use "Riscar errado" para marcar o que estava errado.</p>' +
+      '<p class="fb-muted" style="margin:0 0 8px">Tempo escrevendo: ' + mmss(S.folha.segundos || 0) + '. O que você marcar em vermelho no bizuário entra sozinho no fim da folha, em "Para revisar". Com a caneta vermelha ligada, o que você digitar fica em vermelho. Selecione um trecho e use "Riscar errado" para marcar o que estava errado.</p>' +
       '<div id="fbCorrecao" class="papel-html" contenteditable="true" spellcheck="false" aria-label="Folha para correção">' + limparHTML(S.folha.correcao) + '</div>' +
       '<div class="fb-card" style="margin-top:12px"><div style="font-weight:700;margin-bottom:6px">Observações</div>' +
       '<textarea id="fbObs" class="fb-obs" rows="4" placeholder="O que confundi, o que preciso rever, ligações que faltaram…">' + esc(S.folha.observacoes || '') + '</textarea></div>' +
       '</div><div><div class="fb-card"><div id="fbResumo">' + resumoHTML() + '</div>' +
-      '<div class="fb-muted" style="margin-top:4px">Marque cada ponto do bizuário. Parcial vale meio ponto.</div>' +
-      '<div id="fbPontos">' + blocoPontos() + '</div></div></div></div>');
+      '<div class="fb-muted" style="margin-top:4px">Leia cada ponto. Check: lembrei ou domino. Vermelho: não lembrei ou tenho dificuldade (vai para a folha). Clique de novo para desmarcar.</div>' +
+      '<div id="fbPontos" class="fb-lista">' + blocoPontos() + '</div></div></div></div>');
     const ed = document.getElementById('fbCorrecao');
     ed.addEventListener('paste', (e) => { e.preventDefault(); const t = (e.clipboardData || window.clipboardData).getData('text'); document.execCommand('insertText', false, t); });
     ed.addEventListener('focus', aplicarCaneta);
@@ -307,16 +333,45 @@
     const sel = window.getSelection(); if (!sel || sel.isCollapsed || !ed.contains(sel.anchorNode)) { aviso('Selecione o trecho errado na folha antes de riscar.', true); return; }
     try { document.execCommand('styleWithCSS', false, true); document.execCommand('strikeThrough'); } catch (e) { /* ignora */ }
   }
+  /* Ponto marcado em vermelho no checklist = cópia automática no fim da folha, na seção "Para revisar",
+     na ordem do bizuário. Desmarcou ou trocou para check = a cópia sai da folha. */
+  function sincronizarVermelho(id, ligar) {
+    const ed = document.getElementById('fbCorrecao'); if (!ed) return;
+    const p = S.pontos.find((x) => x.id === id); if (!p) return;
+    const atual = ed.querySelector('[data-fbp="p-' + id + '"]');
+    if (ligar) {
+      if (atual) return;
+      let cab = ed.querySelector('[data-fbp="cab"]');
+      if (!cab) {
+        const esp = document.createElement('div'); esp.setAttribute('data-fbp', 'esp'); esp.appendChild(document.createElement('br'));
+        cab = document.createElement('div'); cab.setAttribute('data-fbp', 'cab'); cab.style.color = '#c81e1e'; cab.style.fontWeight = '700';
+        cab.textContent = 'Para revisar';
+        ed.appendChild(esp); ed.appendChild(cab);
+      }
+      const d = document.createElement('div'); d.setAttribute('data-fbp', 'p-' + id); d.style.color = '#c81e1e';
+      d.textContent = '• ' + (p.titulo ? p.titulo + (p.conteudo ? ': ' : '') : '') + (p.conteudo || '');
+      // mantém a ordem do bizuário: entra antes do próximo ponto vermelho que já está na folha
+      const pos = S.pontos.findIndex((x) => x.id === id);
+      let antes = null;
+      for (let i = pos + 1; i < S.pontos.length && !antes; i++) antes = ed.querySelector('[data-fbp="p-' + S.pontos[i].id + '"]');
+      if (antes) antes.parentNode.insertBefore(d, antes); else ed.appendChild(d);
+    } else {
+      if (atual) atual.remove();
+      if (!ed.querySelector('[data-fbp^="p-"]')) ed.querySelectorAll('[data-fbp="cab"],[data-fbp="esp"]').forEach((n) => n.remove());
+    }
+    S.folha.correcao = limparHTML(ed.innerHTML);
+  }
   function inserirPonto(id) {
-    const p = S.pontos.find((x) => x.id === id); const ed = document.getElementById('fbCorrecao'); if (!p || !ed) return;
-    const span = document.createElement('div'); span.style.color = '#c81e1e';
-    span.textContent = (p.titulo ? p.titulo + ': ' : '') + (p.conteudo || '');
-    ed.appendChild(span);
-    if (!S.folha.marcacoes[id]) marcar(id, 'esqueci');
+    S.folha.marcacoes = S.folha.marcacoes || {};
+    if (S.folha.marcacoes[id] !== 'esqueci') marcar(id, 'esqueci'); else sincronizarVermelho(id, true);
   }
   function marcar(id, v) {
     S.folha.marcacoes = S.folha.marcacoes || {};
-    if (S.folha.marcacoes[id] === v) delete S.folha.marcacoes[id]; else S.folha.marcacoes[id] = v;
+    const antes = S.folha.marcacoes[id];
+    const mesmo = antes === v || (v === 'esqueci' && antes === 'parcial');
+    if (mesmo) delete S.folha.marcacoes[id]; else S.folha.marcacoes[id] = v;
+    const novo = S.folha.marcacoes[id];
+    sincronizarVermelho(id, novo === 'esqueci' || novo === 'parcial');
     const box = document.getElementById('fbPontos'); const sc = box ? box.scrollTop : 0;
     if (box) box.innerHTML = blocoPontos();
     if (box) box.scrollTop = sc;
