@@ -30545,6 +30545,8 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
     return out;
   };
   window.pmatObterArquivo = obterArquivoDoCaminho;
+  /* (08/12/2026) Painel de ideias: caminhos dos arquivos de um tópico, por tipo (a, b, m, o, t) */
+  window.pmatArquivosDoTopico = (id) => { const a = arquivosDe(id); const o = {}; Object.keys(a).forEach((k) => { o[k] = (a[k] || []).slice(); }); return o; };
   window.pmatEstadoPasta = () => ({ suporta: suportaPasta(), conectada: !!PASTA, autorizada: !!(PASTA && PERM === 'granted') });
   window.pmatConectarPasta = async () => { await carregarHandle(); if (PASTA) await autorizar(); else await conectar(); };
   async function abrirArquivo(id, tipo, idx) {
@@ -30754,5 +30756,7 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
 <!-- FOLHA EM BRANCO + BIZUÁRIO EM PONTOS (08/12/2026): módulo em folha/folha.js (tabelas folhas e bizuario_pontos) -->
 <script src="folha/rascunhos.js" defer></script>
 <script src="folha/folha.js" defer></script>
+<!-- PAINEL DE IDEIAS (08/12/2026): folha em branco em mapa de ideias, fala pelo Gemini e correção por IA (tabelas paineis e painel_fontes) -->
+<script src="folha/painel.js" defer></script>
 </body>
 </html>

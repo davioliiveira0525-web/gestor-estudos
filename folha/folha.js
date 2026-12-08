@@ -192,11 +192,12 @@
       return '<tr><td>' + (i + 1) + '</td><td><div style="font-weight:600">' + esc(t.topico) + '</div><div class="fb-muted">' + esc(t.materia) + ' · ' + t.banco + ' questões no banco</div></td>' +
         '<td>' + sit + '</td><td>' + ult + '</td><td>' + piz + '</td><td><div class="fb-acts">' +
         '<button type="button" class="fb-btn fb-pri" data-fb="nova" data-id="' + esc(t.id) + '">Nova folha</button>' +
+        '<button type="button" class="fb-btn fb-pri" data-fb="painelideias" data-id="' + esc(t.id) + '" title="Folha em branco em mapa de ideias, com fala e correção por IA">Painel</button>' +
         '<button type="button" class="fb-btn" data-fb="biz" data-id="' + esc(t.id) + '">Bizuário</button>' +
         '<button type="button" class="fb-btn" data-fb="hist" data-id="' + esc(t.id) + '">Histórico</button></div></td></tr>';
     }).join('');
     tela('Folha em Branco', '',
-      '<p class="fb-muted" style="margin:0 0 12px">Ordem do Gestor: tópicos com mais questões no banco primeiro. Na revisão: <b>folha</b> (sozinho) → <b>correção</b> (bizuário, caneta vermelha) → <b>questões</b> → <b>cartões dos erros</b>.</p>' +
+      '<p class="fb-muted" style="margin:0 0 12px">Ordem do Gestor: tópicos com mais questões no banco primeiro. Na revisão: <b>folha</b> (sozinho) → <b>correção</b> (bizuário, caneta vermelha) → <b>questões</b> → <b>cartões dos erros</b> <b>Painel</b>: a mesma folha em mapa de ideias ligadas, com fala e correção pela IA.</p>' +
       '<div class="fb-card" style="padding:0;overflow-x:auto"><table><thead><tr><th>#</th><th>Tópico</th><th>Revisão</th><th>Última folha</th><th>Bizuário</th><th></th></tr></thead><tbody>' + linhas + '</tbody></table></div>');
   }
 
@@ -520,6 +521,7 @@
     if (a === 'fechar') { if (S.timer && !confirm('Fechar a folha? O texto fica guardado como rascunho neste aparelho.')) return; fechar(); }
     else if (a === 'painel') painel();
     else if (a === 'nova') nova({ idTopico: id });
+    else if (a === 'painelideias') { const t = topicoPorId(id); if (t && window.PainelIdeias) window.PainelIdeias.abrir({ idTopico: t.id, materia: t.materia, topico: t.topico }); }
     else if (a === 'biz') bizuario(id, false);
     else if (a === 'bizeditar') { salvarRascunhoCorrecao(); bizuario(id, true); }
     else if (a === 'bizsalvar') salvarBizuario(id);
