@@ -52,18 +52,20 @@
   #pnx *{box-sizing:border-box}
   #pnx button{font:inherit;cursor:pointer}
   #pnx .px-top{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid #262b36;background:#12151c;flex-wrap:wrap;position:relative;z-index:5}
-  #pnx .px-tit{flex:1;min-width:170px;line-height:1.15}
+  #pnx .px-tit{flex:1;min-width:120px;line-height:1.15;overflow:hidden}
+  #pnx .px-tit b,#pnx .px-tit small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #pnx .px-tit b{display:block;font-size:15px}
   #pnx .px-tit small{color:#9aa3b2;font-size:11.5px}
-  #pnx .px-btn{border:1px solid #333a48;background:#1c2230;color:#e7e9ee;border-radius:8px;padding:7px 11px;font-size:12.5px;font-weight:600;min-height:34px;display:inline-flex;align-items:center;gap:6px}
+  #pnx .px-btn{border:1px solid #333a48;background:#1c2230;color:#e7e9ee;border-radius:8px;padding:7px 9px;font-size:12.5px;font-weight:600;min-height:34px;display:inline-flex;align-items:center;gap:6px}
   #pnx .px-btn:hover{background:#252d3e}
   #pnx .px-btn svg{width:16px;height:16px}
   #pnx .px-pri{background:#2b5bd7;border-color:#2b5bd7;color:#fff}
   #pnx .px-pri:hover{background:#2450bf}
   #pnx .px-rec{background:#c81e1e;border-color:#c81e1e;color:#fff;animation:pxPulso 1.1s ease-in-out infinite}
+  @media (max-width:1500px){#pnx .px-tipos button kbd{display:none}}
   @keyframes pxPulso{50%{box-shadow:0 0 0 6px rgba(200,30,30,.25)}}
   #pnx .px-tipos{display:inline-flex;border:1px solid #333a48;border-radius:8px;overflow:hidden}
-  #pnx .px-tipos button{border:0;border-right:1px solid #2a3040;background:#1c2230;color:#cfd4de;padding:6px 9px;font-size:12px;font-weight:600;min-height:34px}
+  #pnx .px-tipos button{border:0;border-right:1px solid #2a3040;background:#1c2230;color:#cfd4de;padding:6px 7px;font-size:11.5px;font-weight:600;min-height:34px}
   #pnx .px-tipos button:last-child{border-right:0}
   #pnx .px-tipos button.on{background:#e7e9ee;color:#111}
   #pnx .px-tipos button kbd{font:inherit;font-size:10px;opacity:.55;margin-right:3px}
@@ -176,6 +178,40 @@
   #pnx .px-dlg td,#pnx .px-dlg th{padding:7px 6px;border-bottom:1px solid #232937;text-align:left}
   #pnx .px-ocup{position:absolute;inset:0;background:rgba(246,242,231,.72);display:flex;align-items:center;justify-content:center;z-index:35}
   #pnx .px-ocup div{background:#12151c;color:#e7e9ee;padding:14px 18px;border-radius:10px;font-size:14px;max-width:420px;text-align:center;line-height:1.5}
+  /* materiais da correção (lado esquerdo) */
+  #pnx .px-mat{position:absolute;left:0;top:0;bottom:0;width:300px;background:#fffdf7;color:#111;border-right:1px solid #d6ceb8;box-shadow:8px 0 24px rgba(0,0,0,.08);overflow:auto;padding:12px 14px 16px;z-index:24;user-select:text;display:none;font-size:13px}
+  #pnx .px-palco.mat-on .px-mat{display:block}
+  #pnx .px-palco.mat-on .px-dica{left:312px;max-width:calc(100% - 450px)}
+  #pnx .px-mat-cab{display:flex;align-items:center;justify-content:space-between;margin-bottom:2px}
+  #pnx .px-mat-cab b{font-size:14.5px}
+  #pnx .px-mat-x{border:0;background:transparent;font-size:20px;line-height:1;color:#555;padding:2px 6px}
+  #pnx .px-mat-msg{color:#555;font-size:12px;line-height:1.45;margin:4px 0 8px}
+  #pnx .px-mat-msg .verm{color:#c81e1e;font-weight:700}
+  #pnx .px-slot{border:1px solid #e2dccb;border-radius:9px;padding:8px 9px;margin:7px 0;background:#fff}
+  #pnx .px-slot.pend{border-color:#efc2c2;background:#fff8f8}
+  #pnx .px-slot-cab{display:flex;align-items:center;gap:8px}
+  #pnx .px-slot-cab .esp{flex:1;min-width:0;line-height:1.25}
+  #pnx .px-slot-cab small{display:block;color:#777;font-size:11px}
+  #pnx .px-slot.pend .px-slot-cab small{color:#c81e1e;font-weight:600}
+  #pnx .px-dot{width:9px;height:9px;border-radius:50%;background:#1f7a4a;flex-shrink:0}
+  #pnx .px-slot.pend .px-dot{background:#c81e1e}
+  #pnx .px-mat-btn{border:1px solid #c9c0a8;background:#faf7ef;color:#222;border-radius:7px;padding:4px 8px;font-size:11.5px;font-weight:700}
+  #pnx .px-mat-btn.pri{background:#2b5bd7;border-color:#2b5bd7;color:#fff;padding:7px 10px}
+  #pnx .px-arq{display:flex;gap:7px;align-items:flex-start;margin-top:6px;font-size:12px;line-height:1.3;cursor:pointer;word-break:break-word}
+  #pnx .px-arq input{margin-top:2px}
+  #pnx .px-arq small{display:block;color:#888;font-size:10.5px}
+  #pnx .px-l2{display:block;font-size:11.5px;color:#555;font-weight:700;margin:12px 0 4px}
+  #pnx .px-in{width:100%;border:1px solid #c9c0a8;border-radius:7px;padding:7px 8px;font-size:13px;background:#fff;color:#111}
+  #pnx .px-btn.px-pend b{color:#ff8a8a}
+  #pnx .px-btn b{font-variant-numeric:tabular-nums}
+  /* questões ligadas às ideias */
+  #pnx .px-q{position:absolute;right:-8px;bottom:-9px;background:#2b5bd7;color:#fff;border:2px solid #fff;border-radius:10px;font-size:10.5px;font-weight:800;padding:1px 6px;cursor:pointer;display:none}
+  #pnx .px-no .px-q.on{display:block}
+  #pnx .px-oculta .px-q{display:none !important}
+  #pnx .px-pop .px-ql{margin:6px 0;padding:6px 8px;border:1px solid #e2dccb;border-radius:7px;background:#faf7ef}
+  #pnx .px-pop .px-ql a,#pnx .px-lado .px-ql a{color:#2450bf;font-weight:700;text-decoration:none}
+  #pnx .px-pop .px-ql a:hover,#pnx .px-lado .px-ql a:hover{text-decoration:underline}
+  #pnx .px-lado .px-ql{margin:3px 0 3px 0;font-size:12.5px}
   .px-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#12151c;color:#fff;padding:10px 16px;border-radius:10px;z-index:9999;font:13px Arial,sans-serif;box-shadow:0 8px 20px rgba(0,0,0,.35)}
   .px-toast.err{background:#a51515}
   `;
@@ -207,6 +243,7 @@
       '<span class="px-timer" id="pxTimer" title="Tempo construindo o painel (meta: 10 min)">10:00</span>' +
       '<div class="px-tipos" role="group" aria-label="Tipo da próxima ideia" id="pxTipos">' +
       TIPOS.map((t, i) => '<button type="button" data-px="tipo" data-v="' + t[0] + '" title="Tecla ' + (i + 1) + '"><kbd>' + (i + 1) + '</kbd>' + t[1] + '</button>').join('') + '</div>' +
+      '<button type="button" class="px-btn" data-px="materiais" id="pxBtnMat" title="Materiais da correção: o que já está pronto e o que falta">Materiais <b>…</b></button>' +
       '<button type="button" class="px-btn" data-px="falar" id="pxFalar" title="Falar (tecla M): a fala vira ideias">' + IC.mic + '<span>Falar</span></button>' +
       '<button type="button" class="px-btn px-pri" data-px="corrigir" id="pxCorrigir">' + IC.ia + '<span>Corrigir com IA</span></button>' +
       '<button type="button" class="px-btn" data-px="analise" id="pxBtnAnalise" hidden>' + IC.lista + '<span>Análise</span></button>' +
@@ -215,7 +252,7 @@
       '<button type="button" data-px="mostrar" id="pxMostrar">Esconder a correção</button>' +
       '<button type="button" data-px="historico">Painéis anteriores deste tópico</button>' +
       '<button type="button" data-px="novo">Começar painel novo</button>' +
-      '<button type="button" data-px="fontes">Fontes da correção</button>' +
+      '<button type="button" data-px="fontes">Materiais da correção</button>' +
       '<button type="button" data-px="config">Configurar IA (Gemini)</button>' +
       '<button type="button" data-px="enquadrar">Enquadrar tudo (F)</button>' +
       '<button type="button" data-px="tela">Tela cheia</button>' +
@@ -230,6 +267,8 @@
       '<div class="px-dica" id="pxDica"><kbd>2 cliques</kbd> nova ideia · <kbd>Tab</kbd> ideia ligada · <kbd>Enter</kbd> editar · <kbd>1–7</kbd> tipo · <kbd>M</kbd> falar · <kbd>Del</kbd> apagar · <kbd>Ctrl+Z</kbd> desfazer · roda do mouse: zoom · arrastar o fundo: mover</div>' +
       '<div class="px-zoom"><button type="button" data-px="zmenos" aria-label="Diminuir zoom">−</button><button type="button" data-px="enquadrar" aria-label="Enquadrar">⤢</button><button type="button" data-px="zmais" aria-label="Aumentar zoom">+</button></div>' +
       '<div class="px-lado" id="pxLado" aria-label="Análise da correção"></div>' +
+      '<div class="px-mat" id="pxMat" aria-label="Materiais da correção"></div>' +
+      '<input type="file" id="pxAddArq" multiple accept=".pdf,.csv,.xlsx,.xls,.txt,.md" hidden>' +
       '</div>';
     document.body.appendChild(RAIZ);
     ligarEventos();
@@ -255,6 +294,8 @@
     if (opts.idPainel) p = await lerPainel(opts.idPainel);
     else if (!opts.novo) p = await ultimoRascunho();
     carregarDoPainel(p);
+    abrirMateriais(true);
+    atualizarFontes();
   }
   function carregarDoPainel(p) {
     P.painel = p ? { id: p.id, data: p.data_painel, status: p.status, escopo: p.escopo || '' } : { id: null, data: hojeISO(), status: 'rascunho', escopo: '' };
@@ -381,12 +422,19 @@
     const r = (lista || []).find((x) => x.id === id);
     return r && r.status ? ' c-' + r.status : '';
   }
+  const linkQ = (c) => 'https://www.tecconcursos.com.br/questoes/' + encodeURIComponent(c);
+  function htmlQuestoes(arr) {
+    if (!Array.isArray(arr) || !arr.length) return '';
+    return arr.map((q) => '<div class="px-ql"><a href="' + linkQ(q.codigo) + '" target="_blank" rel="noopener">Q' + esc(q.codigo) + '</a>' +
+      ' <span class="mut">' + esc([q.banca, q.ano].filter(Boolean).join(' ')) + (q.gabarito ? ' · gabarito ' + esc(q.gabarito) : '') + '</span>' + (q.cobra ? '<br>' + esc(q.cobra) : '') + '</div>').join('');
+  }
   function htmlNo(n) {
     const corr = P.corr && (P.corr.ideias || []).find((x) => x.id === n.id);
     const cor = corr && (corr.status === 'errado' || corr.status === 'parcial') && corr.correto ? '<div class="px-cor"><b>O certo é:</b> ' + esc(corr.correto) + '</div>' : '';
     const sinal = corr ? ({ certo: '✓', parcial: '~', errado: '✕', fora: '?' }[corr.status] || '') : '';
     return '<span class="px-tag">' + esc(NOME_TIPO[n.tipo] || 'Ideia') + '</span><div class="px-tx">' + esc(n.texto) + '</div>' + cor +
-      '<span class="px-al" data-al="' + n.id + '" title="Arraste para ligar a outra ideia"></span><span class="px-badge" aria-hidden="true">' + sinal + '</span>';
+      '<span class="px-al" data-al="' + n.id + '" title="Arraste para ligar a outra ideia"></span><span class="px-badge" aria-hidden="true">' + sinal + '</span>' +
+      (corr && corr.questoes && corr.questoes.length ? '<span class="px-q on" title="Questões do TEC que cobram esta ideia (clique na ideia)">' + corr.questoes.length + ' Q</span>' : '');
   }
   function desenhar(tudo) {
     const m = $('pxMundo'); if (!m) return;
@@ -487,7 +535,7 @@
       if (o.descartada) return;
       const el = document.createElement('div'); el.className = 'px-omi'; el.dataset.omi = o._id;
       el.style.left = o.x + 'px'; el.style.top = o.y + 'px';
-      el.innerHTML = '<span class="px-tag">Faltou</span>' + esc(o.texto) + '<small>' + esc([imp[o.importancia] || '', o.incidencia || '', o.fonte || ''].filter(Boolean).join(' · ')) + '</small>';
+      el.innerHTML = '<span class="px-tag">Faltou</span>' + esc(o.texto) + '<small>' + esc([imp[o.importancia] || '', o.incidencia || '', o.fonte || '', o.questoes && o.questoes.length ? (o.questoes.length === 1 ? '1 questão no TEC' : o.questoes.length + ' questões no TEC') : ''].filter(Boolean).join(' · ')) + '</small>';
       m.appendChild(el);
     });
     medir();
@@ -587,9 +635,10 @@
     const x1 = Math.min(...itens.map((b) => b.x)), y1 = Math.min(...itens.map((b) => b.y));
     const x2 = Math.max(...itens.map((b) => b.x + b.w)), y2 = Math.max(...itens.map((b) => b.y + b.h));
     const pc = palco(); const lado = $('pxLado') && $('pxLado').classList.contains('on') ? $('pxLado').offsetWidth : 0;
-    const W = pc.clientWidth - lado - 80, H = pc.clientHeight - 110;
+    const esq = pc.classList.contains('mat-on') ? 300 : 0;
+    const W = pc.clientWidth - lado - esq - 80, H = pc.clientHeight - 110;
     const z = Math.min(1.4, Math.max(0.2, Math.min(W / Math.max(1, x2 - x1), H / Math.max(1, y2 - y1))));
-    P.vista = { z, x: 40 + (W - (x2 - x1) * z) / 2 - x1 * z, y: 40 + (H - (y2 - y1) * z) / 2 - y1 * z };
+    P.vista = { z, x: esq + 40 + (W - (x2 - x1) * z) / 2 - x1 * z, y: 40 + (H - (y2 - y1) * z) / 2 - y1 * z };
     aplicarVista(); desenharLigacoes();
   }
 
@@ -621,6 +670,7 @@
     if (corr.comentario) h += '<p>' + esc(corr.comentario) + '</p>';
     if (corr.correto && corr.status !== 'certo') h += '<p class="err"><b>O certo é:</b> ' + esc(corr.correto) + '</p>';
     if (corr.fonte) h += '<p class="mut">Fonte: ' + esc(corr.fonte) + '</p>';
+    if (corr.questoes && corr.questoes.length) h += '<h4 style="margin-top:10px">Questões que cobram isto</h4>' + htmlQuestoes(corr.questoes);
     h += '<p class="mut" style="margin-top:8px">Discorda da IA? Ajuste:</p><div class="px-acts">' +
       [['certo', 'Certo'], ['parcial', 'Parcial'], ['errado', 'Errado']].map((s) => '<button type="button" data-st="' + s[0] + '" data-alvo="' + tipo + '|' + id + '" class="' + (corr.status === s[0] ? 'on' : '') + '">' + s[1] + '</button>').join('') + '</div>';
     return h;
@@ -636,6 +686,7 @@
     if (o.detalhe) h += '<p>' + esc(o.detalhe) + '</p>';
     if (o.incidencia) h += '<p class="mut">Nas questões: ' + esc(o.incidencia) + '</p>';
     if (o.fonte) h += '<p class="mut">Fonte: ' + esc(o.fonte) + '</p>';
+    if (o.questoes && o.questoes.length) h += '<h4 style="margin-top:10px">Questões que cobram isto</h4>' + htmlQuestoes(o.questoes);
     h += '<div class="px-acts"><button type="button" data-descartar="' + esc(oid) + '">Eu tinha posto isso: descartar</button></div>';
     abrirPop(h, cx, cy);
   }
@@ -646,7 +697,7 @@
     const pc = palco();
     pc.addEventListener('pointerdown', (e) => {
       if (e.button === 2) return;
-      if (e.target.closest('.px-pop') || e.target.closest('.px-lado') || e.target.closest('.px-zoom') || e.target.closest('.px-vazio button') || e.target.closest('.px-ocup')) return;
+      if (e.target.closest('.px-pop') || e.target.closest('.px-lado') || e.target.closest('.px-mat') || e.target.closest('.px-zoom') || e.target.closest('.px-vazio button') || e.target.closest('.px-ocup')) return;
       const al = e.target.closest('.px-al');
       const no = e.target.closest('.px-no');
       const omi = e.target.closest('.px-omi');
@@ -728,7 +779,7 @@
     pc.addEventListener('pointerup', soltar);
     pc.addEventListener('pointercancel', soltar);
     pc.addEventListener('dblclick', (e) => {
-      if (e.target.closest('.px-pop') || e.target.closest('.px-lado') || e.target.closest('.px-zoom') || e.target.closest('.px-omi')) return;
+      if (e.target.closest('.px-pop') || e.target.closest('.px-lado') || e.target.closest('.px-mat') || e.target.closest('.px-zoom') || e.target.closest('.px-omi') || e.target.closest('.px-fundo')) return;
       const no = e.target.closest('.px-no');
       if (no) { editar(no.dataset.id); return; }
       if (e.target.closest('[data-lig]')) return;
@@ -736,8 +787,13 @@
       const n = criarNo(w.x - 60, w.y - 22, '', P.tipo);
       P.sel = { tipo: 'no', id: n.id }; desenhar(true); editar(n.id);
     });
-    pc.addEventListener('wheel', (e) => { if (e.target.closest('.px-lado') || e.target.closest('.px-pop')) return; e.preventDefault(); zoomEm(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0016)), e.clientX, e.clientY); }, { passive: false });
+    pc.addEventListener('wheel', (e) => { if (e.target.closest('.px-lado') || e.target.closest('.px-pop') || e.target.closest('.px-mat') || e.target.closest('.px-fundo')) return; e.preventDefault(); zoomEm(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0016)), e.clientX, e.clientY); }, { passive: false });
     pc.addEventListener('input', (e) => { if (P.edit && e.target.closest('.px-tx')) { medir(); desenharLigacoes(); } });
+    RAIZ.addEventListener('change', (e) => {
+      if (e.target.id === 'pxAddArq') { const fs = Array.from(e.target.files || []); if (fs.length) adicionarArquivos(e.target.dataset.tipo || 'outro', fs); return; }
+      if (e.target.dataset && e.target.dataset.fonte) gravarMarca(e.target.dataset.fonte, e.target.checked);
+      if (e.target.id === 'pxEscopo' && P.painel) { P.painel.escopo = (e.target.value || '').trim(); agendarSalvar(); }
+    });
     pc.addEventListener('paste', (e) => {
       if (!P.edit) return; e.preventDefault();
       aviso('No painel não dá para colar: escreva ou fale de memória.', true);
@@ -753,6 +809,8 @@
       if (st) { const [tipo, id] = st.dataset.alvo.split('|'); ajustarStatus(tipo, id, st.dataset.st); fecharPop(); return; }
       const ds = e.target.closest('[data-descartar]');
       if (ds) { const o = omiPorId(ds.dataset.descartar); if (o) { o.descartada = true; fecharPop(); desenhar(true); desenharAnalise(false); agendarSalvar(); } return; }
+      const ad = e.target.closest('[data-add]');
+      if (ad) { const inp = $('pxAddArq'); inp.dataset.tipo = ad.dataset.add; inp.value = ''; inp.click(); return; }
       const it = e.target.closest('[data-foco]');
       if (it) { focar(it.dataset.foco); return; }
       const b = e.target.closest('[data-px]'); if (!b) { if (!e.target.closest('.px-menu')) $('pxMenu') && $('pxMenu').classList.remove('on'); return; }
@@ -768,7 +826,9 @@
       else if (a === 'mostrar') { P.mostrar = !P.mostrar; $('pxMostrar').textContent = P.mostrar ? 'Esconder a correção' : 'Mostrar a correção'; desenhar(true); }
       else if (a === 'historico') historico();
       else if (a === 'novo') { if (confirm('Começar um painel novo, em branco, para este tópico? O atual fica salvo nos painéis anteriores.')) { salvarAgora(); pararTimer(); carregarDoPainel(null); } }
-      else if (a === 'fontes') dialogoFontes(false);
+      else if (a === 'fontes') dialogoFontes();
+      else if (a === 'materiais') { abrirMateriais(); if (P.fontes === undefined) atualizarFontes(); }
+      else if (a === 'liberarpasta') liberarPasta();
       else if (a === 'config') dialogoConfig();
       else if (a === 'enquadrar') enquadrar();
       else if (a === 'zmais') zoomEm(1.2);
@@ -836,7 +896,7 @@
     const f = modal('<h3>Configurar a IA (Gemini)</h3>' +
       '<p>A transcrição da fala e a correção usam a API do Gemini com a sua chave. A chave fica só na sua conta (Supabase, com acesso restrito a você) e neste aparelho.</p>' +
       '<p>Para criar a chave: abra <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>, entre com a sua conta Google, clique em <b>Create API key</b> e cole aqui.</p>' +
-      '<label class="px-l" for="pxChave">Chave da API do Gemini</label><input type="password" id="pxChave" autocomplete="off" placeholder="AIza…" value="' + esc(CFG.chave) + '">' +
+      '<label class="px-l" for="pxChave">Chave da API do Gemini</label><input type="password" id="pxChave" autocomplete="off" placeholder="Cole aqui a chave (botão Copiar chave no AI Studio)" value="' + esc(CFG.chave) + '">' +
       '<label class="px-l" for="pxModelo">Modelo</label><select id="pxModelo"><option value="' + esc(CFG.modelo) + '">' + esc(CFG.modelo) + '</option></select>' +
       '<p id="pxCfgMsg" style="min-height:1.2em"></p>' +
       '<label style="display:flex;gap:8px;align-items:center;font-size:13px;color:#cfd4de;margin-top:6px"><input type="checkbox" id="pxDividir"' + (CFG.dividir !== false ? ' checked' : '') + '> A fala vira várias ideias já ligadas (desmarcado: cada fala vira uma ideia só)</label>' +
@@ -1037,14 +1097,26 @@
   }
 
   /* ------------------------------------------------------------------ fontes da correção */
-  const TIPO_FONTE = { a: 'apostila', o: 'original', b: 'bizuario', m: 'matriz', t: 'tec', l: 'lei' };
-  const ROT_FONTE = { apostila: 'Apostila aprimorada', original: 'PDF original', bizuario: 'Bizuário', matriz: 'Matriz de questões', tec: 'Caderno TEC', lei: 'Lei / vade-mécum', outro: 'Outro material' };
-  const PADRAO_MARCADO = { apostila: true, bizuario: true, matriz: true, lei: true, outro: true, original: false, tec: false };
+  const TIPO_FONTE = { a: 'apostila', o: 'original', b: 'bizuario', m: 'matriz', t: 'tec', l: 'leiseca' };
+  /* os materiais de cada revisão (ordem da lista ao lado do painel) */
+  const SLOTS = [
+    ['apostila', 'Apostila aprimorada', 'O conteúdo integral estudado'],
+    ['original', 'PDF original (Dedicação Delta)', 'A aula original do curso'],
+    ['bizuario', 'Bizuário', 'Os pontos essenciais: espelho da correção'],
+    ['matriz', 'Matriz de questões', 'O que mais cai e os códigos das questões'],
+    ['tec', 'Caderno TEC', 'As questões do tópico (com gabarito)'],
+    ['leiseca', 'Lei seca', 'A lei do tópico (texto legal)'],
+    ['vade', 'Vade-mécum', 'Códigos e leis de apoio']
+  ];
+  const ROT_FONTE = Object.assign({ outro: 'Outro material', lei: 'Lei seca' }, Object.fromEntries(SLOTS.map((x) => [x[0], x[1]])));
+  const PADRAO_MARCADO = { apostila: true, bizuario: true, matriz: true, leiseca: true, lei: true, vade: true, outro: true, original: false, tec: false };
+  const ORDEM_FONTES = ['matriz', 'bizuario', 'apostila', 'leiseca', 'lei', 'vade', 'outro', 'original', 'tec'];
   function tipoPeloNome(nome) {
     const n = norm(nome);
     if (n.includes('apostila aprimorada')) return 'apostila'; if (n.includes('bizuario')) return 'bizuario'; if (/\bmatriz\b/.test(n)) return 'matriz';
     if (n.includes('caderno tec') || n.includes('tec concursos')) return 'tec'; if (/\boriginal\b/.test(n)) return 'original';
-    if (/^00\b/.test(n) || n.includes('lei seca') || n.includes('vade') || /\blei\b/.test(n)) return 'lei';
+    if (n.includes('vade') || /\bcodigo (penal|civil|de processo)/.test(n) || /^(cp|cpp|cf|ctb|cc|cpc)\b/.test(n)) return 'vade';
+    if (/^00\b/.test(n) || n.includes('lei seca') || /\blei\b/.test(n) || /\bconstituicao\b/.test(n)) return 'leiseca';
     return 'outro';
   }
   function pmatDoTopico() {
@@ -1072,6 +1144,8 @@
           if (!e || !e.c || !e.n) return;
           const n = norm(e.c.join(' '));
           if (pal.every((w) => n.includes(w)) && /\.(pdf|csv|xlsx?|txt)$/i.test(e.n) && !/resumao/.test(norm(e.n))) add(e.n, { caminho: e.c });
+          /* lei seca da mesma matéria (arquivos "00 - …"): aparecem como opção, desmarcados */
+          else if (pm && e.tipo === 'l' && e.cod === pm.pasta && /\.pdf$/i.test(e.n)) add(e.n, { caminho: e.c, tipo: 'leiseca', candidato: true });
         });
       }
     } catch (e) { /* ignora */ }
@@ -1089,49 +1163,74 @@
         (data || []).forEach((d) => add(d.nome, { cache: d, tipo: d.tipo || tipoPeloNome(d.nome) }));
       } catch (e) { /* ignora */ }
     }
-    const ordem = ['apostila', 'bizuario', 'matriz', 'lei', 'outro', 'original', 'tec'];
-    return Object.values(itens).sort((a, b) => ordem.indexOf(a.tipo) - ordem.indexOf(b.tipo) || a.nome.localeCompare(b.nome));
+    const ordem = SLOTS.map((x) => x[0]).concat(['lei', 'outro']);
+    return Object.values(itens).map((it) => (it.tipo === 'lei' ? Object.assign(it, { tipo: 'leiseca' }) : it)).sort((a, b) => ordem.indexOf(a.tipo) - ordem.indexOf(b.tipo) || a.nome.localeCompare(b.nome));
   }
   const SEL_KEY = () => 'PAINEL_FONTES_' + P.top.id;
   function selecaoSalva() { try { return JSON.parse(localStorage.getItem(SEL_KEY()) || 'null'); } catch (e) { return null; } }
 
-  async function dialogoFontes(paraCorrigir) {
-    const f = modal('<h3>' + (paraCorrigir ? 'Corrigir com IA' : 'Fontes da correção') + '</h3><p>Procurando os materiais do tópico…</p>');
-    const lista = await listarFontes();
-    const salva = selecaoSalva() || {};
-    const estPasta = window.pmatEstadoPasta ? window.pmatEstadoPasta() : { suporta: false };
-    const linhas = lista.map((it, i) => {
-      const marcado = salva.hasOwnProperty(it.nome) ? !!salva[it.nome] : !!PADRAO_MARCADO[it.tipo];
-      const onde = [it.caminho ? 'pasta do PC' : '', it.storage ? 'nuvem' : '', it.cache ? 'texto pronto (' + (it.cache.paginas ? it.cache.paginas + ' págs.' : 'guardado') + ')' : ''].filter(Boolean).join(' · ');
-      return '<div class="px-linha"><input type="checkbox" data-fonte="' + i + '"' + (marcado ? ' checked' : '') + ' aria-label="Usar ' + esc(it.nome) + '"><div class="esp"><b>' + esc(ROT_FONTE[it.tipo] || 'Material') + '</b><small>' + esc(it.nome) + (onde ? ' — ' + esc(onde) : '') + '</small></div></div>';
-    }).join('');
-    f.querySelector('.px-dlg').innerHTML = '<h3>' + (paraCorrigir ? 'Corrigir com IA' : 'Fontes da correção') + '</h3>' +
-      '<p>A IA compara o seu painel com estes materiais. Marque o que entra. A matriz de questões serve para dizer o que é mais cobrado.</p>' +
-      (estPasta.suporta && !estPasta.autorizada ? '<p style="color:#f7c948">A pasta Dedicação Delta ' + (estPasta.conectada ? 'precisa da sua autorização de novo' : 'não está conectada') + ': clique em <b>Liberar a pasta</b> para ler os arquivos do PC.</p>' : '') +
-      (linhas || '<p style="color:#f7c948">Não achei materiais deste tópico na pasta nem na nuvem. Adicione abaixo (apostila, bizuário, matriz, lei).</p>') +
-      '<label class="px-l">Adicionar arquivo (lei do vade-mécum, resumo, matriz…) — PDF, CSV, XLSX ou TXT</label><input type="file" id="pxArq" multiple accept=".pdf,.csv,.xlsx,.xls,.txt,.md">' +
-      '<label class="px-l" for="pxEscopo">Recorte da apostila (opcional) — páginas, ex.: 1-33</label><input type="text" id="pxEscopo" placeholder="Vazio = tópico inteiro" value="' + esc(P.painel.escopo || '') + '">' +
-      '<div class="px-prog" hidden id="pxProgW"><i id="pxProg"></i></div><p id="pxFonteMsg" style="min-height:1.2em"></p>' +
-      '<div class="px-pe">' + (estPasta.suporta && !estPasta.autorizada ? '<button type="button" class="px-btn" id="pxLiberar">Liberar a pasta</button>' : '') +
-      '<button type="button" class="px-btn" data-px="fecharmodal">Cancelar</button><button type="button" class="px-btn px-pri" id="pxIrFontes">' + (paraCorrigir ? 'Corrigir agora' : 'Preparar os textos') + '</button></div>';
-    const lib = $('pxLiberar');
-    if (lib) lib.addEventListener('click', async () => { try { if (window.pmatConectarPasta) await window.pmatConectarPasta(); } catch (e) { /* ignora */ } f.remove(); dialogoFontes(paraCorrigir); });
-    $('pxIrFontes').addEventListener('click', async () => {
-      const escolhidos = []; const sel = {};
-      f.querySelectorAll('[data-fonte]').forEach((cb) => { const it = lista[Number(cb.dataset.fonte)]; sel[it.nome] = cb.checked; if (cb.checked) escolhidos.push(it); });
-      const novos = Array.from(($('pxArq') && $('pxArq').files) || []);
-      novos.forEach((fl) => { sel[fl.name] = true; escolhidos.push({ nome: fl.name, tipo: tipoPeloNome(fl.name), arquivo: fl }); });
-      try { localStorage.setItem(SEL_KEY(), JSON.stringify(sel)); } catch (e) { /* ignora */ }
-      P.painel.escopo = ($('pxEscopo').value || '').trim();
-      if (!escolhidos.length) { $('pxFonteMsg').textContent = 'Marque ao menos um material.'; return; }
-      $('pxIrFontes').disabled = true;
-      try {
-        const textos = await prepararTextos(escolhidos, (txt, frac) => { $('pxFonteMsg').textContent = txt; $('pxProgW').hidden = false; $('pxProg').style.width = Math.round(frac * 100) + '%'; });
-        f.remove();
-        if (paraCorrigir) await corrigir(textos); else aviso('Textos prontos: ' + textos.length + ' materiais.');
-      } catch (e) { $('pxFonteMsg').innerHTML = '<span style="color:#ff9b9b">' + esc(e.message || e) + '</span>'; $('pxIrFontes').disabled = false; }
-    });
+  /* ---------- lista "Materiais da correção" ao lado do painel (a cada revisão) ---------- */
+  function marcadoPadrao(it, lista) {
+    if (it.candidato) return false;
+    if (it.tipo === 'original') return !lista.some((x) => x.tipo === 'apostila');
+    if (it.tipo === 'tec') return !lista.some((x) => x.tipo === 'matriz');
+    return !!PADRAO_MARCADO[it.tipo];
   }
+  function marcado(it) { const s0 = selecaoSalva() || {}; return Object.prototype.hasOwnProperty.call(s0, it.nome) ? !!s0[it.nome] : marcadoPadrao(it, P.fontes || []); }
+  function gravarMarca(nome, v) { const s0 = selecaoSalva() || {}; s0[nome] = !!v; try { localStorage.setItem(SEL_KEY(), JSON.stringify(s0)); } catch (e) { /* ignora */ } }
+  async function atualizarFontes() {
+    if (!P.top || !P.top.id) { P.fontes = []; desenharMateriais(); return; }
+    P.fontes = null; desenharMateriais();
+    try { P.fontes = await listarFontes(); } catch (e) { P.fontes = []; }
+    desenharMateriais();
+  }
+  function desenharMateriais() {
+    const box = $('pxMat'); if (!box) return;
+    const btn = $('pxBtnMat');
+    if (P.fontes === null) { box.innerHTML = '<div class="px-mat-cab"><b>Materiais da correção</b></div><p class="px-mat-msg">Procurando os materiais do tópico…</p>'; return; }
+    const lista = P.fontes || [];
+    const com = SLOTS.filter((sl) => lista.some((it) => it.tipo === sl[0] && !it.candidato));
+    const pend = SLOTS.length - com.length;
+    if (btn) { btn.querySelector('b').textContent = com.length + '/' + SLOTS.length; btn.classList.toggle('px-pend', pend > 0); }
+    const estPasta = window.pmatEstadoPasta ? window.pmatEstadoPasta() : { suporta: false };
+    let h = '<div class="px-mat-cab"><b>Materiais da correção</b><button type="button" class="px-mat-x" data-px="materiais" aria-label="Fechar">×</button></div>' +
+      '<p class="px-mat-msg">' + com.length + ' de ' + SLOTS.length + ' encontrados' + (pend ? ' · <span class="verm">' + pend + ' pendente' + (pend > 1 ? 's' : '') + '</span>' : '') + '. Marque o que a IA usa para conferir o seu painel.</p>';
+    if (estPasta.suporta && !estPasta.autorizada) h += '<p class="px-mat-msg"><button type="button" class="px-mat-btn pri" data-px="liberarpasta">' + (estPasta.conectada ? 'Liberar a pasta Dedicação Delta' : 'Conectar a pasta Dedicação Delta') + '</button></p>';
+    SLOTS.forEach((sl) => {
+      const its = lista.filter((it) => it.tipo === sl[0]);
+      const ok = its.some((it) => !it.candidato);
+      h += '<div class="px-slot ' + (ok ? 'ok' : 'pend') + '"><div class="px-slot-cab"><span class="px-dot" aria-hidden="true"></span><div class="esp"><b>' + esc(sl[1]) + '</b><small>' + esc(ok ? sl[2] : (its.length ? 'Escolha a lei do tópico abaixo ou adicione' : 'Pendente')) + '</small></div>' +
+        '<button type="button" class="px-mat-btn" data-add="' + sl[0] + '">Adicionar</button></div>';
+      its.forEach((it) => {
+        const onde = [it.caminho ? 'pasta' : '', it.storage ? 'nuvem' : '', it.cache ? 'texto pronto' : ''].filter(Boolean).join(' · ');
+        h += '<label class="px-arq"><input type="checkbox" data-fonte="' + esc(it.nome) + '"' + (marcado(it) ? ' checked' : '') + '><span>' + esc(it.nome) + (onde ? '<small>' + esc(onde) + '</small>' : '') + '</span></label>';
+      });
+      h += '</div>';
+    });
+    const outros = lista.filter((it) => !SLOTS.some((sl) => sl[0] === it.tipo));
+    if (outros.length) h += '<div class="px-slot ok"><div class="px-slot-cab"><span class="px-dot"></span><div class="esp"><b>Outros materiais</b></div></div>' + outros.map((it) => '<label class="px-arq"><input type="checkbox" data-fonte="' + esc(it.nome) + '"' + (marcado(it) ? ' checked' : '') + '><span>' + esc(it.nome) + '</span></label>').join('') + '</div>';
+    h += '<label class="px-l2" for="pxEscopo">Recorte da apostila (opcional): páginas, ex.: 1-33</label><input type="text" id="pxEscopo" class="px-in" placeholder="Vazio = tópico inteiro" value="' + esc((P.painel && P.painel.escopo) || '') + '">' +
+      '<p class="px-mat-msg" id="pxMatMsg"></p>';
+    box.innerHTML = h;
+  }
+  function abrirMateriais(on) { const pc = palco(); if (!pc) return; pc.classList.toggle('mat-on', on == null ? !pc.classList.contains('mat-on') : !!on); }
+  async function adicionarArquivos(tipo, files) {
+    const msg = (t) => { const m = $('pxMatMsg'); if (m) m.textContent = t; };
+    for (const fl of files) {
+      try {
+        await prepararTextos([{ nome: fl.name, tipo, arquivo: fl }], (t) => msg(t));
+        gravarMarca(fl.name, true);
+      } catch (e) { msg('Não consegui ler ' + fl.name + ': ' + (e.message || e)); }
+    }
+    await atualizarFontes();
+    /* arquivo adicionado nesta sessão sem texto guardado (painel livre): mantém na lista */
+    files.forEach((fl) => { const ja = (P.fontes || []).find((x) => x.nome === fl.name); if (ja) { ja.arquivo = fl; ja.tipo = tipo; } else P.fontes.push({ nome: fl.name, tipo, arquivo: fl }); });
+    desenharMateriais();
+    aviso(files.length === 1 ? 'Material adicionado: ' + files[0].name : files.length + ' materiais adicionados.');
+  }
+  async function dialogoFontes() { abrirMateriais(true); if (!P.fontes) await atualizarFontes(); }
+  async function liberarPasta() { try { if (window.pmatConectarPasta) await window.pmatConectarPasta(); } catch (e) { /* ignora */ } await atualizarFontes(); }
+  function fontesEscolhidas() { return (P.fontes || []).filter((it) => marcado(it)); }
 
   /* extrai o texto (com "[p. N]" no início de cada página) e guarda no Supabase */
   let pdfjsP = null;
@@ -1214,8 +1313,17 @@
     if (!P.nos.length) { aviso('O painel está vazio: escreva ou fale o que lembrar primeiro.', true); return; }
     if (!P.top.id) { aviso('Abra o painel a partir de um tópico para corrigir.', true); return; }
     if (!(await exigirChave())) return;
+    if (P.fontes == null) await atualizarFontes();
+    const escolhidos = fontesEscolhidas();
+    if (!escolhidos.length) { abrirMateriais(true); aviso('Marque ao menos um material na lista "Materiais da correção".', true); return; }
     if (P.corr && !confirm('Este painel já foi corrigido. Corrigir de novo (substitui a correção atual)?')) return;
-    dialogoFontes(true);
+    const esc0 = $('pxEscopo'); if (esc0) P.painel.escopo = (esc0.value || '').trim();
+    let textos;
+    try { textos = await prepararTextos(escolhidos, (t, f) => ocupado(esc(t) + '<br><small style="color:#9aa3b2">Preparando os materiais · ' + Math.round(f * 100) + '%</small>')); }
+    catch (e) { ocupado(null); abrirMateriais(true); aviso(e.message || String(e), true); return; }
+    ocupado(null);
+    await corrigir(textos);
+    atualizarFontes();
   }
   function painelComoTexto() {
     const ids = {}; P.nos.forEach((n, i) => { ids[n.id] = 'N' + (i + 1); });
@@ -1235,7 +1343,7 @@
     const blocos = textos.map((x) => {
       let tx = x.tipo === 'apostila' || x.tipo === 'original' ? recortar(x.texto, P.painel.escopo) : x.texto;
       return { x, tx };
-    }).sort((a, b) => ['bizuario', 'matriz', 'apostila', 'lei', 'outro', 'original', 'tec'].indexOf(a.x.tipo) - ['bizuario', 'matriz', 'apostila', 'lei', 'outro', 'original', 'tec'].indexOf(b.x.tipo))
+    }).sort((a, b) => ORDEM_FONTES.indexOf(a.x.tipo) - ORDEM_FONTES.indexOf(b.x.tipo))
       .map((b) => { const resta = Math.max(0, LIM - total); const tx = b.tx.length > resta ? b.tx.slice(0, resta) + '\n[…texto cortado por tamanho]' : b.tx; total += tx.length; return '=== FONTE: ' + (ROT_FONTE[b.x.tipo] || 'Material') + ' — ' + b.x.nome + ' ===\n' + tx; })
       .filter((s) => s.length > 60);
     const instr = [
@@ -1249,11 +1357,12 @@
       '3) OMISSÕES: os pontos essenciais do tópico (os do bizuário e os mais cobrados na matriz) que NÃO aparecem no painel. No máximo 15, do mais importante para o menos. Para cada um: texto curto (o ponto, como se fosse uma ideia do painel), detalhe (1–2 frases simples), importancia (alta/media/baixa — use a matriz: quanto mais cobrado, mais alta), incidencia (ex.: "aparece em 14 questões da matriz", ou "" se não souber), fonte (ex.: "Apostila p. 23" — use as marcas [p. N]) e perto_de (id N… da ideia do painel a que esse ponto mais se liga, ou null).',
       '4) Conte quantos pontos essenciais do tópico o aluno lembrou (pontos_lembrados) — some também os parciais como lembrados.',
       '5) ANÁLISE em linguagem simples e direta, para o aluno: sabe (o que domina), nao_sabe (o que esqueceu ou errou — o essencial), melhorar (2 a 4 orientações práticas de estudo, ex.: rever tal parte, fazer cartão de tal prazo), proximo_passo (uma frase).',
+      '6) QUESTÕES: para cada ideia (e para cada omissão), liste até 3 questões da MATRIZ DE QUESTÕES ou do CADERNO TEC que cobram exatamente aquele conteúdo, priorizando as que testam a pegadinha ligada ao que o aluno escreveu (ou deixou de escrever). Para cada questão: codigo (só os números do código do TEC, ex.: "3154292"), banca, ano, gabarito (C/E ou a letra, se constar) e cobra (frase curta e própria dizendo o que a questão cobra — nunca copie o enunciado). Use SOMENTE códigos que aparecem nas fontes; nunca invente código. Sem questão correspondente: [].',
       'Sempre que possível indique a fonte com a página: "Apostila p. 12", "Bizuário p. 2", "Lei 8.987/95, art. 6º".',
       'Seja justo: o aluno escreve de memória, em poucas palavras. Não exija a redação da apostila.',
       '',
       'Responda SOMENTE com JSON neste formato:',
-      '{"ideias":[{"id":"N1","status":"certo","comentario":"","correto":"","fonte":""}],"ligacoes":[{"id":"L1","status":"certo","comentario":"","correto":""}],"omissoes":[{"texto":"","detalhe":"","importancia":"alta","incidencia":"","fonte":"","perto_de":"N1"}],"pontos_lembrados":0,"analise":{"sabe":[""],"nao_sabe":[""],"melhorar":[""],"proximo_passo":""}}'
+      '{"ideias":[{"id":"N1","status":"certo","comentario":"","correto":"","fonte":"","questoes":[{"codigo":"","banca":"","ano":"","gabarito":"","cobra":""}]}],"ligacoes":[{"id":"L1","status":"certo","comentario":"","correto":""}],"omissoes":[{"texto":"","detalhe":"","importancia":"alta","incidencia":"","fonte":"","perto_de":"N1","questoes":[]}],"pontos_lembrados":0,"analise":{"sabe":[""],"nao_sabe":[""],"melhorar":[""],"proximo_passo":""}}'
     ].join('\n');
     const inicio = Date.now();
     const relogio = setInterval(() => ocupado('Corrigindo com o Gemini… ' + Math.round((Date.now() - inicio) / 1000) + ' s<br><small style="color:#9aa3b2">A IA está comparando o seu painel com ' + textos.length + ' materiais.</small>'), 1000);
@@ -1264,17 +1373,26 @@
       const volta = {}; Object.keys(pt.ids).forEach((k) => { volta[pt.ids[k]] = k; });
       const voltaL = {}; Object.keys(pt.lids).forEach((k) => { voltaL[pt.lids[k]] = k; });
       const okSt = (s, lista) => (lista.indexOf(s) >= 0 ? s : 'parcial');
+      /* só ficam as questões cujo código aparece mesmo nas fontes (a IA não pode inventar) */
+      const tudo = blocos.join('\n');
+      const qs = (arr) => {
+        const vistos = {};
+        return (Array.isArray(arr) ? arr : []).map((q) => Object.assign({}, q, { codigo: String((q && q.codigo) || '').replace(/\D/g, '') }))
+          .filter((q) => q.codigo.length >= 5 && !vistos[q.codigo] && (vistos[q.codigo] = 1) && tudo.indexOf(q.codigo) >= 0)
+          .slice(0, 3).map((q) => ({ codigo: q.codigo, banca: String(q.banca || ''), ano: String(q.ano || ''), gabarito: String(q.gabarito || ''), cobra: String(q.cobra || '') }));
+      };
       const corr = {
         em: new Date().toISOString(), modelo: CFG.modelo, fontes: textos.map((x) => x.nome), escopo: P.painel.escopo || '',
-        ideias: (r.ideias || []).filter((x) => volta[x.id]).map((x) => ({ id: volta[x.id], status: okSt(x.status, ['certo', 'parcial', 'errado', 'fora']), comentario: x.comentario || '', correto: x.correto || '', fonte: x.fonte || '' })),
+        ideias: (r.ideias || []).filter((x) => volta[x.id]).map((x) => ({ id: volta[x.id], status: okSt(x.status, ['certo', 'parcial', 'errado', 'fora']), comentario: x.comentario || '', correto: x.correto || '', fonte: x.fonte || '', questoes: qs(x.questoes) })),
         ligacoes: (r.ligacoes || []).filter((x) => voltaL[x.id]).map((x) => ({ id: voltaL[x.id], status: okSt(x.status, ['certo', 'parcial', 'errado']), comentario: x.comentario || '', correto: x.correto || '' })),
-        omissoes: (r.omissoes || []).filter((o) => o && o.texto).slice(0, 15).map((o, i) => ({ _id: 'o' + i, texto: o.texto, detalhe: o.detalhe || '', importancia: o.importancia || 'media', incidencia: o.incidencia || '', fonte: o.fonte || '', perto_de: o.perto_de && volta[o.perto_de] ? volta[o.perto_de] : null })),
+        omissoes: (r.omissoes || []).filter((o) => o && o.texto).slice(0, 15).map((o, i) => ({ _id: 'o' + i, texto: o.texto, detalhe: o.detalhe || '', importancia: o.importancia || 'media', incidencia: o.incidencia || '', fonte: o.fonte || '', perto_de: o.perto_de && volta[o.perto_de] ? volta[o.perto_de] : null, questoes: qs(o.questoes) })),
         pontos_lembrados: Math.max(0, Number(r.pontos_lembrados || 0)),
         analise: r.analise || {}
       };
       P.corr = corr; P.mostrar = true;
       $('pxMostrar').textContent = 'Esconder a correção';
       $('pxBtnAnalise').hidden = false;
+      abrirMateriais(false);
       desenharAnalise(true);
       desenhar(true); enquadrar();
       await salvarAgora();
@@ -1318,11 +1436,21 @@
       '<h5>O que você errou</h5>' + (errados ? '<ul>' + errados + '</ul>' : '<p><small>Nenhuma ideia errada.</small></p>') +
       (ligErr ? '<h5>Ligações a rever</h5><ul>' + ligErr + '</ul>' : '') +
       '<h5>O que você esqueceu</h5>' + (omis ? '<ul>' + omis + '</ul>' : '<p><small>Nada essencial faltando.</small></p>') +
+      blocoQuestoes() +
       '<h5>Como melhorar</h5>' + li(a.melhorar) +
       (a.proximo_passo ? '<h5>Próximo passo</h5><p style="font-size:13.5px">' + esc(a.proximo_passo) + '</p>' : '') +
       '<p style="margin-top:14px"><button type="button" class="px-btn" data-px="copiar" style="background:#fff;color:#222;border-color:#d6ceb8">Copiar o que ficou em vermelho</button></p>' +
       '<p><small>Clique num item para achá-lo no painel. Clique numa ideia corrigida para ver o comentário e ajustar se discordar.</small></p>';
     if (abrir) l.classList.add('on');
+  }
+  function blocoQuestoes() {
+    const itens = [];
+    (P.corr.ideias || []).forEach((x) => { const n = noPorId(x.id); if (n && x.questoes && x.questoes.length) itens.push([x.id, n.texto, x.questoes, x.status]); });
+    (P.corr.omissoes || []).forEach((o) => { if (!o.descartada && o.questoes && o.questoes.length) itens.push([o._id, o.texto, o.questoes, 'faltou']); });
+    if (!itens.length) return '<h5>Questões ligadas ao painel</h5><p><small>Nenhuma questão encontrada nas fontes (inclua a Matriz de questões ou o Caderno TEC nos materiais).</small></p>';
+    itens.sort((a, b) => (b[3] !== 'certo') - (a[3] !== 'certo'));
+    return '<h5>Questões ligadas ao painel</h5>' + itens.map((it) => '<div style="margin:8px 0"><div class="px-item" data-foco="' + esc(it[0]) + '" style="font-size:13px"><b class="' + (it[3] === 'certo' ? '' : 'verm') + '">' + esc(it[1].slice(0, 90)) + '</b></div>' +
+      it[2].map((q) => '<div class="px-ql"><a href="' + linkQ(q.codigo) + '" target="_blank" rel="noopener">Q' + esc(q.codigo) + '</a> <small>' + esc([q.banca, q.ano].filter(Boolean).join(' ')) + (q.gabarito ? ' · gab. ' + esc(q.gabarito) : '') + '</small>' + (q.cobra ? ' — ' + esc(q.cobra) : '') + '</div>').join('') + '</div>').join('');
   }
   function focar(id) {
     const b = caixa(id); if (!b) return;
@@ -1336,8 +1464,8 @@
   function copiarVermelhos() {
     if (!P.corr) return;
     const linhas = ['Painel — ' + P.top.topico + ' (' + dataBR(P.painel.data) + ')', ''];
-    (P.corr.ideias || []).filter((x) => x.status === 'errado' || x.status === 'parcial').forEach((x) => { const n = noPorId(x.id); if (n) linhas.push('ERREI: ' + n.texto + (x.correto ? ' → O certo é: ' + x.correto : '') + (x.fonte ? ' (' + x.fonte + ')' : '')); });
-    (P.corr.omissoes || []).filter((o) => !o.descartada).forEach((o) => linhas.push('ESQUECI: ' + o.texto + (o.detalhe ? ' — ' + o.detalhe : '') + (o.fonte ? ' (' + o.fonte + ')' : '')));
+    (P.corr.ideias || []).filter((x) => x.status === 'errado' || x.status === 'parcial').forEach((x) => { const n = noPorId(x.id); if (n) linhas.push('ERREI: ' + n.texto + (x.correto ? ' → O certo é: ' + x.correto : '') + (x.fonte ? ' (' + x.fonte + ')' : '') + ((x.questoes || []).length ? ' · questões: ' + x.questoes.map((q) => 'Q' + q.codigo).join(', ') : '')); });
+    (P.corr.omissoes || []).filter((o) => !o.descartada).forEach((o) => linhas.push('ESQUECI: ' + o.texto + (o.detalhe ? ' — ' + o.detalhe : '') + (o.fonte ? ' (' + o.fonte + ')' : '') + ((o.questoes || []).length ? ' · questões: ' + o.questoes.map((q) => 'Q' + q.codigo).join(', ') : '')));
     const t = linhas.join('\n');
     (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => aviso('Copiado: ' + (linhas.length - 2) + ' itens.')).catch(() => { prompt('Copie o texto:', t); });
   }
