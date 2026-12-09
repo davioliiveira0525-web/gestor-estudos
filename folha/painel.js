@@ -127,6 +127,14 @@
   #pnx .px-acoes .esp{flex:1;min-width:200px}
   #pnx .px-acoes a,#pnx .px-acoes button{height:38px;padding:0 14px;border-radius:8px;border:1px solid rgba(255,255,255,.16);background:none;color:#EEF1F7;font-weight:700;font-size:13px;display:inline-flex;align-items:center;text-decoration:none}
   #pnx .px-acoes .pri{background:#F5222D;border-color:#F5222D;color:#fff}
+  #pnx #pxAoVivo{position:absolute;left:50%;bottom:86px;transform:translateX(-50%);z-index:40;max-width:min(760px,calc(100% - 40px));padding:10px 16px;border-radius:12px;background:rgba(10,12,19,.92);color:#EEF1F7;font-size:14px;line-height:1.45;box-shadow:0 8px 28px rgba(0,0,0,.35);border:1px solid rgba(245,34,45,.45);pointer-events:none}
+  #pnx #pxAoVivo b{color:#FF5C63;margin-right:4px}
+  #pnx .px-av-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#F5222D;margin-right:8px;vertical-align:middle;animation:pxPulso 1s ease-in-out infinite}
+  @keyframes pxPulso{50%{opacity:.25}}
+  #pnx .px-lk{display:inline-flex;align-items:center;gap:0;border:1px dashed rgba(255,255,255,.22);border-radius:8px;overflow:hidden;height:38px}
+  #pnx .px-lk input{height:36px;width:220px;border:0;background:transparent;color:#EEF1F7;padding:0 10px;font-size:12.5px;outline:none}
+  #pnx .px-lk input::placeholder{color:#8C93A5}
+  #pnx .px-acoes .px-lk button{height:36px;border:0;border-left:1px solid rgba(255,255,255,.12);border-radius:0;font-size:12px;padding:0 12px}
   /* chat */
   #pnx .px-chat{width:min(380px,40vw);flex-shrink:0;border-left:1px solid #D6CEB8;background:#FFFDF7;display:flex;flex-direction:column;min-height:0}
   #pnx .px-chat.fechado{display:none}
@@ -347,7 +355,7 @@
       '<button type="button" data-px="novo">Começar painel novo</button>' +
       '<button type="button" data-px="fontes">Materiais da correção</button>' +
       '<button type="button" data-px="gerarroteiro" id="pxMenuRoteiro">Gerar o roteiro do tópico</button>' +
-      '<button type="button" data-px="config">Configurar IA (Gemini)</button>' +
+      '<button type="button" data-px="config">Configurar IA</button>' +
       '<button type="button" data-px="enquadrar">Enquadrar tudo (F)</button>' +
       '<button type="button" data-px="tela">Tela cheia</button>' +
       '<button type="button" data-px="fechar">Fechar o painel</button>' +
@@ -387,16 +395,17 @@
     opts = opts || {};
     P.top = { id: opts.idTopico || '', materia: opts.materia || '', topico: opts.topico || 'Painel livre' };
     P.linkTec = opts.linkTec || ''; P.aoFechar = typeof opts.aoFechar === 'function' ? opts.aoFechar : null;
+    P.abertura = { origem: ['revisao', 'leitura', 'livre'].indexOf(opts.origem) >= 0 ? opts.origem : 'livre', parte: Number(opts.parte) || null, totalPartes: Number(opts.totalPartes) || null, idMeta: opts.idMeta || '', escopo: opts.escopo || '' };
     P.textos = null; P.fontes = undefined; P.roteiro = null; P.histBlocos = {};
     montar();
     $('pxTitulo').textContent = P.top.topico;
-    $('pxSub').textContent = 'Revisão' + (P.top.materia ? ' · ' + P.top.materia : '');
     marcarTipo();
     carregarConfig();
     let p = null;
     if (opts.idPainel) p = await lerPainel(opts.idPainel);
     else if (!opts.novo) p = await ultimoRascunho();
     carregarDoPainel(p);
+    const pp = P.painel; $('pxSub').textContent = ({ revisao: 'Revisão do dia', leitura: 'Folha da leitura' + (pp.parte ? ' · parte ' + pp.parte + (pp.totalPartes ? ' de ' + pp.totalPartes : '') + (pp.escopo ? ' · págs. ' + pp.escopo : '') : ''), livre: 'Revisão livre' }[pp.origem] || 'Revisão livre') + (P.top.materia ? ' · ' + P.top.materia : '');
     abrirMateriais(!(p && p.correcao));
     atualizarFontes();
     carregarRoteiro();
@@ -407,7 +416,9 @@
     try { const { data } = await c.from('configuracoes').select('valor').eq('chave', 'GR_TEC_LINKS_JSON').limit(1); const it = JSON.parse((data && data[0] && data[0].valor) || '{}').itens || {}; P.linkTec = (it[P.top.id] && it[P.top.id].url) || ''; if (P.corr) desenharAnalise(false); } catch (e) { /* ignora */ }
   }
   function carregarDoPainel(p) {
-    P.painel = p ? { id: p.id, data: p.data_painel, status: p.status, escopo: p.escopo || '' } : { id: null, data: hojeISO(), status: 'rascunho', escopo: '' };
+    const o = P.abertura || {};
+    P.painel = p ? { id: p.id, data: p.data_painel, status: p.status, escopo: p.escopo || '', origem: p.origem || 'livre', parte: p.parte || null, totalPartes: p.total_partes || null, idMeta: p.id_meta || '' }
+      : { id: null, data: hojeISO(), status: 'rascunho', escopo: o.escopo || '', origem: o.origem || 'livre', parte: o.parte || null, totalPartes: o.totalPartes || null, idMeta: o.idMeta || '' };
     const d = (p && p.dados) || {};
     P.nos = Array.isArray(d.nos) ? d.nos : []; P.ligs = Array.isArray(d.ligacoes) ? d.ligacoes : [];
     P.vista = d.vista && d.vista.z ? d.vista : { x: 0, y: 0, z: 1 };
@@ -445,7 +456,7 @@
   }
 
   /* ------------------------------------------------------------------ dados (nuvem e aparelho) */
-  const chaveLocal = () => 'PAINEL_' + (P.top && P.top.id || 'livre') + '_' + (P.painel && P.painel.id || 'novo');
+  const chaveLocal = () => 'PAINEL_' + (P.top && P.top.id || 'livre') + '_' + (P.painel && P.painel.id || ('novo' + (P.painel && P.painel.origem && P.painel.origem !== 'livre' ? '_' + P.painel.origem + (P.painel.parte || '') : '')));
   async function lerPainel(id) {
     const c = cli(); if (!c) return null;
     try { const { data } = await c.from('paineis').select('*').eq('id', id).single(); return data || null; } catch (e) { return null; }
@@ -453,7 +464,10 @@
   async function ultimoRascunho() {
     const c = cli(); if (!c || !P.top.id) return null;
     try {
-      const { data } = await c.from('paineis').select('*').eq('id_topico', P.top.id).eq('excluido', false).eq('data_painel', hojeISO()).order('atualizado_em', { ascending: false }).limit(1);
+      const o = P.abertura || {};
+      let q = c.from('paineis').select('*').eq('id_topico', P.top.id).eq('excluido', false).eq('data_painel', hojeISO()).eq('origem', o.origem || 'livre');
+      if (o.origem === 'leitura' && o.parte) q = q.eq('parte', o.parte);
+      const { data } = await q.order('atualizado_em', { ascending: false }).limit(1);
       return (data && data[0]) || null;
     } catch (e) { return null; }
   }
@@ -472,7 +486,7 @@
     try {
       await uid();
       const linha = {
-        id_topico: P.top.id, materia: P.top.materia, topico: P.top.topico, escopo: P.painel.escopo || '',
+        id_topico: P.top.id, materia: P.top.materia, topico: P.top.topico, escopo: P.painel.escopo || '', origem: P.painel.origem || 'livre', parte: P.painel.parte || null, total_partes: P.painel.totalPartes || null, id_meta: P.painel.idMeta || null,
         segundos: Math.round(segundosAtuais()), dados: { nos: P.nos, ligacoes: P.ligs, vista: P.vista, pistas: P.pistas || {}, chat: (P.chat || []).filter((m) => !m.pensando).slice(-80) },
         correcao: P.corr, cobertura: P.corr ? metricas().cobertura : null, precisao: P.corr ? metricas().precisao : null,
         status: P.corr ? 'corrigido' : 'rascunho', atualizado_em: new Date().toISOString()
@@ -943,8 +957,6 @@
       if (ct) { const [bi, pi] = ct.dataset.contestar.split('|').map(Number); popContestar(bi, pi, e.clientX, e.clientY); return; }
       const fx = e.target.closest('[data-faixa]');
       if (fx) { const [bi, pi] = fx.dataset.alvo.split('|').map(Number); contestar(bi, pi, fx.dataset.faixa); return; }
-      const bp = e.target.closest('[data-bateprota]');
-      if (bp) { const [bi, pi] = bp.dataset.bateprota.split('|').map(Number); const pt = P.corr.blocos[bi].pontos[pi]; copiarTexto('BATE-PRONTO · ' + P.top.topico + ' · ' + pt.ponto + ' → ' + String(pt.termo || '').toUpperCase(), 'Copiado para o projeto de cartões (Bate-pronto).'); return; }
       const rp = e.target.closest('[data-rap]');
       if (rp) { enviarChat(RAPIDOS[rp.dataset.rap] + (rp.dataset.rap === 'comparar' ? '' : '')); return; }
       const ad = e.target.closest('[data-add]');
@@ -978,7 +990,7 @@
       else if (a === 'zmenos') zoomEm(1 / 1.2);
       else if (a === 'tela') { try { if (!document.fullscreenElement) document.documentElement.requestFullscreen(); else document.exitFullscreen(); } catch (er) { /* ignora */ } }
       else if (a === 'pistas') { const p = $('pxPistas'); if (p) p.hidden = !p.hidden; }
-      else if (a === 'copiar') copiarVermelhos();
+      else if (a === 'salvarlink') salvarLinkTec();
       else if (a === 'abrirpainel') { $('pxFundo') && $('pxFundo').remove(); salvarAgora(); lerPainel(b.dataset.id).then((p) => { pararTimer(); carregarDoPainel(p); }); }
       else if (a === 'fecharmodal') { const f = b.closest('.px-fundo'); if (f) f.remove(); }
     });
@@ -995,6 +1007,7 @@
       return;
     }
     if (t && t.id === 'pxChatIn' && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); enviarChat(t.value); return; }
+    if (t && t.id === 'pxLinkIn' && e.key === 'Enter') { e.preventDefault(); salvarLinkTec(); return; }
     if (t && t.id === 'pxRotLivre' && e.key === 'Enter') { const pop = t.closest('.px-pop'); const l = pop && ligPorId(pop.dataset.lig); if (l) { antesDeMudar(); l.rotulo = t.value.trim(); fecharPop(); desenharLigacoes(); agendarSalvar(); } return; }
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
     if (P.edit) terminarEdicao();
@@ -1014,8 +1027,13 @@
   window.addEventListener('keydown', teclado, true);
 
   /* ------------------------------------------------------------------ configuração da IA */
-  const CFG = { chave: '', modelo: 'gemini-3.8-flash', dividir: true };
+  const CFG = { chave: '', modelo: 'gemini-3.8-flash', dividir: true, provedor: 'gemini', claudeChave: '', claudeModelo: 'claude-sonnet-5-5' };
   const CFG_CHAVE = 'painel_gemini';
+  const MODELOS_CLAUDE = [['claude-sonnet-5-5', 'Claude Sonnet 5.5 (recomendado: roteiro, correção e chat)'], ['claude-opus-5-5', 'Claude Opus 5.5 (o mais preciso, mais lento e mais caro)'], ['claude-haiku-5-5', 'Claude Haiku 5.5 (rápido e barato, menos fino)']];
+  const usaClaude = () => CFG.provedor === 'claude' && !!CFG.claudeChave;
+  const nomeIA = () => (CFG.provedor === 'claude' ? 'Claude' : 'Gemini');
+  /* limite de fontes (caracteres) por provedor: o Claude tem janela menor que o Gemini */
+  const limFontes = (gem) => (usaClaude() ? Math.min(gem, 600000) : gem);
   async function carregarConfig() {
     try { const l = JSON.parse(localStorage.getItem('PAINEL_GEMINI') || 'null'); if (l) Object.assign(CFG, l); } catch (e) { /* ignora */ }
     const c = cli(); if (!c) return;
@@ -1023,11 +1041,16 @@
       const { data } = await c.from('configuracoes').select('valor').eq('chave', CFG_CHAVE).limit(1);
       const v = data && data[0] && data[0].valor; if (v) { Object.assign(CFG, JSON.parse(v)); localStorage.setItem('PAINEL_GEMINI', JSON.stringify(CFG)); }
     } catch (e) { /* ignora */ }
+    atualizarRotulosIA();
   }
   async function gravarConfig() {
     try { localStorage.setItem('PAINEL_GEMINI', JSON.stringify(CFG)); } catch (e) { /* ignora */ }
+    atualizarRotulosIA();
     const c = cli(); if (!c) return;
-    try { await uid(); await c.from('configuracoes').upsert({ user_id: UID, chave: CFG_CHAVE, valor: JSON.stringify(CFG), descricao: 'Painel de ideias: chave e modelo do Gemini' }, { onConflict: 'user_id,chave' }); } catch (e) { console.warn('[Painel] config', e); }
+    try { await uid(); await c.from('configuracoes').upsert({ user_id: UID, chave: CFG_CHAVE, valor: JSON.stringify(CFG), descricao: 'Painel de ideias: provedor, chaves e modelos da IA (Gemini e Claude)' }, { onConflict: 'user_id,chave' }); } catch (e) { console.warn('[Painel] config', e); }
+  }
+  function atualizarRotulosIA() {
+    const b = RAIZ && RAIZ.querySelector('[data-px="config"]'); if (b) b.textContent = 'Configurar IA (' + nomeIA() + ')';
   }
   function modal(html) {
     const f = document.createElement('div'); f.className = 'px-fundo'; f.id = 'pxFundo';
@@ -1036,48 +1059,142 @@
     f.addEventListener('pointerdown', (e) => { if (e.target === f) f.remove(); });
     return f;
   }
+  /* mensagem clara quando o Google recusa a chave */
+  function erroChaveGoogle(status, m) {
+    if (status === 401 || /ACCESS_TOKEN_TYPE_UNSUPPORTED|UNAUTHENTICATED/i.test(m)) return 'O Google recusou este formato de chave (' + m + '). As chaves novas que começam com "AQ." às vezes falham na API do Gemini: crie outra chave no AI Studio dentro de um projeto antigo (ex.: o que já funcionava) ou use o Claude em Configurar IA.';
+    if (/API key not valid|API_KEY_INVALID/i.test(m)) return 'A chave do Gemini é inválida (' + m + '). Copie de novo pelo botão "Copiar chave" do AI Studio, sem espaços.';
+    if (status === 403 || /PERMISSION_DENIED|SERVICE_DISABLED/i.test(m)) return 'A chave existe, mas o projeto dela não tem a API do Gemini liberada (' + m + '). No AI Studio, crie a chave num projeto com a Generative Language API ativa.';
+    return '';
+  }
   function dialogoConfig(depois) {
-    const f = modal('<h3>Configurar a IA (Gemini)</h3>' +
-      '<p>A transcrição da fala e a correção usam a API do Gemini com a sua chave. A chave fica só na sua conta (Supabase, com acesso restrito a você) e neste aparelho.</p>' +
-      '<p>Para criar a chave: abra <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>, entre com a sua conta Google, clique em <b>Create API key</b> e cole aqui.</p>' +
+    const optsClaude = MODELOS_CLAUDE.map(([v, t]) => '<option value="' + v + '"' + (CFG.claudeModelo === v ? ' selected' : '') + '>' + esc(t) + '</option>').join('');
+    const f = modal('<h3>Configurar a IA</h3>' +
+      '<p>Escolha quem faz o roteiro, a correção e o chat. A voz usa o Gemini quando houver chave dele; sem chave, usa o reconhecimento de voz do próprio navegador. As chaves ficam só na sua conta (Supabase, acesso restrito a você) e neste aparelho.</p>' +
+      '<label class="px-l">IA do roteiro, da correção e do chat</label><div style="display:flex;gap:16px;font-size:13.5px;color:#EEF1F7;margin:4px 0 6px"><label style="display:flex;gap:6px;align-items:center"><input type="radio" name="pxProv" value="claude"' + (CFG.provedor === 'claude' ? ' checked' : '') + '> Claude</label><label style="display:flex;gap:6px;align-items:center"><input type="radio" name="pxProv" value="gemini"' + (CFG.provedor !== 'claude' ? ' checked' : '') + '> Gemini</label></div>' +
+      '<fieldset style="border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:10px 12px;margin:8px 0"><legend style="font-size:12px;color:#A3AABB;padding:0 6px">Claude (Anthropic)</legend>' +
+      '<p style="margin-top:0">Crie a chave em <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a> → API Keys. A API é cobrada à parte da assinatura do Claude (créditos no Console).</p>' +
+      '<label class="px-l" for="pxClaudeChave">Chave da API do Claude</label><input type="password" id="pxClaudeChave" autocomplete="off" placeholder="Cole aqui a chave (começa com sk-ant-)" value="' + esc(CFG.claudeChave || '') + '">' +
+      '<label class="px-l" for="pxClaudeModelo">Modelo</label><select id="pxClaudeModelo">' + optsClaude + '</select></fieldset>' +
+      '<fieldset style="border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:10px 12px;margin:8px 0"><legend style="font-size:12px;color:#A3AABB;padding:0 6px">Gemini (Google) · também transcreve a voz</legend>' +
+      '<p style="margin-top:0">Crie a chave em <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> → Create API key.</p>' +
       '<label class="px-l" for="pxChave">Chave da API do Gemini</label><input type="password" id="pxChave" autocomplete="off" placeholder="Cole aqui a chave (botão Copiar chave no AI Studio)" value="' + esc(CFG.chave) + '">' +
-      '<label class="px-l" for="pxModelo">Modelo</label><select id="pxModelo"><option value="' + esc(CFG.modelo) + '">' + esc(CFG.modelo) + '</option></select>' +
+      '<label class="px-l" for="pxModelo">Modelo</label><select id="pxModelo"><option value="' + esc(CFG.modelo) + '">' + esc(CFG.modelo) + '</option></select></fieldset>' +
       '<p id="pxCfgMsg" style="min-height:1.2em"></p>' +
       '<label style="display:flex;gap:8px;align-items:center;font-size:13px;color:#cfd4de;margin-top:6px"><input type="checkbox" id="pxDividir"' + (CFG.dividir !== false ? ' checked' : '') + '> A fala vira várias ideias já ligadas (desmarcado: cada fala vira uma ideia só)</label>' +
-      '<div class="px-pe"><button type="button" class="px-btn" id="pxTestar">Testar e carregar modelos</button><button type="button" class="px-btn" data-px="fecharmodal">Cancelar</button><button type="button" class="px-btn px-pri" id="pxSalvarCfg">Salvar</button></div>');
+      '<div class="px-pe"><button type="button" class="px-btn" id="pxTestar">Testar as chaves</button><button type="button" class="px-btn" data-px="fecharmodal">Cancelar</button><button type="button" class="px-btn px-pri" id="pxSalvarCfg">Salvar</button></div>');
     const msg = $('pxCfgMsg');
+    async function testarGemini(k) {
+      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': k } });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) { const m = (j.error && (j.error.status ? j.error.status + ': ' : '') + j.error.message) || ('HTTP ' + r.status); throw new Error(erroChaveGoogle(r.status, m) || m); }
+      const ms = (j.models || []).filter((m) => (m.supportedGenerationMethods || []).includes('generateContent') && /gemini/.test(m.name) && !/embedding|image|tts|live|audio/.test(m.name)).map((m) => m.name.replace('models/', ''));
+      const sel = $('pxModelo'); const atual = sel.value;
+      const ord = ms.sort((a, b) => (/flash/.test(b) - /flash/.test(a)) || b.localeCompare(a, undefined, { numeric: true }));
+      sel.innerHTML = ord.map((m) => '<option value="' + esc(m) + '"' + (m === atual ? ' selected' : '') + '>' + esc(m) + (/pro/.test(m) ? ' (mais lento, mais caro)' : '') + '</option>').join('');
+      if (ms.indexOf(atual) < 0) { const pref = ord.find((m) => /^gemini-[\d.]+-flash$/.test(m)) || ord[0]; if (pref) sel.value = pref; }
+      return ms.length + ' modelos';
+    }
+    async function testarClaude(k) {
+      const r = await fetch('https://api.anthropic.com/v1/models?limit=50', { headers: { 'x-api-key': k, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' } });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(erroClaude(r.status, j));
+      const ids = (j.data || []).map((m) => m.id);
+      const sel = $('pxClaudeModelo');
+      ids.filter((id) => !MODELOS_CLAUDE.some(([v]) => v === id) && /^claude-/.test(id)).forEach((id) => sel.insertAdjacentHTML('beforeend', '<option value="' + esc(id) + '">' + esc(id) + '</option>'));
+      return 'chave aceita';
+    }
     async function testar() {
-      const k = $('pxChave').value.trim(); if (!k) { msg.textContent = 'Cole a chave primeiro.'; return false; }
+      const kc = $('pxClaudeChave').value.trim(), kg = $('pxChave').value.trim();
+      if (!kc && !kg) { msg.textContent = 'Cole ao menos uma chave.'; return false; }
       msg.textContent = 'Testando…';
-      try {
-        const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': k } });
-        const j = await r.json();
-        if (!r.ok) throw new Error((j.error && j.error.message) || ('HTTP ' + r.status));
-        const ms = (j.models || []).filter((m) => (m.supportedGenerationMethods || []).includes('generateContent') && /gemini/.test(m.name) && !/embedding|image|tts|live|audio/.test(m.name)).map((m) => m.name.replace('models/', ''));
-        const sel = $('pxModelo'); const atual = sel.value;
-        const ord = ms.sort((a, b) => (/flash/.test(b) - /flash/.test(a)) || b.localeCompare(a, undefined, { numeric: true }));
-        sel.innerHTML = ord.map((m) => '<option value="' + esc(m) + '"' + (m === atual ? ' selected' : '') + '>' + esc(m) + (/pro/.test(m) ? ' (mais lento, mais caro)' : '') + '</option>').join('');
-        if (ms.indexOf(atual) < 0) { const pref = ord.find((m) => /^gemini-[\d.]+-flash$/.test(m)) || ord[0]; if (pref) sel.value = pref; }
-        msg.innerHTML = '<span style="color:#7ee2a8">Chave válida. ' + ms.length + ' modelos disponíveis.</span>';
-        return true;
-      } catch (e) { msg.innerHTML = '<span style="color:#ff9b9b">Não funcionou: ' + esc(e.message || e) + '</span>'; return false; }
+      const linhas = [];
+      if (kc) { try { linhas.push('<span style="color:#7ee2a8">Claude: ' + esc(await testarClaude(kc)) + '.</span>'); } catch (e) { linhas.push('<span style="color:#ff9b9b">Claude: ' + esc(e.message || e) + '</span>'); } }
+      if (kg) { try { linhas.push('<span style="color:#7ee2a8">Gemini: chave válida, ' + esc(await testarGemini(kg)) + '.</span>'); } catch (e) { linhas.push('<span style="color:#ff9b9b">Gemini: ' + esc(e.message || e) + '</span>'); } }
+      msg.innerHTML = linhas.join('<br>');
+      return true;
     }
     $('pxTestar').addEventListener('click', testar);
     $('pxSalvarCfg').addEventListener('click', async () => {
+      const prov = (f.querySelector('input[name="pxProv"]:checked') || {}).value || 'gemini';
+      CFG.provedor = prov; CFG.claudeChave = $('pxClaudeChave').value.trim(); CFG.claudeModelo = $('pxClaudeModelo').value || CFG.claudeModelo;
       CFG.chave = $('pxChave').value.trim(); CFG.modelo = $('pxModelo').value || CFG.modelo; CFG.dividir = $('pxDividir').checked;
-      await gravarConfig(); f.remove(); aviso('Configuração da IA salva.');
+      if (prov === 'claude' && !CFG.claudeChave) { msg.innerHTML = '<span style="color:#ff9b9b">Para usar o Claude, cole a chave dele.</span>'; return; }
+      await gravarConfig(); f.remove(); aviso('Configuração da IA salva (' + nomeIA() + ').');
       if (typeof depois === 'function') depois();
     });
-    if (CFG.chave) testar();
+    if (CFG.chave || CFG.claudeChave) testar();
   }
+  /* exige a chave do provedor de texto (roteiro, correção, chat) */
   async function exigirChave() {
-    if (CFG.chave) return true;
+    const tem = () => (CFG.provedor === 'claude' ? !!CFG.claudeChave : !!CFG.chave);
+    if (tem()) return true;
     await carregarConfig();
-    if (CFG.chave) return true;
-    return new Promise((res) => dialogoConfig(() => res(!!CFG.chave)));
+    if (tem()) return true;
+    return new Promise((res) => dialogoConfig(() => res(tem())));
   }
 
-  /* ------------------------------------------------------------------ chamada ao Gemini */
+  /* ------------------------------------------------------------------ chamadas à IA */
+  /* ia(): texto → provedor escolhido; áudio → sempre Gemini */
+  async function ia(parts, opts) {
+    const temAudio = parts.some((p) => p.inline_data);
+    if (!temAudio && usaClaude()) return claude(parts, opts);
+    if (!CFG.chave) throw new Error('Falta a chave do Gemini (Configurar IA).');
+    return gemini(parts, opts);
+  }
+  function erroClaude(status, j) {
+    const m = (j && j.error && j.error.message) || ('HTTP ' + status);
+    if (status === 401) return 'A chave do Claude não foi aceita (' + m + '). Confira em Configurar IA.';
+    if (status === 403) return 'A chave do Claude não tem permissão para este uso (' + m + ').';
+    if (/credit balance/i.test(m)) return 'Sem créditos na API do Claude: adicione créditos em console.anthropic.com → Billing (é à parte da assinatura).';
+    if (status === 404) return 'O modelo "' + CFG.claudeModelo + '" não está disponível para a sua chave. Escolha outro em Configurar IA.';
+    if (status === 429) return 'Limite de uso do Claude atingido (' + m + '). Espere um minuto e tente de novo.';
+    if (status === 529 || status >= 500) return 'O Claude está sobrecarregado agora (' + m + '). Tente de novo em instantes.';
+    return m;
+  }
+  /* Claude por streaming (evita corte em respostas longas); devolve o texto todo ou chama aoPedaco */
+  async function claudeTexto(system, mensagens, opts) {
+    opts = opts || {};
+    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), opts.tempo || 300000);
+    try {
+      let r, tent = 0;
+      for (;;) {
+        r = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST', signal: ctl.signal,
+          headers: { 'Content-Type': 'application/json', 'x-api-key': CFG.claudeChave, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+          body: JSON.stringify({ model: CFG.claudeModelo || 'claude-sonnet-5-5', max_tokens: opts.max || 32000, temperature: opts.temp != null ? opts.temp : 0.2, system, messages: mensagens, stream: true })
+        });
+        if ((r.status === 529 || r.status === 503) && tent++ < 2) { await new Promise((ok) => setTimeout(ok, 2500 * tent)); continue; }
+        break;
+      }
+      if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(erroClaude(r.status, j)); }
+      const leitor = r.body.getReader(); const dec = new TextDecoder(); let buf = '', txt = '', fim = '';
+      for (;;) {
+        const { value, done } = await leitor.read(); if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let k;
+        while ((k = buf.indexOf('\n')) >= 0) {
+          const linha = buf.slice(0, k).trim(); buf = buf.slice(k + 1);
+          if (!linha.startsWith('data:')) continue;
+          let j; try { j = JSON.parse(linha.slice(5).trim()); } catch (e) { continue; }
+          if (j.type === 'content_block_delta' && j.delta && j.delta.type === 'text_delta') { txt += j.delta.text; if (opts.aoPedaco) opts.aoPedaco(txt); }
+          else if (j.type === 'message_delta' && j.delta && j.delta.stop_reason) fim = j.delta.stop_reason;
+          else if (j.type === 'error') throw new Error(erroClaude(529, j));
+        }
+      }
+      if (fim === 'max_tokens' && !opts.aoPedaco) throw new Error('A resposta do Claude passou do tamanho máximo. Reduza o recorte de páginas e tente de novo.');
+      return txt;
+    } catch (e) {
+      if (e.name === 'AbortError') throw new Error('O Claude demorou demais para responder. Tente de novo.');
+      throw e;
+    } finally { clearTimeout(tm); }
+  }
+  async function claude(parts, opts) {
+    opts = opts || {};
+    const blocos = parts.filter((p) => p.text).map((p) => ({ type: 'text', text: p.text }));
+    const txt = await claudeTexto('Você é um assistente de estudo para concursos jurídicos. Siga exatamente as instruções do usuário e responda SOMENTE com um objeto JSON válido, sem texto antes ou depois e sem cercas de código.', [{ role: 'user', content: blocos }], opts);
+    if (!txt) throw new Error('O Claude não devolveu resposta.');
+    return lerJSON(txt);
+  }
   async function gemini(parts, opts) {
     opts = opts || {};
     const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), opts.tempo || 240000);
@@ -1088,9 +1205,9 @@
       });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) {
-        const m = (j.error && j.error.message) || ('HTTP ' + r.status);
+        const m = (j.error && (j.error.status ? j.error.status + ': ' : '') + j.error.message) || ('HTTP ' + r.status);
         if (r.status === 429) throw new Error('Limite de uso do Gemini atingido (' + m + '). Espere um minuto ou ative o faturamento da chave no AI Studio.');
-        if (r.status === 400 && /API key/i.test(m)) throw new Error('A chave do Gemini não foi aceita. Confira em Configurar IA.');
+        const ch = erroChaveGoogle(r.status, m); if (ch) throw new Error(ch);
         if (r.status === 404) throw new Error('O modelo "' + CFG.modelo + '" não está disponível para a sua chave. Escolha outro em Configurar IA.');
         throw new Error(m);
       }
@@ -1119,36 +1236,86 @@
     o.innerHTML = '<div>' + msg + '</div>';
   }
 
-  /* ------------------------------------------------------------------ fala → ideias */
+  /* ------------------------------------------------------------------ fala → ideias
+   * Grava o áudio (para o Gemini transcrever) e, ao mesmo tempo, mostra a transcrição
+   * ao vivo do próprio navegador. Ordem de tentativa ao parar:
+   * 1) Gemini com o áudio; 2) IA (Claude ou Gemini) arrumando o texto do navegador;
+   * 3) o texto do navegador como está. Gravar não exige chave nenhuma. */
+  const Reconhecedor = () => window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  function erroMicrofone(e) {
+    const n = (e && e.name) || '';
+    if (!window.isSecureContext) return 'O microfone só funciona em página segura (https).';
+    if (n === 'NotAllowedError' || n === 'SecurityError' || n === 'not-allowed' || n === 'service-not-allowed') return 'O microfone está bloqueado para este site. Clique no cadeado ao lado do endereço → Microfone → Permitir, e recarregue a página.';
+    if (n === 'NotFoundError' || n === 'OverconstrainedError' || n === 'audio-capture') return 'Nenhum microfone encontrado. Confira se ele está conectado e escolhido como entrada no sistema.';
+    if (n === 'NotReadableError' || n === 'AbortError') return 'O microfone está em uso por outro programa (Meet, Zoom, WhatsApp…). Feche o outro programa e tente de novo.';
+    return 'Não consegui usar o microfone' + (e && e.message ? ': ' + e.message : '.');
+  }
+  function aoVivo(txt) {
+    let el = $('pxAoVivo');
+    if (txt == null) { if (el) el.remove(); return; }
+    if (!el) { el = document.createElement('div'); el.id = 'pxAoVivo'; el.setAttribute('aria-live', 'polite'); palco().appendChild(el); }
+    el.innerHTML = '<span class="px-av-dot"></span><b>Ouvindo…</b> ' + (txt ? esc(txt) : '<span style="opacity:.7">fale à vontade; clique em Parar quando terminar</span>');
+  }
+  function iniciarReconhecimento(g) {
+    const R = Reconhecedor(); if (!R) return;
+    try {
+      const sr = new R(); sr.lang = 'pt-BR'; sr.continuous = true; sr.interimResults = true;
+      g.sr = sr; g.finais = g.finais || ''; g.parcial = '';
+      sr.onresult = (ev) => {
+        let parc = '';
+        for (let i = ev.resultIndex; i < ev.results.length; i++) { const r = ev.results[i]; if (r.isFinal) g.finais += (g.finais ? ' ' : '') + r[0].transcript.trim(); else parc += r[0].transcript; }
+        g.parcial = parc.trim(); aoVivo((g.finais + ' ' + g.parcial).trim());
+      };
+      sr.onerror = (ev) => { g.erroSr = ev.error; if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed' || ev.error === 'audio-capture') { if (!g.rec) { aviso(erroMicrofone({ name: ev.error }), true); pararGravacao(true); } } };
+      sr.onend = () => { if (P.gravando === g && !g.parando) { try { sr.start(); } catch (e) { /* ignora */ } } };
+      sr.start();
+    } catch (e) { g.sr = null; }
+  }
   async function alternarGravacao() {
     if (P.gravando) { pararGravacao(false); return; }
     if (P.ocupado) return;
-    if (!(await exigirChave())) return;
-    if (!navigator.mediaDevices || !window.MediaRecorder) { aviso('Este navegador não grava áudio.', true); return; }
-    let stream;
-    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
-    catch (e) { aviso('Sem acesso ao microfone: permita o microfone para o site.', true); return; }
+    await carregarConfig();
+    const temRec = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+    if (!temRec && !Reconhecedor()) { aviso('Este navegador não grava áudio. Use o Chrome ou o Edge.', true); return; }
+    if (!window.isSecureContext) { aviso(erroMicrofone(null), true); return; }
     terminarEdicao();
-    const pedacos = [];
-    const rec = new MediaRecorder(stream);
-    rec.ondataavailable = (ev) => { if (ev.data && ev.data.size) pedacos.push(ev.data); };
-    rec.onstop = async () => {
-      stream.getTracks().forEach((t) => t.stop());
-      const g = P.gravando; P.gravando = null; marcarGravacao();
-      if (g && g.cancelar) return;
-      const blob = new Blob(pedacos, { type: rec.mimeType || 'audio/webm' });
-      if (blob.size < 1500) { aviso('Não captei nada. Fale um pouco mais perto do microfone.', true); return; }
-      await transcrever(blob, g && g.ancora);
-    };
-    P.gravando = { rec, ancora: P.sel && P.sel.tipo === 'no' ? P.sel.id : null, inicio: Date.now() };
-    rec.start(1000);
+    const g = { ancora: P.sel && P.sel.tipo === 'no' ? P.sel.id : null, inicio: Date.now(), pedacos: [], finais: '' };
+    if (temRec) {
+      let stream;
+      try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+      catch (e) { aviso(erroMicrofone(e), true); return; }
+      g.stream = stream;
+      try {
+        const rec = new MediaRecorder(stream); g.rec = rec;
+        rec.ondataavailable = (ev) => { if (ev.data && ev.data.size) g.pedacos.push(ev.data); };
+        rec.onstop = () => terminarGravacao(g);
+        rec.start(1000);
+      } catch (e) { g.rec = null; }
+    }
+    P.gravando = g;
+    iniciarReconhecimento(g);
+    if (!g.rec && !g.sr) { P.gravando = null; if (g.stream) g.stream.getTracks().forEach((t) => t.stop()); aviso('Não consegui iniciar a gravação neste navegador.', true); return; }
+    aoVivo('');
     marcarGravacao();
     iniciarTimer();
   }
   function pararGravacao(cancelar) {
     const g = P.gravando; if (!g) return;
-    g.cancelar = !!cancelar;
-    try { g.rec.stop(); } catch (e) { P.gravando = null; marcarGravacao(); }
+    g.cancelar = !!cancelar; g.parando = true;
+    if (g.sr) { try { g.sr.stop(); } catch (e) { /* ignora */ } }
+    if (g.rec && g.rec.state !== 'inactive') { try { g.rec.stop(); return; } catch (e) { /* segue */ } }
+    terminarGravacao(g);
+  }
+  async function terminarGravacao(g) {
+    if (g.terminou) return; g.terminou = true;
+    if (g.stream) g.stream.getTracks().forEach((t) => t.stop());
+    P.gravando = null; marcarGravacao(); aoVivo(null);
+    if (g.cancelar) return;
+    await new Promise((ok) => setTimeout(ok, 350)); /* último resultado do reconhecimento do navegador */
+    const textoNav = (g.finais + ' ' + (g.parcial || '')).trim();
+    const blob = g.pedacos.length ? new Blob(g.pedacos, { type: (g.rec && g.rec.mimeType) || 'audio/webm' }) : null;
+    if ((!blob || blob.size < 1500) && !textoNav) { aviso('Não captei nada. Fale um pouco mais perto do microfone.', true); return; }
+    await transcrever(blob, g.ancora, textoNav);
   }
   function marcarGravacao() {
     const b = $('pxFalar'); if (!b) return;
@@ -1179,15 +1346,9 @@
   }
   const paraBase64 = (blob) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); });
 
-  async function transcrever(blob, ancora) {
-    ocupado('Transcrevendo a sua fala…');
-    try {
-      const wav = await paraWav(blob);
-      const b64 = await paraBase64(wav);
-      const anc = ancora && noPorId(ancora);
-      const dividir = CFG.dividir !== false;
-      const prompt = [
-        'Você transcreve a fala de um estudante de Direito (concurso de Delegado de Polícia) que está fazendo uma revisão de memória ("folha em branco") sobre o tópico "' + P.top.topico + '"' + (P.top.materia ? ' (' + P.top.materia + ')' : '') + '.',
+  function promptFala(anc, dividir, textoNav) {
+      return [
+        textoNav ? 'Abaixo está o texto que o reconhecimento de voz do navegador captou da fala de um estudante de Direito (concurso de Delegado de Polícia) numa revisão de memória ("folha em branco") sobre o tópico "' + P.top.topico + '"' + (P.top.materia ? ' (' + P.top.materia + ')' : '') + '. O reconhecimento erra palavras: reconstrua o que ele quis dizer.' : 'Você transcreve a fala de um estudante de Direito (concurso de Delegado de Polícia) que está fazendo uma revisão de memória ("folha em branco") sobre o tópico "' + P.top.topico + '"' + (P.top.materia ? ' (' + P.top.materia + ')' : '') + '.',
         'REGRAS DA TRANSCRIÇÃO:',
         '- Transcreva em português do Brasil, com gramática, pontuação e concordância corretas.',
         '- Corrija palavras mal reconhecidas, sobretudo termos jurídicos, nomes de leis e artigos (ex.: "lei oito nove oito sete" → "Lei 8.987/1995").',
@@ -1201,14 +1362,44 @@
         'Tipos permitidos: conceito, exemplo, caracteristica, consequencia, requisito, excecao, nota.',
         'Responda SOMENTE com JSON no formato:',
         '{"ideias":[{"id":"a","texto":"...","tipo":"conceito"}],"ligacoes":[{"de":"a","para":"b","rotulo":"exemplo"}],"ligar_a_selecionada":{"id":"a","rotulo":"exemplo"}}',
-        'Use "ligar_a_selecionada": null quando não houver ideia selecionada ou a fala não a continuar. Se a fala estiver vazia ou incompreensível, devolva {"ideias":[]}.'
+        'Use "ligar_a_selecionada": null quando não houver ideia selecionada ou a fala não a continuar. Se a fala estiver vazia ou incompreensível, devolva {"ideias":[]}.',
+        textoNav ? '\nTEXTO CAPTADO:\n' + textoNav : ''
       ].filter(Boolean).join('\n');
-      const r = await gemini([{ text: prompt }, { inline_data: { mime_type: 'audio/wav', data: b64 } }], { tempo: 120000, temp: 0.1 });
-      inserirIdeias(r, anc ? anc.id : null);
-    } catch (e) {
-      console.warn('[Painel] transcrição', e);
-      aviso('Não consegui transcrever: ' + (e.message || e), true);
-    } finally { ocupado(null); }
+  }
+  /* texto do navegador sem IA: uma ideia por frase (ou uma só) */
+  function ideiasBrutas(texto, dividir) {
+    const fr = dividir ? String(texto).split(/(?<=[.!?;])\s+|\s+(?:e depois|depois|além disso|também)\s+/i).map((x) => x.trim()).filter((x) => x.length > 2) : [String(texto).trim()];
+    return { ideias: fr.map((t, i) => ({ id: 'n' + i, texto: t.charAt(0).toUpperCase() + t.slice(1), tipo: 'nota' })), ligacoes: [] };
+  }
+  async function transcrever(blob, ancora, textoNav) {
+    const anc = ancora && noPorId(ancora);
+    const dividir = CFG.dividir !== false;
+    const idAnc = anc ? anc.id : null;
+    let falha = '';
+    /* 1) Gemini ouvindo o áudio */
+    if (blob && blob.size >= 1500 && CFG.chave) {
+      ocupado('Transcrevendo a sua fala…');
+      try {
+        const b64 = await paraBase64(await paraWav(blob));
+        const r = await gemini([{ text: promptFala(anc, dividir, '') }, { inline_data: { mime_type: 'audio/wav', data: b64 } }], { tempo: 120000, temp: 0.1 });
+        ocupado(null);
+        if (r && Array.isArray(r.ideias) && r.ideias.length) { inserirIdeias(r, idAnc); return; }
+        falha = 'o Gemini não entendeu o áudio';
+      } catch (e) { console.warn('[Painel] transcrição por áudio', e); falha = e.message || String(e); ocupado(null); }
+    }
+    if (!textoNav) { aviso('Não consegui transcrever' + (falha ? ': ' + falha : '') + (Reconhecedor() ? '' : '. Este navegador também não tem reconhecimento de voz próprio; use o Chrome ou o Edge.'), true); return; }
+    /* 2) IA arrumando o texto que o navegador captou */
+    if (usaClaude() || CFG.chave) {
+      ocupado('Organizando a sua fala em ideias…');
+      try {
+        const r = await ia([{ text: promptFala(anc, dividir, textoNav) }], { tempo: 90000, temp: 0.1 });
+        ocupado(null);
+        if (r && Array.isArray(r.ideias) && r.ideias.length) { inserirIdeias(r, idAnc); if (falha) aviso('Usei a transcrição do navegador (' + falha + ').'); return; }
+      } catch (e) { console.warn('[Painel] organizar fala', e); falha = falha || (e.message || String(e)); ocupado(null); }
+    }
+    /* 3) o texto como veio */
+    inserirIdeias(ideiasBrutas(textoNav, dividir), idAnc);
+    if (falha) aviso('A IA falhou (' + falha + '); coloquei o texto do navegador como está. Revise as ideias.', true);
   }
   function inserirIdeias(r, ancoraId) {
     const ideias = (r && Array.isArray(r.ideias) ? r.ideias : []).filter((i) => i && String(i.texto || '').trim());
@@ -1488,7 +1679,17 @@
    * Bloco com 80%+ sem pista em 2 revisões seguidas fica oculto (degrau 0).
    * ================================================================== */
   const LANE = 340;
-  const roteiro = () => (P.roteiro && Array.isArray(P.roteiro.blocos) ? P.roteiro.blocos : []);
+  const roteiroTodo = () => (P.roteiro && Array.isArray(P.roteiro.blocos) ? P.roteiro.blocos : []);
+  /* folha da leitura: só os blocos das páginas lidas naquela parte (se nenhum bater, mostra todos) */
+  function faixasEscopo(escopo) { return String(escopo || '').split(/[,;]/).map((s) => s.trim().match(/^(\d+)\s*(?:-|a|até)\s*(\d+)$|^(\d+)$/)).filter(Boolean).map((m) => m[3] ? [Number(m[3]), Number(m[3])] : [Number(m[1]), Number(m[2])]); }
+  function roteiro() {
+    const bs = roteiroTodo();
+    if (!bs.length || !P.painel || P.painel.origem !== 'leitura' || !P.painel.escopo) return bs;
+    const fx = faixasEscopo(P.painel.escopo); if (!fx.length) return bs;
+    const dentro = (pg) => { const n = Number((String(pg || '').match(/(\d+)/) || [])[1]); return n > 0 && fx.some(([a, b]) => n >= a && n <= b); };
+    const f = bs.filter((b) => (b.pontos || []).some((p) => dentro(p.pagina)));
+    return f.length ? f : bs;
+  }
   function blocoDeX(x) {
     const bs = roteiro(); if (!bs.length) return null;
     const i = Math.max(0, Math.min(bs.length - 1, Math.floor(x / LANE)));
@@ -1618,9 +1819,9 @@
     try { textos = await prepararTextos(escolhidos, (t, f) => ocupado(esc(t) + '<br><small style="color:#9aa3b2">Preparando os materiais · ' + Math.round(f * 100) + '%</small>')); }
     catch (e) { ocupado(null); aviso(e.message || String(e), true); return; }
     P.textos = textos;
-    ocupado('Montando o roteiro do tópico com o Gemini…');
+    ocupado('Montando o roteiro do tópico com o ' + nomeIA() + '…');
     try {
-      const fontes = montarFontes(textos, 1200000);
+      const fontes = montarFontes(textos, limFontes(1200000));
       const instr = [
         'Você vai montar o ROTEIRO de uma revisão de memória ("folha em branco") de um aluno de concurso para Delegado, sobre o tópico "' + P.top.topico + '"' + (P.top.materia ? ' (' + P.top.materia + ')' : '') + '.',
         'Divida o tópico em 4 a 8 BLOCOS, na ordem e com a estrutura da própria apostila. Cada bloco reúne os pontos essenciais (os do bizuário e os mais cobrados na matriz de questões).',
@@ -1633,7 +1834,7 @@
         '- pontos: os pontos essenciais do bloco, cada um curto (como uma ideia de painel), com pagina (ex.: "Apostila p. 23") e importancia (alta/media/baixa, pela matriz).',
         'Responda SOMENTE com JSON: {"blocos":[{"titulo":"","pergunta":"","lista":false,"quantidade":null,"termos":[""],"pontos":[{"texto":"","pagina":"","importancia":"alta"}]}]}'
       ].join('\n');
-      let r = await gemini([{ text: instr }, { text: 'FONTES:\n\n' + fontes }], { tempo: 300000, temp: 0.2 });
+      let r = await ia([{ text: instr }, { text: 'FONTES:\n\n' + fontes }], { tempo: 300000, temp: 0.2 });
       let blocos = (r.blocos || []).filter((b) => b && b.titulo).slice(0, 8).map((b, i) => ({ id: 'b' + (i + 1), titulo: String(b.titulo).trim(), pergunta: String(b.pergunta || '').trim(), lista: !!b.lista, quantidade: b.lista && Number(b.quantidade) > 0 ? Number(b.quantidade) : null, termos: (b.termos || []).map(String), pontos: (b.pontos || []).filter((x) => x && x.texto).map((x) => ({ texto: String(x.texto), pagina: String(x.pagina || ''), importancia: x.importancia || 'media' })) }));
       if (!blocos.length) throw new Error('A IA não devolveu blocos.');
       /* filtro de vazamento: refaz o que entrega a resposta; se insistir, troca por pergunta neutra */
@@ -1641,7 +1842,7 @@
       if (ruins.length) {
         ocupado('Conferindo se nenhum título ou pergunta entrega a resposta…');
         try {
-          const r2 = await gemini([{ text: 'Reescreva o titulo e a pergunta destes blocos de um roteiro de revisão de memória para que NÃO contenham nenhum dos termos proibidos nem ecos deles (sinônimos óbvios, títulos de obras, expressões famosas). A pergunta continua aberta e curta. Responda SOMENTE com JSON {"blocos":[{"id":"","titulo":"","pergunta":""}]}.\n\n' + JSON.stringify(ruins.map((b) => ({ id: b.id, titulo: b.titulo, pergunta: b.pergunta, termos_proibidos: vazamentos(b, P.top.topico) }))) }], { tempo: 120000, temp: 0.3 });
+          const r2 = await ia([{ text: 'Reescreva o titulo e a pergunta destes blocos de um roteiro de revisão de memória para que NÃO contenham nenhum dos termos proibidos nem ecos deles (sinônimos óbvios, títulos de obras, expressões famosas). A pergunta continua aberta e curta. Responda SOMENTE com JSON {"blocos":[{"id":"","titulo":"","pergunta":""}]}.\n\n' + JSON.stringify(ruins.map((b) => ({ id: b.id, titulo: b.titulo, pergunta: b.pergunta, termos_proibidos: vazamentos(b, P.top.topico) }))) }], { tempo: 120000, temp: 0.3 });
           (r2.blocos || []).forEach((n) => { const b = blocos.find((x) => x.id === n.id); if (b && n.titulo) { b.titulo = String(n.titulo); b.pergunta = String(n.pergunta || ''); } });
         } catch (e) { /* segue para a troca neutra */ }
         blocos.forEach((b, i) => {
@@ -1682,7 +1883,7 @@
     pararTimer();
     P.textos = textos;
     const pt = painelComoTexto();
-    const fontes = montarFontes(textos, 1600000);
+    const fontes = montarFontes(textos, limFontes(1600000));
     const bs = roteiro();
     const rot = bs.length
       ? 'ROTEIRO DO TÓPICO (blocos fixos, use estes ids e estes pontos como espelho):\n' + bs.map((b) => b.id + ' · ' + b.titulo + (pistaUsada(b.id) ? ' [o aluno usou pista neste bloco]' : '') + '\n' + (b.pontos || []).map((p) => '   - ' + p.texto + (p.pagina ? ' (' + p.pagina + ')' : '')).join('\n')).join('\n')
@@ -1704,10 +1905,10 @@
       '{"ideias":[{"id":"N1","status":"certo","comentario":"","correto":"","fonte":"","questoes":[]}],"ligacoes":[{"id":"L1","status":"certo","comentario":"","correto":""}],"blocos":[{"id":"b1","titulo":"","pontos":[{"ponto":"","situacao":"lembrou","trecho":"","termo":"","correto":"","ideia":"N1","fonte":"","importancia":"alta","questoes":[]}]}],"atencao":[{"gabarito":"ERRADO","afirmacao":"","trecho_errado":"","certo":"","termo_certo":"","codigo":"","banca":"","ano":"","bloco":"b1"}],"analise":{"sabe":[""],"nao_sabe":[""],"melhorar":[""],"proximo_passo":""}}'
     ].join('\n');
     const inicio = Date.now();
-    const relogio = setInterval(() => ocupado('Corrigindo com o Gemini… ' + Math.round((Date.now() - inicio) / 1000) + ' s<br><small style="color:#9aa3b2">Comparando o seu painel com ' + textos.length + ' materiais' + (bs.length ? ', bloco por bloco' : '') + '.</small>'), 1000);
-    ocupado('Corrigindo com o Gemini…');
+    const relogio = setInterval(() => ocupado('Corrigindo com o ' + nomeIA() + '… ' + Math.round((Date.now() - inicio) / 1000) + ' s<br><small style="color:#9aa3b2">Comparando o seu painel com ' + textos.length + ' materiais' + (bs.length ? ', bloco por bloco' : '') + '.</small>'), 1000);
+    ocupado('Corrigindo com o ' + nomeIA() + '…');
     try {
-      const r = await gemini([{ text: instr }, { text: 'FONTES:\n\n' + fontes }, { text: rot }, { text: 'PAINEL DO ALUNO:\n' + pt.texto }], { tempo: 300000, temp: 0.2 });
+      const r = await ia([{ text: instr }, { text: 'FONTES:\n\n' + fontes }, { text: rot }, { text: 'PAINEL DO ALUNO:\n' + pt.texto }], { tempo: 300000, temp: 0.2 });
       const volta = {}; Object.keys(pt.ids).forEach((k) => { volta[pt.ids[k]] = k; });
       const voltaL = {}; Object.keys(pt.lids).forEach((k) => { voltaL[pt.lids[k]] = k; });
       const okSt = (s, lista, pad) => (lista.indexOf(s) >= 0 ? s : pad);
@@ -1821,7 +2022,7 @@
           (b.pontos || []).map((p, pi) => '<div class="px-pt"><span class="px-fx fx-' + p.faixa + '">' + ROT_FX[p.faixa] + '</span><div style="min-width:0"><div>' + esc(p.ponto) +
             (p.faixa === 'sem_nome' && p.termo ? ' — o nome técnico é <b>' + esc(p.termo.toUpperCase()) + '</b>' : '') + (p.faixa === 'errou' && p.correto ? '<br><span style="color:#C81E1E"><b>O certo é:</b> ' + esc(p.correto) + '</span>' : '') + '</div>' +
             '<div class="px-tr' + (p.trecho && !p.trechoConfere ? ' nao' : '') + '">' + (p.trecho ? 'Seu trecho: "' + esc(p.trecho) + '"' + (p.trechoConfere ? '' : ' (não encontrei esse trecho no painel)') : esc(p.fonte || 'não apareceu no painel')) + (p.trecho && p.fonte ? ' · ' + esc(p.fonte) : '') +
-            ' · <button type="button" class="px-ln" data-contestar="' + bi + '|' + pi + '">Contestar</button>' + (p.faixa === 'sem_nome' ? ' · <button type="button" class="px-ln" data-bateprota="' + bi + '|' + pi + '">Virar cartão Bate-pronto</button>' : '') +
+            ' · <button type="button" class="px-ln" data-contestar="' + bi + '|' + pi + '">Contestar</button>' +
             ((p.questoes || []).length ? ' · ' + p.questoes.map(linkCod).join(' ') : '') + '</div></div></div>').join('') + '</div>';
       }).join('');
     } else {
@@ -1841,12 +2042,12 @@
       ((a.melhorar && a.melhorar.length) || a.proximo_passo ? '<div class="px-bk"><b style="font-size:13.5px">Como melhorar</b>' + li(a.melhorar) + (a.proximo_passo ? '<div style="font-size:13px;margin-top:4px"><b>Próximo passo:</b> ' + esc(a.proximo_passo) + '</div>' : '') + '</div>' : '') + '</section>' +
       '<section aria-label="Atenção à prova"><div class="px-sec-t"><span>Atenção à prova · do que você escreveu e do que faltou</span><span>o código abre a questão no TEC</span></div>' + atp +
       '<div class="px-acoes" style="margin-top:12px"><div class="esp"><div style="font-weight:700;font-size:13.5px">Próximo: bateria no TEC</div><div style="font-size:12px;color:#A3AABB">priorize as questões dos blocos com pista ou esquecimento</div></div>' +
-      (P.linkTec ? '<a class="pri" href="' + esc(P.linkTec) + '" target="_blank" rel="noopener">Abrir o caderno</a>' : '') +
-      '<button type="button" data-px="copiar">Copiar para os cartões dos erros</button><button type="button" data-px="vernopainel">Ver no painel</button>' + (chatAberto ? '' : '<button type="button" data-px="abrirchat">Conversar com o Gemini</button>') + '</div></section></div></div>' +
-      '<aside class="px-chat' + (chatAberto ? '' : ' fechado') + '" aria-label="Conversa com o Gemini"><div class="px-chat-cab"><div><b>Conversar sobre a correção</b><div style="font-size:11.5px;color:#5f5e5a">o Gemini já conhece o seu painel, a correção e os materiais</div></div><button type="button" class="px-ln" data-px="fecharchat">Fechar</button></div>' +
+      (P.linkTec ? '<a class="pri" href="' + esc(P.linkTec) + '" target="_blank" rel="noopener">Abrir o caderno</a>' : (P.top && P.top.id ? '<span class="px-lk"><input id="pxLinkIn" type="url" placeholder="＋ link do caderno no TEC" aria-label="Link do caderno no TEC"><button type="button" data-px="salvarlink">Salvar</button></span>' : '')) +
+      '<button type="button" data-px="vernopainel">Ver no painel</button>' + (chatAberto ? '' : '<button type="button" data-px="abrirchat">Conversar com o ' + nomeIA() + '</button>') + '</div></section></div></div>' +
+      '<aside class="px-chat' + (chatAberto ? '' : ' fechado') + '" aria-label="Conversa com a IA"><div class="px-chat-cab"><div><b>Conversar sobre a correção</b><div style="font-size:11.5px;color:#5f5e5a">o ' + nomeIA() + ' já conhece o seu painel, a correção e os materiais</div></div><button type="button" class="px-ln" data-px="fecharchat">Fechar</button></div>' +
       '<div class="px-chat-msgs" id="pxChatMsgs"></div>' +
       '<div class="px-chat-rap"><button type="button" data-rap="simplificar">Simplificar</button><button type="button" data-rap="exemplo">Dar exemplo</button><button type="button" data-rap="comparar">Comparar com…</button><button type="button" data-rap="teste">Me testa</button></div>' +
-      '<div class="px-chat-in"><textarea id="pxChatIn" placeholder="Pergunte, peça para simplificar ou responda o teste… (Enter envia, Shift+Enter quebra linha)" aria-label="Mensagem para o Gemini"></textarea><button type="button" data-px="enviarchat">Enviar</button></div></aside>';
+      '<div class="px-chat-in"><textarea id="pxChatIn" placeholder="Pergunte, peça para simplificar ou responda o teste… (Enter envia, Shift+Enter quebra linha)" aria-label="Mensagem para a IA"></textarea><button type="button" data-px="enviarchat">Enviar</button></div></aside>';
     desenharChat();
     if (abrir) abrirCorrecao(true);
   }
@@ -1868,27 +2069,28 @@
     const el = $('pxMundo').querySelector('[data-id="' + id + '"],[data-omi="' + id + '"]');
     if (el && el.animate) el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.08)' }, { transform: 'scale(1)' }], { duration: 450 });
   }
-  function textoVermelhos() {
-    const c = P.corr; if (!c) return '';
-    const linhas = ['Painel — ' + P.top.topico + ' (' + dataBR(P.painel.data) + ')', ''];
-    (c.blocos || []).forEach((b) => (b.pontos || []).forEach((p) => {
-      const qq = (p.questoes || []).length ? ' · questões: ' + p.questoes.map((q) => 'Q' + q.codigo).join(', ') : '';
-      if (p.faixa === 'errou') linhas.push('ERREI: ' + p.ponto + (p.correto ? ' → O certo é: ' + p.correto : '') + (p.fonte ? ' (' + p.fonte + ')' : '') + qq);
-      else if (p.faixa === 'esqueceu') linhas.push('ESQUECI: ' + p.ponto + (p.fonte ? ' (' + p.fonte + ')' : '') + qq);
-      else if (p.faixa === 'sem_nome') linhas.push('BATE-PRONTO: ' + p.ponto + ' → nome técnico: ' + (p.termo || '?').toUpperCase() + qq);
-      else if (p.faixa === 'com_pista') linhas.push('COM PISTA: ' + p.ponto + qq);
-    }));
-    if (!(c.blocos || []).length) {
-      (c.ideias || []).filter((x) => x.status === 'errado' || x.status === 'parcial').forEach((x) => { const n = noPorId(x.id); if (n) linhas.push('ERREI: ' + n.texto + (x.correto ? ' → O certo é: ' + x.correto : '')); });
-      (c.omissoes || []).filter((o) => !o.descartada).forEach((o) => linhas.push('ESQUECI: ' + o.texto + (o.fonte ? ' (' + o.fonte + ')' : '')));
-    }
-    (c.atencao || []).forEach((t) => linhas.push('ATENÇÃO À PROVA: ' + t.gabarito + ' :: ' + t.afirmacao + ' :: O certo é: ' + t.certo + (t.codigo ? ' :: ' + [t.banca, t.ano].filter(Boolean).join(' ') + ' Q' + t.codigo : '')));
-    return linhas.join('\n');
-  }
   function copiarTexto(t, msg) {
     (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => aviso(msg)).catch(() => { prompt('Copie o texto:', t); });
   }
-  function copiarVermelhos() { const t = textoVermelhos(); if (t) copiarTexto(t, 'Copiado: cole no projeto de criação de cartões.'); }
+  /* link do caderno TEC: mesmo armazenamento da parte de Cartões/Questões (GR_TEC_LINKS_V1) */
+  function salvarLinkTec() {
+    const inp = $('pxLinkIn'); if (!inp || !P.top || !P.top.id) return;
+    const url = String(inp.value || '').trim();
+    if (!/^https:\/\/(www\.)?tecconcursos\.com\.br\//i.test(url)) { aviso('Cole um link do tecconcursos.com.br.'); inp.focus(); return; }
+    const nome = P.top.topico + (P.top.materia ? ' · ' + P.top.materia : '');
+    let ok = false;
+    try { if (window.TEC && typeof window.TEC.definir === 'function') ok = window.TEC.definir(P.top.id, url, nome) !== false; } catch (e) { ok = false; }
+    if (!ok) {
+      try {
+        const d = JSON.parse(localStorage.getItem('GR_TEC_LINKS_V1') || 'null') || { itens: {} }; if (!d.itens) d.itens = {};
+        d.itens[P.top.id] = { url, nome, atualizadoEm: Date.now() }; d.atualizadoEm = Date.now();
+        localStorage.setItem('GR_TEC_LINKS_V1', JSON.stringify(d));
+        if (typeof salvarValorConfigDB_ === 'function') salvarValorConfigDB_('GR_TEC_LINKS_JSON', JSON.stringify(d));
+        window.dispatchEvent(new CustomEvent('gr-tec-links'));
+      } catch (e) { /* ignora */ }
+    }
+    P.linkTec = url; aviso('Link do caderno salvo.'); desenharAnalise(false);
+  }
 
   /* ---------- chat com o Gemini, com o painel, a correção e os materiais como contexto ---------- */
   function desenharChat() {
@@ -1912,7 +2114,7 @@
     const c = P.corr || {};
     const resumoCorr = (c.blocos || []).map((b) => b.titulo + ' (' + (b.nota == null ? '—' : b.nota + '% sem pista') + '):\n' + (b.pontos || []).map((p) => '  - [' + (ROT_FX[p.faixa] || p.faixa) + '] ' + p.ponto + (p.termo ? ' (nome: ' + p.termo + ')' : '') + (p.correto ? ' (certo: ' + p.correto + ')' : '') + (p.fonte ? ' — ' + p.fonte : '')).join('\n')).join('\n');
     const atp = (c.atencao || []).map((t) => '- ' + t.gabarito + ': ' + t.afirmacao + ' | certo: ' + t.certo + (t.codigo ? ' | ' + t.banca + ' ' + t.ano + ' Q' + t.codigo : '')).join('\n');
-    const fontes = P.textos ? montarFontes(P.textos, 700000) : '';
+    const fontes = P.textos ? montarFontes(P.textos, limFontes(700000)) : '';
     return [
       'Você é o professor particular de um aluno que se prepara para o concurso de Delegado de Polícia. Ele acabou de fazer uma revisão de memória (painel de ideias) sobre "' + P.top.topico + '"' + (P.top.materia ? ' (' + P.top.materia + ')' : '') + ' e recebeu a correção abaixo. Agora ele conversa com você.',
       'Regras: responda em português do Brasil, de forma objetiva e didática, com associações, analogias e mnemônicos quando ajudarem a memorizar. Exemplos sempre ambientados em Brasília/DF. Baseie-se nas FONTES (cite a página: "Apostila p. 12") e, quando citar questão, use o código no formato Q1234567, só códigos que existem nas fontes. Se a fonte não trata do assunto, diga isso. Não use tabelas em HTML nem markdown pesado: texto corrido, listas curtas e **negrito** no essencial.',
@@ -1934,6 +2136,15 @@
       if (!P.textos) {
         try { P.textos = await prepararTextos(fontesEscolhidas(), () => {}); } catch (e) { P.textos = null; }
       }
+      const pintar = () => { const el = $('pxChatMsgs') && $('pxChatMsgs').querySelector('[data-msg="' + (P.chat.length - 1) + '"]'); if (el) { el.classList.remove('pensando'); el.innerHTML = formatarMsg(resp.texto); const bx = $('pxChatMsgs'); bx.scrollTop = bx.scrollHeight; } };
+      if (usaClaude()) {
+        const hist = P.chat.slice(0, -1).slice(-20).map((m) => ({ role: m.de === 'eu' ? 'user' : 'assistant', content: m.texto }));
+        while (hist.length && hist[0].role !== 'user') hist.shift();
+        const txt = await claudeTexto(contextoChat(), hist, { temp: 0.5, max: 8000, tempo: 180000, aoPedaco: (t) => { resp.texto = t; resp.pensando = false; pintar(); } });
+        resp.texto = txt || '(sem resposta)'; resp.pensando = false;
+        return;
+      }
+      if (!CFG.chave) throw new Error('Falta a chave do Gemini (Configurar IA).');
       const historico = P.chat.slice(0, -1).slice(-20).map((m) => ({ role: m.de === 'eu' ? 'user' : 'model', parts: [{ text: m.texto }] }));
       const body = { system_instruction: { parts: [{ text: contextoChat() }] }, contents: historico, generationConfig: { temperature: 0.5 } };
       const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(CFG.modelo) + ':streamGenerateContent?alt=sse', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': CFG.chave }, body: JSON.stringify(body) });
