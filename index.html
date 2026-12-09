@@ -2084,7 +2084,7 @@
           <span>Livre: <strong id="agKpiLivreHoje" class="text-purple-300">0h</strong></span>
         </div>
 
-        <button type="button" onclick="sincronizarPlanejamentoDiario3Areas(true)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-indigo-300 font-bold text-[11px]" title="Traz para hoje o Conteúdo do Cronograma, o Aquecimento de Cartões e as Baterias de Questões programadas">
+        <button type="button" onclick="sincronizarPlanejamentoDiario3Areas(true)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-indigo-300 font-bold text-[11px]" title="Traz para hoje o Conteúdo do Cronograma, a Folha em Branco e as Baterias de Questões programadas">
           Sincronizar Dia
         </button>
         <button type="button" onclick="abrirModalCompromissosAgenda()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 font-bold text-[11px]">
@@ -2175,7 +2175,7 @@
               <label class="block font-bold text-slate-300 mb-1">Tipo</label>
               <select id="agFormTipo" onchange="aoMudarTipoAtividadeModal()" class="w-full rounded-lg border px-2.5 py-1.5 font-bold">
                 <option value="ESTUDO">Conteúdo / Leitura</option>
-                <option value="REVISAO">Aquecimento de Cartões</option>
+                <option value="REVISAO">Cartões de memorização (decoreba)</option>
                 <option value="QUESTOES">Bateria de Questões</option>
                 <option value="LIVRE">Outra atividade de estudo</option>
               </select>
@@ -15111,17 +15111,18 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
         const cardsAlvo = deck.filter(c => c.idTopico === bat.idTopico);
         const qtdQ = Math.max(10, Number(bat.questoesPlanejadas || 15));
 
+        /* Metodologia (09/12/2026): sem aquecimento de cartões. A bateria vem logo depois da FOLHA EM BRANCO
+           (recuperação ativa → correção pelo bizuário). Cartões só no período próprio da decoreba. */
         candidatos.push({
-          tipo: 'REVISAO',
-          titulo: bat.topico,
+          tipo: 'LIVRE',
+          titulo: 'Folha em branco: ' + bat.topico,
           materia: bat.materia,
           paginas: 0,
           questoes: 0,
-          cartoes: cardsAlvo.length,
-          duracaoMin: cardsAlvo.length > 0 ? Math.max(10, Math.min(35, Math.ceil(cardsAlvo.length * 0.4 / 5) * 5)) : 15,
-          origemSistemaId: `SYS_AQ_${bat.idRevisao}`,
-          vinculo: { area: 'CARTOES', idRevisao: bat.idRevisao, idTopico: bat.idTopico, idMateria: bat.idMateria },
-          detalhe: cardsAlvo.length > 0 ? `Aquecimento antes da bateria • zerar os ${cardsAlvo.length} cartões do tópico` : 'Aquecimento antes da bateria • tópico ainda sem cartões vinculados'
+          duracaoMin: 25,
+          origemSistemaId: `SYS_FB_${bat.idRevisao}`,
+          vinculo: { area: 'FOLHA', idRevisao: bat.idRevisao, idTopico: bat.idTopico, idMateria: bat.idMateria },
+          detalhe: 'Recuperação ativa (folha preta) → correção pelo bizuário (vermelha) • logo antes da bateria'
         });
 
         candidatos.push({
@@ -15562,7 +15563,7 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
 
     function obterRotuloTipoAtividade_(tipo) {
       if (tipo === 'ESTUDO') return 'Conteúdo';
-      if (tipo === 'REVISAO') return 'Aquecimento';
+      if (tipo === 'REVISAO') return 'Cartões';
       if (tipo === 'QUESTOES') return 'Questões';
       return 'Estudo';
     }
@@ -23806,22 +23807,10 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
 
     /* 2) Baterias de questões de hoje: a fila que o Lumen montou (respeita o limite diário) */
     var idsHoje = {};
-    var aq = {};
-    try { (typeof window.fcxDadosRevisoesDoDia === 'function' ? window.fcxDadosRevisoesDoDia() : []).forEach(function (d) { aq[d.a.idTopico] = d; }); } catch (e) { /* ignora */ }
     ((ESTADO.painel && ESTADO.painel.atividadesHoje) || []).forEach(function (a) {
       idsHoje[a.idRevisao] = 1;
       var feita = a.situacao === 'Realizada';
-      /* aquecimento: cartões do mesmo tópico da bateria, feitos antes das questões no TEC */
-      var d = aq[a.idTopico];
-      if (d) {
-        var nb = (d.blocos || []).length;
-        itens.push({
-          id: 'A|' + a.idRevisao, tipo: 'aquecimento', data: a.dataPlanejada || hoje,
-          materia: a.materia || '', idMateria: a.idMateria || null, nome: a.topico || '', idTopico: a.idTopico || null,
-          cartoes: (d.cards || []).length, revisadosHoje: d.feitosHoje || 0, blocos: nb, blocosConcluidos: d.bConc || 0,
-          ordem: a.ordemNoDia || null, concluida: feita || (nb > 0 && d.bConc >= nb)
-        });
-      }
+      /* Metodologia 09/12/2026: sem aquecimento. O Paizão monta a Folha em branco (F|) logo antes de cada bateria (Q|). */
       itens.push({
         id: 'Q|' + a.idRevisao, tipo: 'questoes', data: a.dataPlanejada || hoje,
         materia: a.materia || '', idMateria: a.idMateria || null, nome: a.topico || '', idTopico: a.idTopico || null,
@@ -23843,7 +23832,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
 
     /* 3) Cartões do dia */
     var nc = cartoesHoje();
-    if (nc !== null) itens.push({ id: 'C|' + hoje, tipo: 'decoreba', data: hoje, nome: 'Decoreba do dia', cartoes: nc, concluida: nc === 0 });
+    if (nc !== null) itens.push({ id: 'C|' + hoje, tipo: 'decoreba', data: hoje, nome: 'Cartões de memorização (decoreba)', cartoes: nc, concluida: nc === 0 });
 
     var materias = ((ESTADO.materias) || []).map(function (x) { return { id: x.id, nome: x.nome, ordem: x.ordem, status: x.status }; });
     return { versao: 2, geradoEm: new Date().toISOString(), hoje: hoje, ate: ate, materias: materias, itens: itens };
