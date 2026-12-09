@@ -1032,8 +1032,14 @@
   const MODELOS_CLAUDE = [['claude-sonnet-5-5', 'Claude Sonnet 5.5 (recomendado: roteiro, correção e chat)'], ['claude-opus-5-5', 'Claude Opus 5.5 (o mais preciso, mais lento e mais caro)'], ['claude-haiku-5-5', 'Claude Haiku 5.5 (rápido e barato, menos fino)']];
   const usaClaude = () => CFG.provedor === 'claude' && !!CFG.claudeChave;
   const nomeIA = () => (CFG.provedor === 'claude' ? 'Claude' : 'Gemini');
-  /* limite de fontes (caracteres) por provedor: o Claude tem janela menor que o Gemini */
-  const limFontes = (gem) => (usaClaude() ? Math.min(gem, 600000) : gem);
+  /* limite de fontes (caracteres) por provedor: o Claude tem janela menor que o Gemini.
+   * Gemini (09/12): a chave gratuita aceita ~250 mil tokens POR MINUTO; mandar 1,6 milhão de caracteres
+   * (~400 mil tokens) numa correção estourava a cota na hora ("cota de tokens atingida"). Agora vai no máximo
+   * CFG.limiteGemini (padrão 480 mil caracteres ≈ 130 mil tokens), escolhendo os trechos que mais têm a ver
+   * com o painel, o roteiro e o tópico (bizuário e matriz vão inteiros quando cabem). Se a cota estourar mesmo
+   * assim, o limite cai pela metade e tenta de novo sozinho. */
+  const LIM_GEMINI_PADRAO = 480000;
+  const limFontes = (gem) => (usaClaude() ? Math.min(gem, 600000) : Math.min(gem, CFG.limiteGemini || LIM_GEMINI_PADRAO));
   async function carregarConfig() {
     try { const l = JSON.parse(localStorage.getItem('PAINEL_GEMINI') || 'null'); if (l) Object.assign(CFG, l); } catch (e) { /* ignora */ }
     const c = cli(); if (!c) return;
@@ -1139,7 +1145,64 @@
     const temAudio = parts.some((p) => p.inline_data);
     if (!temAudio && usaClaude()) return claude(parts, opts);
     if (!CFG.chave) throw new Error('Falta a chave do Gemini (Configurar IA).');
-    return gemini(parts, opts);
+    return geminiComReserva(parts, opts || {});
+  }
+  /* Cota do Gemini (09/12): a cota DIÁRIA é por modelo — se acabar no modelo escolhido, tenta sozinho outro
+   * modelo "flash" da mesma chave; se houver chave do Claude, usa o Claude. A cota POR MINUTO volta a tentar
+   * depois da espera que o Google indica (quem chama também pode reduzir as fontes: ver comCota). */
+  let reservasGemini = null;
+  async function modelosReserva() {
+    if (reservasGemini) return reservasGemini;
+    try {
+      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': CFG.chave } });
+      const j = await r.json();
+      const ms = (j.models || []).filter((m) => (m.supportedGenerationMethods || []).includes('generateContent') && /gemini/.test(m.name) && /flash/.test(m.name) && !/embedding|image|tts|live|audio|preview|exp/.test(m.name)).map((m) => m.name.replace('models/', ''));
+      const ver = (m) => parseFloat((m.match(/gemini-([\d.]+)/) || [0, 0])[1]) || 0;
+      reservasGemini = ms.filter((m) => m !== CFG.modelo).sort((a, b) => (/lite/.test(a) - /lite/.test(b)) || ver(b) - ver(a)).slice(0, 3);
+    } catch (e) { reservasGemini = []; }
+    return reservasGemini;
+  }
+  async function geminiComReserva(parts, opts) {
+    try { return await gemini(parts, opts); } catch (e) {
+      if (!e.cota) throw e;
+      if (e.cota === 'minuto') {
+        await esperarCota(e.espera);
+        try { return await gemini(parts, opts); } catch (e2) { if (!e2.cota) throw e2; e = e2; }
+      }
+      if (e.cota === 'dia') {
+        for (const m of await modelosReserva()) {
+          try { const r = await gemini(parts, Object.assign({}, opts, { modelo: m })); aviso('A cota do ' + CFG.modelo + ' acabou; usei o ' + m + ' nesta vez.'); return r; }
+          catch (e3) { if (!e3.cota) throw e3; }
+        }
+        if (CFG.claudeChave && !parts.some((p) => p.inline_data)) { aviso('A cota do Gemini acabou; usei o Claude nesta vez.'); return claude(parts, opts); }
+      }
+      throw new Error(e.cota === 'dia'
+        ? 'A cota diária gratuita do Gemini acabou (inclusive nos modelos reserva). Ela volta sozinha à meia-noite do horário do Pacífico (5h em Brasília). Seu painel fica salvo: corrija depois, ou ative o faturamento da chave no AI Studio, ou cadastre uma chave do Claude em Configurar IA.'
+        : 'O Gemini continua no limite por minuto mesmo com menos material. Seu painel fica salvo: espere 1 minuto e toque em Corrigir de novo.');
+    }
+  }
+  function esperarCota(seg) {
+    return new Promise((ok) => {
+      const fim = Date.now() + seg * 1000;
+      const t = setInterval(() => {
+        const r = Math.max(0, Math.ceil((fim - Date.now()) / 1000));
+        ocupado('Limite por minuto do Gemini. Tentando de novo em ' + r + ' s…<br><small style="color:#9aa3b2">Não precisa fazer nada; o painel está salvo.</small>');
+        if (!r) { clearInterval(t); ok(); }
+      }, 500);
+    });
+  }
+  /* Roda uma chamada que monta as fontes com um limite; se a cota por minuto estourar, refaz com metade do material. */
+  async function comCota(fazer, lim) {
+    let l = lim;
+    for (let k = 0; k < 3; k++) {
+      try { return await fazer(l); } catch (e) {
+        if (usaClaude() || !/limite por minuto/i.test(e.message || '') || l < 120000) throw e;
+        l = Math.floor(l / 2);
+        CFG.limiteGemini = Math.max(120000, Math.min(CFG.limiteGemini || LIM_GEMINI_PADRAO, l));
+        try { localStorage.setItem('PAINEL_GEMINI', JSON.stringify(CFG)); } catch (e2) { /* ignora */ }
+      }
+    }
+    return fazer(l);
   }
   function erroClaude(status, j) {
     const m = (j && j.error && j.error.message) || ('HTTP ' + status);
@@ -1200,13 +1263,22 @@
     const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), opts.tempo || 240000);
     try {
       const body = { contents: [{ role: 'user', parts }], generationConfig: { temperature: opts.temp != null ? opts.temp : 0.2, responseMimeType: 'application/json' } };
-      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(CFG.modelo) + ':generateContent', {
+      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(opts.modelo || CFG.modelo) + ':generateContent', {
         method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': CFG.chave }, body: JSON.stringify(body), signal: ctl.signal
       });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) {
         const m = (j.error && (j.error.status ? j.error.status + ': ' : '') + j.error.message) || ('HTTP ' + r.status);
-        if (r.status === 429) throw new Error('Limite de uso do Gemini atingido (' + m + '). Espere um minuto ou ative o faturamento da chave no AI Studio.');
+        if (r.status === 429) {
+          const det = (j.error && j.error.details) || [];
+          const qid = det.map((d) => (d.violations || []).map((v) => v.quotaId || v.quotaMetric || '').join(' ')).join(' ');
+          const rd = det.map((d) => d.retryDelay).filter(Boolean)[0];
+          const er = new Error('Limite de uso do Gemini atingido (' + m + ').');
+          er.cota = /PerDay|per_day|daily/i.test(qid + ' ' + m) ? 'dia' : 'minuto';
+          er.espera = rd ? Math.min(90, Math.ceil(parseFloat(rd) || 30)) : 30;
+          er.modelo = opts.modelo || CFG.modelo;
+          throw er;
+        }
         const ch = erroChaveGoogle(r.status, m); if (ch) throw new Error(ch);
         if (r.status === 404) throw new Error('O modelo "' + CFG.modelo + '" não está disponível para a sua chave. Escolha outro em Configurar IA.');
         throw new Error(m);
@@ -1834,7 +1906,8 @@
         '- pontos: os pontos essenciais do bloco, cada um curto (como uma ideia de painel), com pagina (ex.: "Apostila p. 23") e importancia (alta/media/baixa, pela matriz).',
         'Responda SOMENTE com JSON: {"blocos":[{"titulo":"","pergunta":"","lista":false,"quantidade":null,"termos":[""],"pontos":[{"texto":"","pagina":"","importancia":"alta"}]}]}'
       ].join('\n');
-      let r = await ia([{ text: instr }, { text: 'FONTES:\n\n' + fontes }], { tempo: 300000, temp: 0.2 });
+      const lim0 = limFontes(1200000);
+      let r = await comCota((lim) => ia([{ text: instr }, { text: 'FONTES:\n\n' + (lim === lim0 ? fontes : montarFontes(textos, lim)) }], { tempo: 300000, temp: 0.2 }), lim0);
       let blocos = (r.blocos || []).filter((b) => b && b.titulo).slice(0, 8).map((b, i) => ({ id: 'b' + (i + 1), titulo: String(b.titulo).trim(), pergunta: String(b.pergunta || '').trim(), lista: !!b.lista, quantidade: b.lista && Number(b.quantidade) > 0 ? Number(b.quantidade) : null, termos: (b.termos || []).map(String), pontos: (b.pontos || []).filter((x) => x && x.texto).map((x) => ({ texto: String(x.texto), pagina: String(x.pagina || ''), importancia: x.importancia || 'media' })) }));
       if (!blocos.length) throw new Error('A IA não devolveu blocos.');
       /* filtro de vazamento: refaz o que entrega a resposta; se insistir, troca por pergunta neutra */
@@ -1867,11 +1940,49 @@
       aviso('Não consegui montar o roteiro: ' + (e.message || e), true);
     } finally { ocupado(null); }
   }
+  /* Palavras que guiam a escolha dos trechos: tópico, roteiro (títulos e pontos) e o que o aluno escreveu. */
+  const VAZIAS = new Set('para pela pelo pelos pelas como mais quando onde qual quais sobre entre esta este isso essa esse aquele aquela pode podem deve devem sera sendo seja sao tem ter nao sim tambem apenas ainda muito outra outro outros outras cada todo toda todos todas desde ate apos antes sem com por que dos das nos nas aos uma umas uns pois caso art artigo paragrafo inciso lei'.split(' '));
+  function chavesDoContexto() {
+    const rt = (typeof roteiro === 'function' ? roteiro() : []) || [];
+    const txt = [P.top && P.top.topico, P.top && P.top.materia].concat((P.nos || []).map((n) => n.texto))
+      .concat(rt.map((b) => b.titulo)).concat([].concat.apply([], rt.map((b) => (b.pontos || []).map((x) => x.texto)))).join(' ');
+    const m = {};
+    norm(txt).split(' ').forEach((w) => { if (w.length >= 4 && !VAZIAS.has(w)) m[w] = (m[w] || 0) + 1; });
+    return m;
+  }
+  /* Enxuga um texto longo até "orc" caracteres: divide por página ([p. N]) ou em pedaços de ~3 mil,
+   * pontua cada pedaço pelas palavras-chave e mantém os melhores NA ORDEM ORIGINAL (com as páginas). */
+  function enxugar(tx, orc, chaves) {
+    if (tx.length <= orc) return tx;
+    if (orc < 400) return '';
+    let peds = tx.split(/(?=\[p\. \d+\])/);
+    if (peds.length < 4) { peds = []; for (let i = 0; i < tx.length; i += 3000) peds.push(tx.slice(i, i + 3000)); }
+    const ks = Object.keys(chaves);
+    const nota = peds.map((p, i) => {
+      const n = ' ' + norm(p) + ' ';
+      let pts = 0; ks.forEach((k) => { if (n.indexOf(' ' + k) >= 0) pts += 1 + Math.min(3, chaves[k] - 1) * 0.5; });
+      return { i, pts: pts / Math.sqrt(Math.max(400, p.length) / 400) + (i === 0 ? 0.5 : 0) };
+    }).sort((a, b) => b.pts - a.pts);
+    const fica = []; let usado = 0;
+    for (const x of nota) { const l = peds[x.i].length; if (usado + l > orc) continue; fica.push(x.i); usado += l; }
+    fica.sort((a, b) => a - b);
+    return fica.map((i, k) => (k && fica[k - 1] !== i - 1 ? '[…]\n' : '') + peds[i]).join('') + '\n[…trechos escolhidos pelo tema; o resto da fonte ficou de fora por tamanho]';
+  }
   function montarFontes(textos, LIM) {
-    let total = 0;
-    return textos.map((x) => ({ x, tx: x.tipo === 'apostila' || x.tipo === 'original' ? recortar(x.texto, P.painel.escopo) : x.texto }))
-      .sort((a, b) => ORDEM_FONTES.indexOf(a.x.tipo) - ORDEM_FONTES.indexOf(b.x.tipo))
-      .map((b) => { const resta = Math.max(0, LIM - total); const tx = b.tx.length > resta ? b.tx.slice(0, resta) + '\n[…texto cortado por tamanho]' : b.tx; total += tx.length; return '=== FONTE: ' + (ROT_FONTE[b.x.tipo] || 'Material') + ' — ' + b.x.nome + ' ===\n' + tx; })
+    const blocos = textos.map((x) => ({ x, tx: x.tipo === 'apostila' || x.tipo === 'original' ? recortar(x.texto, P.painel.escopo) : x.texto }))
+      .sort((a, b) => ORDEM_FONTES.indexOf(a.x.tipo) - ORDEM_FONTES.indexOf(b.x.tipo));
+    const total = blocos.reduce((n, b) => n + b.tx.length, 0);
+    if (total > LIM) {
+      // divisão justa: as fontes menores (bizuário, matriz) entram inteiras; o que sobra é repartido entre as grandes
+      const chaves = chavesDoContexto();
+      let resta = LIM;
+      blocos.slice().sort((a, b) => a.tx.length - b.tx.length).forEach((b, k, arr) => {
+        const cota = Math.floor(resta / (arr.length - k));
+        if (b.tx.length > cota) b.tx = enxugar(b.tx, cota, chaves);
+        resta -= b.tx.length;
+      });
+    }
+    return blocos.map((b) => '=== FONTE: ' + (ROT_FONTE[b.x.tipo] || 'Material') + ' — ' + b.x.nome + ' ===\n' + b.tx)
       .filter((t) => t.length > 60).join('\n\n');
   }
 
@@ -1908,11 +2019,13 @@
     const relogio = setInterval(() => ocupado('Corrigindo com o ' + nomeIA() + '… ' + Math.round((Date.now() - inicio) / 1000) + ' s<br><small style="color:#9aa3b2">Comparando o seu painel com ' + textos.length + ' materiais' + (bs.length ? ', bloco por bloco' : '') + '.</small>'), 1000);
     ocupado('Corrigindo com o ' + nomeIA() + '…');
     try {
-      const r = await ia([{ text: instr }, { text: 'FONTES:\n\n' + fontes }, { text: rot }, { text: 'PAINEL DO ALUNO:\n' + pt.texto }], { tempo: 300000, temp: 0.2 });
+      let fontesUsadas = fontes;
+      const lim0 = limFontes(1600000);
+      const r = await comCota((lim) => { fontesUsadas = lim === lim0 ? fontes : montarFontes(textos, lim); return ia([{ text: instr }, { text: 'FONTES:\n\n' + fontesUsadas }, { text: rot }, { text: 'PAINEL DO ALUNO:\n' + pt.texto }], { tempo: 300000, temp: 0.2 }); }, lim0);
       const volta = {}; Object.keys(pt.ids).forEach((k) => { volta[pt.ids[k]] = k; });
       const voltaL = {}; Object.keys(pt.lids).forEach((k) => { voltaL[pt.lids[k]] = k; });
       const okSt = (s, lista, pad) => (lista.indexOf(s) >= 0 ? s : pad);
-      const tudo = fontes;
+      const tudo = fontes + '\n' + fontesUsadas + '\n' + textos.map((x) => x.texto).join('\n');
       const qs = (arr, max) => {
         const vistos = {};
         return (Array.isArray(arr) ? arr : []).map((q) => Object.assign({}, q, { codigo: String((q && q.codigo) || '').replace(/\D/g, '') }))
