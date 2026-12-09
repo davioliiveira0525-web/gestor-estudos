@@ -494,7 +494,7 @@
     }
     const ok = await salvarAgora();
     rotuloConcluir();
-    aviso(ok ? (P.painel.manual ? 'Folha concluída (conferida por você, sem a IA).' : 'Conclusão desfeita: o painel voltou a ficar pendente.') : 'Não consegui salvar agora. Confira a internet e tente de novo.', !ok);
+    aviso(ok ? (P.painel.manual ? 'Folha concluída (conferida por você, sem a IA).' : 'Conclusão desfeita: o painel voltou a ficar pendente.') : (navigator.onLine === false ? 'Sem internet agora: o painel ficou guardado neste aparelho e será enviado quando voltar.' : 'O banco recusou salvar o painel' + (P.erroSalvar ? ' (' + P.erroSalvar + ')' : '') + '. O que você escreveu está guardado neste aparelho.'), !ok);
     try { if (window.FolhaCentral && window.FolhaCentral.recarregar) window.FolhaCentral.recarregar(); } catch (e) { /* ignora */ }
   }
   let tSalvar = null, salvando = false, deNovo = false;
@@ -512,7 +512,7 @@
     try {
       await uid();
       const linha = {
-        id_topico: P.top.id, materia: P.top.materia, topico: P.top.topico, escopo: P.painel.escopo || '', origem: P.painel.origem || 'livre', parte: P.painel.parte || null, total_partes: P.painel.totalPartes || null, id_meta: P.painel.idMeta || null,
+        id_topico: P.top.id, materia: P.top.materia, topico: P.top.topico, escopo: P.painel.escopo || '', origem: P.painel.origem || 'livre', parte: P.painel.parte || null, total_partes: P.painel.totalPartes || null, id_meta: P.painel.idMeta || '', /* (09/12) painel livre/revisão não tem meta: vazio, nunca null (o banco recusava e dava "Não consegui salvar") */
         segundos: Math.round(segundosAtuais()), dados: { nos: P.nos, ligacoes: P.ligs, vista: P.vista, pistas: P.pistas || {}, chat: (P.chat || []).filter((m) => !m.pensando).slice(-80), manual: !!P.painel.manual, manual_em: P.painel.manualEm || undefined },
         correcao: P.corr, cobertura: P.corr ? metricas().cobertura : null, precisao: P.corr ? metricas().precisao : null,
         status: P.corr || P.painel.manual ? 'corrigido' : 'rascunho', atualizado_em: new Date().toISOString()
@@ -526,9 +526,11 @@
       }
       if (res.error) throw res.error;
       try { localStorage.removeItem(chaveLocal()); } catch (e) { /* ignora */ }
+      P.erroSalvar = '';
       return true;
     } catch (e) {
       console.warn('[Painel] salvar', e);
+      P.erroSalvar = (e && (e.message || e.details)) || String(e || '');
       return false;
     } finally {
       salvando = false;
