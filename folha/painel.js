@@ -48,10 +48,102 @@
 
   /* ------------------------------------------------------------------ estilos */
   const CSS = `
-  #pnx{position:fixed;inset:0;z-index:9100;background:#0f1218;color:#e7e9ee;font-family:Arial,Helvetica,sans-serif;display:flex;flex-direction:column;user-select:none}
+  #pnx{position:fixed;inset:0;z-index:9100;background:#0A0C13;color:#e7e9ee;font-family:Arial,Helvetica,sans-serif;display:flex;flex-direction:column;user-select:none}
   #pnx *{box-sizing:border-box}
   #pnx button{font:inherit;cursor:pointer}
-  #pnx .px-top{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid #262b36;background:#12151c;flex-wrap:wrap;position:relative;z-index:5}
+  #pnx .px-top{display:flex;align-items:center;gap:10px;padding:9px 16px;border-bottom:1px solid rgba(255,255,255,.07);background:#0A0C13;flex-wrap:wrap;position:relative;z-index:5;font-family:var(--pl-fonte,'Manrope',Arial,sans-serif)}
+  #pnx .px-voltar{width:36px;height:36px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:none;color:#EEF1F7;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  #pnx .px-voltar:hover{background:rgba(255,255,255,.06)}
+  #pnx .px-eb{font-family:var(--pl-mono,'JetBrains Mono',monospace);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#FF5C63;display:block}
+  #pnx .px-fases{display:flex;align-items:center;gap:6px}
+  #pnx .px-fases span.f{height:28px;padding:0 11px;border-radius:14px;border:1px solid rgba(255,255,255,.18);color:#C9CEDA;font-size:12px;font-weight:600;display:flex;align-items:center;white-space:nowrap}
+  #pnx .px-fases span.f.on{background:#F5222D;border-color:#F5222D;color:#fff;font-weight:700}
+  #pnx .px-fases span.f.ok{border-color:rgba(61,123,255,.6);color:#BFD0FF}
+  #pnx .px-fases i{width:14px;height:1.5px;background:rgba(255,255,255,.25)}
+  #pnx .px-relogio{display:flex;flex-direction:column;align-items:flex-end;line-height:1.25;margin-left:auto}
+  #pnx .px-relogio small{font-size:11px;color:#8C93A5;white-space:nowrap}
+  #pnx .px-relogio small.secou{color:#F7C948;font-weight:700}
+  /* dock de baixo: tipos + microfone */
+  #pnx .px-dock{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:6px;border-radius:14px;background:#12151C;box-shadow:0 12px 32px rgba(0,0,0,.28);z-index:6;max-width:calc(100% - 24px);flex-wrap:wrap;justify-content:center}
+  #pnx .px-dock .px-tipos{border:0}
+  #pnx .px-dock .px-tipos button{background:none;border-right:0;border-radius:8px;min-height:34px;padding:6px 9px;font-size:12px}
+  #pnx .px-dock .px-tipos button.on{background:#EEF1F7;color:#111}
+  #pnx .px-dock .px-sep{width:1px;height:24px;background:rgba(255,255,255,.15)}
+  #pnx .px-mic{width:44px;height:44px;border-radius:50%;border:0;background:#3D7BFF;color:#fff;display:flex;align-items:center;justify-content:center}
+  #pnx .px-mic svg{width:19px;height:19px}
+  #pnx .px-mic.px-rec{background:#c81e1e}
+  /* roteiro em degraus */
+  #pnx .px-rot-faixa{display:flex;border-bottom:1px solid #D6CEB8;background:#FFFDF7;color:#141414;overflow-x:auto;flex-shrink:0;font-family:var(--pl-fonte,'Manrope',Arial,sans-serif);position:relative;z-index:4}
+  #pnx .px-bl{flex:1 1 0;min-width:170px;padding:10px 14px;border-right:1px solid #E2DCCB;display:flex;flex-direction:column;gap:6px;cursor:pointer;background:none;border-top:0;border-bottom:0;border-left:0;text-align:left;color:inherit}
+  #pnx .px-bl:last-child{border-right:0}
+  #pnx .px-bl:hover{background:#FBF7EC}
+  #pnx .px-bl .eb{font-family:var(--pl-mono,'JetBrains Mono',monospace);font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;color:#6d6656}
+  #pnx .px-bl h3{margin:0;font-size:14.5px;font-weight:700;line-height:1.25;color:#141414}
+  #pnx .px-bl p{margin:0;font-size:12.5px;line-height:1.4;color:#1F3F9E}
+  #pnx .px-bl .acts{display:flex;gap:6px;flex-wrap:wrap}
+  #pnx .px-pb{height:28px;padding:0 10px;border-radius:7px;border:1px solid #C9C0A8;background:#fff;font-weight:700;font-size:11.5px;color:#2450BF}
+  #pnx .px-pb:hover{background:#F3F6FF}
+  #pnx .px-bl.pista{background:#F3F6FF}
+  #pnx .px-bl.pista .eb{color:#2450BF}
+  #pnx .px-bl.prio{box-shadow:inset 0 3px 0 #F5222D}
+  #pnx .px-bl.prio .eb{color:#C81E1E}
+  #pnx .px-bl.oculto{background:#F1EEE4}
+  #pnx .px-bl.oculto h3{color:#6d6656}
+  #pnx .px-bl.ativo{outline:2px solid #2B5BD7;outline-offset:-2px}
+  #pnx .px-rot-vazio{display:flex;align-items:center;gap:12px;padding:10px 16px;font-size:13px;color:#5f5e5a;flex-wrap:wrap}
+  #pnx .px-lane{position:absolute;top:-96px;height:12000px;border-left:1.5px dashed #DDD5C1;pointer-events:none}
+  #pnx .px-lane b{position:absolute;left:14px;top:0;font-family:var(--pl-mono,'JetBrains Mono',monospace);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#9A917B;white-space:nowrap;font-weight:500}
+  #pnx .px-lane.prio b{color:#C81E1E}
+  /* visão de correção */
+  #pnx .px-corr{position:absolute;inset:0;z-index:28;background:#F6F2E7;color:#1c1c1a;display:none;font-family:var(--pl-fonte,'Manrope',Arial,sans-serif);user-select:text}
+  #pnx .px-corr.on{display:flex}
+  #pnx .px-corr-main{flex:1;min-width:0;overflow:auto;padding:16px 18px 30px;display:flex;flex-direction:column;gap:14px}
+  #pnx .px-kps{display:flex;gap:10px;flex-wrap:wrap}
+  #pnx .px-kp{flex:1;min-width:130px;padding:10px 14px;border-radius:10px;background:#0A0C13;color:#EEF1F7}
+  #pnx .px-kp span{font-family:var(--pl-mono,'JetBrains Mono',monospace);font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;color:#A3AABB}
+  #pnx .px-kp b{display:block;font-family:var(--pl-titulo,'Chakra Petch',sans-serif);font-size:26px;font-weight:600;line-height:1.15}
+  #pnx .px-cg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;align-items:start}
+  #pnx .px-sec-t{font-family:var(--pl-mono,'JetBrains Mono',monospace);font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:#5f5e5a;display:flex;justify-content:space-between;gap:8px;margin-bottom:8px}
+  #pnx .px-bk{border:1px solid #E2DCCB;border-radius:10px;background:#fff;padding:12px 14px;display:flex;flex-direction:column;gap:9px;margin-bottom:10px}
+  #pnx .px-bk.ruim{border-color:#F0C9C9}
+  #pnx .px-bk-cab{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  #pnx .px-bk-cab b{font-size:14px}
+  #pnx .px-pt{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.45}
+  #pnx .px-fx{flex-shrink:0;font-size:10px;font-weight:800;border-radius:5px;padding:2px 7px;margin-top:2px;white-space:nowrap}
+  #pnx .fx-sem_pista{background:#E3F3EA;color:#1F7A4A}
+  #pnx .fx-com_pista{background:#E8EEFF;color:#2450BF}
+  #pnx .fx-sem_nome{background:#FFF4D6;color:#8A5A00}
+  #pnx .fx-errou,#pnx .fx-esqueceu{background:#FDE7E7;color:#C81E1E}
+  #pnx .px-tr{font-size:12px;color:#5f5e5a;font-style:italic}
+  #pnx .px-tr.nao{color:#B45A5A}
+  #pnx .px-ln{border:0;background:none;padding:0;font-weight:700;font-size:12px;color:#2450BF;text-decoration:underline;font-style:normal}
+  #pnx .px-atp{border:1px solid #E2DCCB;border-radius:10px;background:#fff;padding:4px 8px 8px;overflow-x:auto}
+  #pnx .px-atp table{width:100%;border-collapse:collapse;font-size:12.5px;line-height:1.4}
+  #pnx .px-atp th{text-align:left;font-family:var(--pl-mono,'JetBrains Mono',monospace);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:#5f5e5a;font-weight:500;padding:8px;border-bottom:1px solid #E2DCCB}
+  #pnx .px-atp td{padding:9px 8px;border-bottom:1px solid #EFEADC;vertical-align:top}
+  #pnx .px-atp u{text-decoration-color:#C81E1E;text-decoration-thickness:2px}
+  #pnx .px-atp a,#pnx .px-corr a{color:#2450BF;font-weight:700}
+  #pnx .px-acoes{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:10px;background:#0A0C13;color:#EEF1F7;flex-wrap:wrap}
+  #pnx .px-acoes .esp{flex:1;min-width:200px}
+  #pnx .px-acoes a,#pnx .px-acoes button{height:38px;padding:0 14px;border-radius:8px;border:1px solid rgba(255,255,255,.16);background:none;color:#EEF1F7;font-weight:700;font-size:13px;display:inline-flex;align-items:center;text-decoration:none}
+  #pnx .px-acoes .pri{background:#F5222D;border-color:#F5222D;color:#fff}
+  /* chat */
+  #pnx .px-chat{width:min(380px,40vw);flex-shrink:0;border-left:1px solid #D6CEB8;background:#FFFDF7;display:flex;flex-direction:column;min-height:0}
+  #pnx .px-chat.fechado{display:none}
+  #pnx .px-chat-cab{padding:12px 14px;border-bottom:1px solid #E2DCCB;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  #pnx .px-chat-cab b{font-size:14px}
+  #pnx .px-chat-msgs{flex:1;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+  #pnx .px-msg{max-width:92%;padding:9px 12px;border-radius:12px;font-size:13.5px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+  #pnx .px-msg.eu{align-self:flex-end;background:#0A0C13;color:#EEF1F7;border-bottom-right-radius:4px}
+  #pnx .px-msg.ia{align-self:flex-start;background:#fff;border:1px solid #E2DCCB;border-bottom-left-radius:4px}
+  #pnx .px-msg.ia.pensando{color:#8a8a8a;font-style:italic}
+  #pnx .px-chat-rap{display:flex;gap:6px;flex-wrap:wrap;padding:8px 14px 0}
+  #pnx .px-chat-rap button{height:30px;padding:0 10px;border-radius:15px;border:1px solid #C9C0A8;background:#fff;font-size:12px;font-weight:700;color:#333}
+  #pnx .px-chat-rap button:hover{background:#F3EEDF}
+  #pnx .px-chat-in{display:flex;gap:8px;padding:10px 14px 14px;align-items:flex-end}
+  #pnx .px-chat-in textarea{flex:1;min-height:42px;max-height:140px;resize:vertical;border:1px solid #C9C0A8;border-radius:10px;padding:9px 10px;font:inherit;font-size:13.5px;background:#fff;color:#111}
+  #pnx .px-chat-in button{height:42px;padding:0 14px;border-radius:10px;border:0;background:#2B5BD7;color:#fff;font-weight:700;font-size:13px}
+  @media (max-width:1000px){#pnx .px-cg{grid-template-columns:1fr}#pnx .px-chat{width:100%;position:absolute;inset:0;z-index:2}#pnx .px-fases{display:none}}
   #pnx .px-tit{flex:1;min-width:120px;line-height:1.15;overflow:hidden}
   #pnx .px-tit b,#pnx .px-tit small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #pnx .px-tit b{display:block;font-size:15px}
@@ -131,7 +223,7 @@
   #pnx .px-vazio{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);text-align:center;color:#6d6656;pointer-events:none;max-width:520px;line-height:1.5}
   #pnx .px-vazio .t{display:block;font-size:18px;font-weight:700;color:#3d3829;margin-bottom:6px}
   #pnx [hidden]{display:none !important}
-  #pnx .px-dica{position:absolute;left:12px;bottom:10px;background:rgba(18,21,28,.88);color:#cfd4de;font-size:11.5px;padding:6px 10px;border-radius:8px;max-width:calc(100% - 140px);line-height:1.45}
+  #pnx .px-dica{position:absolute;left:12px;bottom:78px;background:rgba(18,21,28,.88);color:#cfd4de;font-size:11.5px;padding:6px 10px;border-radius:8px;max-width:calc(100% - 140px);line-height:1.45}
   #pnx .px-dica kbd{font:inherit;background:#2a3040;border-radius:4px;padding:0 4px}
   #pnx .px-zoom{position:absolute;right:12px;bottom:10px;display:flex;gap:4px}
   #pnx .px-zoom button{width:34px;height:34px;border-radius:8px;border:1px solid #c9c0a8;background:#fffdf6;color:#333;font-size:16px;font-weight:700}
@@ -212,7 +304,7 @@
   #pnx .px-pop .px-ql a,#pnx .px-lado .px-ql a{color:#2450bf;font-weight:700;text-decoration:none}
   #pnx .px-pop .px-ql a:hover,#pnx .px-lado .px-ql a:hover{text-decoration:underline}
   #pnx .px-lado .px-ql{margin:3px 0 3px 0;font-size:12.5px}
-  .px-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#12151c;color:#fff;padding:10px 16px;border-radius:10px;z-index:9999;font:13px Arial,sans-serif;box-shadow:0 8px 20px rgba(0,0,0,.35)}
+  .px-toast{position:fixed;left:50%;top:74px;transform:translateX(-50%);background:#12151c;color:#fff;padding:10px 16px;border-radius:10px;z-index:9999;font:13px Arial,sans-serif;box-shadow:0 8px 20px rgba(0,0,0,.35)}
   .px-toast.err{background:#a51515}
   `;
   const IC = {
@@ -227,7 +319,8 @@
   const P = {
     top: null, painel: null, nos: [], ligs: [], vista: { x: 0, y: 0, z: 1 }, tipo: 'conceito',
     sel: null, edit: null, undo: [], redo: [], corr: null, mostrar: true,
-    segundos: 0, inicio: 0, timer: null, alvo: 600, gravando: null, ocupado: false, tamanhos: {}
+    segundos: 0, inicio: 0, timer: null, alvo: 600, gravando: null, ocupado: false, tamanhos: {},
+    roteiro: null, pistas: {}, histBlocos: {}, chat: [], textos: null, linkTec: '', aoFechar: null, ultimaIdeia: 0, visaoCorr: false
   };
   const noPorId = (id) => P.nos.find((n) => n.id === id);
   const ligPorId = (id) => P.ligs.find((l) => l.id === id);
@@ -239,30 +332,36 @@
     RAIZ = document.createElement('div'); RAIZ.id = 'pnx'; RAIZ.setAttribute('role', 'dialog'); RAIZ.setAttribute('aria-label', 'Painel de ideias');
     RAIZ.innerHTML =
       '<div class="px-top">' +
-      '<div class="px-tit"><b id="pxTitulo"></b><small id="pxSub"></small></div>' +
-      '<span class="px-timer" id="pxTimer" title="Tempo construindo o painel (meta: 10 min)">10:00</span>' +
-      '<div class="px-tipos" role="group" aria-label="Tipo da próxima ideia" id="pxTipos">' +
-      TIPOS.map((t, i) => '<button type="button" data-px="tipo" data-v="' + t[0] + '" title="Tecla ' + (i + 1) + '"><kbd>' + (i + 1) + '</kbd>' + t[1] + '</button>').join('') + '</div>' +
+      '<button type="button" class="px-voltar" data-px="fechar" aria-label="Voltar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>' +
+      '<div class="px-tit"><small class="px-eb" id="pxSub"></small><b id="pxTitulo" style="font-family:var(--pl-titulo,\'Chakra Petch\',sans-serif);font-weight:600;font-size:18px;color:#fff"></b></div>' +
+      '<div class="px-fases" id="pxFases" aria-label="Fases da revisão"><span class="f on" data-f="1">1 Despejar</span><i></i><span class="f" data-f="2">2 Gatilhos</span><i></i><span class="f" data-f="3">3 Corrigir</span></div>' +
+      '<div class="px-relogio"><span class="px-timer" id="pxTimer" title="Tempo construindo o painel">00:00</span><small id="pxSecou">sem tempo fixo · pare quando secar</small></div>' +
       '<button type="button" class="px-btn" data-px="materiais" id="pxBtnMat" title="Materiais da correção: o que já está pronto e o que falta">Materiais <b>…</b></button>' +
       '<button type="button" class="px-btn" data-px="falar" id="pxFalar" title="Falar (tecla M): a fala vira ideias">' + IC.mic + '<span>Falar</span></button>' +
-      '<button type="button" class="px-btn px-pri" data-px="corrigir" id="pxCorrigir">' + IC.ia + '<span>Corrigir com IA</span></button>' +
-      '<button type="button" class="px-btn" data-px="analise" id="pxBtnAnalise" hidden>' + IC.lista + '<span>Análise</span></button>' +
+      '<button type="button" class="px-btn px-pri" data-px="corrigir" id="pxCorrigir" style="background:#F5222D;border-color:#F5222D">' + IC.ia + '<span>Corrigir com IA</span></button>' +
+      '<button type="button" class="px-btn" data-px="analise" id="pxBtnAnalise" hidden>' + IC.lista + '<span>Correção</span></button>' +
       '<div class="px-menu"><button type="button" class="px-btn" data-px="menu" aria-label="Mais opções">' + IC.mais + '</button>' +
       '<div class="px-menu-lista" id="pxMenu">' +
       '<button type="button" data-px="mostrar" id="pxMostrar">Esconder a correção</button>' +
       '<button type="button" data-px="historico">Painéis anteriores deste tópico</button>' +
       '<button type="button" data-px="novo">Começar painel novo</button>' +
       '<button type="button" data-px="fontes">Materiais da correção</button>' +
+      '<button type="button" data-px="gerarroteiro" id="pxMenuRoteiro">Gerar o roteiro do tópico</button>' +
       '<button type="button" data-px="config">Configurar IA (Gemini)</button>' +
       '<button type="button" data-px="enquadrar">Enquadrar tudo (F)</button>' +
       '<button type="button" data-px="tela">Tela cheia</button>' +
+      '<button type="button" data-px="fechar">Fechar o painel</button>' +
       '</div></div>' +
-      '<button type="button" class="px-btn" data-px="fechar">Fechar</button>' +
       '</div>' +
+      '<div class="px-rot-faixa" id="pxRoteiro" aria-label="Roteiro do tópico"></div>' +
       '<div class="px-palco" id="pxPalco"><div class="px-mundo" id="pxMundo"><svg class="px-ligs" id="pxSvg" xmlns="http://www.w3.org/2000/svg"><defs>' +
       '<marker id="pxSeta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#3b3f47"/></marker>' +
       '<marker id="pxSetaV" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c81e1e"/></marker>' +
       '</defs><g id="pxG"></g></svg></div>' +
+      '<div class="px-dock" id="pxDock"><div class="px-tipos" role="group" aria-label="Tipo da próxima ideia" id="pxTipos">' +
+      TIPOS.map((t, i) => '<button type="button" data-px="tipo" data-v="' + t[0] + '" title="Tecla ' + (i + 1) + '"><kbd>' + (i + 1) + '</kbd>' + t[1] + '</button>').join('') + '</div>' +
+      '<span class="px-sep"></span><button type="button" class="px-mic" data-px="falar" id="pxMic" aria-label="Falar (tecla M)">' + IC.mic + '</button></div>' +
+      '<div class="px-corr" id="pxCorr" aria-label="Correção"></div>' +
       '<div class="px-vazio" id="pxVazio"><span class="t">Painel em branco</span>Clique duas vezes para criar uma ideia. Arraste a bolinha azul de uma ideia para ligar a outra (ou solte no vazio para criar a próxima). Ou aperte <b>M</b> e fale: a fala vira ideias.</div>' +
       '<div class="px-dica" id="pxDica"><kbd>2 cliques</kbd> nova ideia · <kbd>Tab</kbd> ideia ligada · <kbd>Enter</kbd> editar · <kbd>1–7</kbd> tipo · <kbd>M</kbd> falar · <kbd>Del</kbd> apagar · <kbd>Ctrl+Z</kbd> desfazer · roda do mouse: zoom · arrastar o fundo: mover</div>' +
       '<div class="px-zoom"><button type="button" data-px="zmenos" aria-label="Diminuir zoom">−</button><button type="button" data-px="enquadrar" aria-label="Enquadrar">⤢</button><button type="button" data-px="zmais" aria-label="Aumentar zoom">+</button></div>' +
@@ -279,23 +378,33 @@
     salvarAgora();
     if (document.fullscreenElement) { try { document.exitFullscreen(); } catch (e) { /* ignora */ } }
     if (RAIZ) { RAIZ.remove(); RAIZ = null; }
+    const volta = P.aoFechar; P.aoFechar = null;
+    if (typeof volta === 'function') { try { volta(); } catch (e) { /* ignora */ } }
   }
 
   /* ------------------------------------------------------------------ abrir */
   async function abrir(opts) {
     opts = opts || {};
     P.top = { id: opts.idTopico || '', materia: opts.materia || '', topico: opts.topico || 'Painel livre' };
+    P.linkTec = opts.linkTec || ''; P.aoFechar = typeof opts.aoFechar === 'function' ? opts.aoFechar : null;
+    P.textos = null; P.fontes = undefined; P.roteiro = null; P.histBlocos = {};
     montar();
     $('pxTitulo').textContent = P.top.topico;
-    $('pxSub').textContent = (P.top.materia ? P.top.materia + ' · ' : '') + 'Painel de ideias';
+    $('pxSub').textContent = 'Revisão' + (P.top.materia ? ' · ' + P.top.materia : '');
     marcarTipo();
     carregarConfig();
     let p = null;
     if (opts.idPainel) p = await lerPainel(opts.idPainel);
     else if (!opts.novo) p = await ultimoRascunho();
     carregarDoPainel(p);
-    abrirMateriais(true);
+    abrirMateriais(!(p && p.correcao));
     atualizarFontes();
+    carregarRoteiro();
+    if (!P.linkTec && P.top.id) carregarLinkTec();
+  }
+  async function carregarLinkTec() {
+    const c = cli(); if (!c) return;
+    try { const { data } = await c.from('configuracoes').select('valor').eq('chave', 'GR_TEC_LINKS_JSON').limit(1); const it = JSON.parse((data && data[0] && data[0].valor) || '{}').itens || {}; P.linkTec = (it[P.top.id] && it[P.top.id].url) || ''; if (P.corr) desenharAnalise(false); } catch (e) { /* ignora */ }
   }
   function carregarDoPainel(p) {
     P.painel = p ? { id: p.id, data: p.data_painel, status: p.status, escopo: p.escopo || '' } : { id: null, data: hojeISO(), status: 'rascunho', escopo: '' };
@@ -303,6 +412,8 @@
     P.nos = Array.isArray(d.nos) ? d.nos : []; P.ligs = Array.isArray(d.ligacoes) ? d.ligacoes : [];
     P.vista = d.vista && d.vista.z ? d.vista : { x: 0, y: 0, z: 1 };
     P.corr = (p && p.correcao) || null; P.segundos = (p && p.segundos) || 0; P.inicio = 0;
+    P.pistas = (d.pistas && typeof d.pistas === 'object') ? d.pistas : {}; P.chat = Array.isArray(d.chat) ? d.chat : []; P.visaoCorr = false; P.ultimaIdeia = 0;
+    abrirCorrecao(false);
     P.undo = []; P.redo = []; P.sel = null; P.edit = null; P.tamanhos = {};
     /* rascunho local mais novo que o da nuvem (ex.: caiu a conexão) */
     try {
@@ -317,6 +428,7 @@
     atualizarTimer();
     $('pxBtnAnalise').hidden = !P.corr;
     if (P.corr) desenharAnalise(false);
+    desenharRoteiro(); atualizarFases();
     sugestaoUltimaVez(p);
   }
   async function sugestaoUltimaVez(p) {
@@ -347,6 +459,7 @@
   }
   let tSalvar = null, salvando = false, deNovo = false;
   function agendarSalvar() {
+    P.ultimaIdeia = Date.now();
     try { localStorage.setItem(chaveLocal(), JSON.stringify({ id: P.painel && P.painel.id, nos: P.nos, ligs: P.ligs, segundos: Math.round(segundosAtuais()), em: Date.now() })); } catch (e) { /* ignora */ }
     clearTimeout(tSalvar); tSalvar = setTimeout(salvarAgora, 900);
   }
@@ -360,7 +473,7 @@
       await uid();
       const linha = {
         id_topico: P.top.id, materia: P.top.materia, topico: P.top.topico, escopo: P.painel.escopo || '',
-        segundos: Math.round(segundosAtuais()), dados: { nos: P.nos, ligacoes: P.ligs, vista: P.vista },
+        segundos: Math.round(segundosAtuais()), dados: { nos: P.nos, ligacoes: P.ligs, vista: P.vista, pistas: P.pistas || {}, chat: (P.chat || []).filter((m) => !m.pensando).slice(-80) },
         correcao: P.corr, cobertura: P.corr ? metricas().cobertura : null, precisao: P.corr ? metricas().precisao : null,
         status: P.corr ? 'corrigido' : 'rascunho', atualizado_em: new Date().toISOString()
       };
@@ -403,9 +516,14 @@
   }
   function atualizarTimer() {
     const el = $('pxTimer'); if (!el) return;
-    const resta = P.alvo - segundosAtuais();
-    if (P.corr) { el.textContent = mmss(segundosAtuais()); el.classList.remove('fim'); el.title = 'Tempo construindo o painel'; return; }
-    if (resta > 0) { el.textContent = mmss(resta); el.classList.remove('fim'); } else { el.textContent = 'Tempo! +' + mmss(-resta); el.classList.add('fim'); }
+    /* sem tempo fixo: o relógio conta para cima e avisa quando a memória "secou" */
+    el.textContent = mmss(segundosAtuais()); el.classList.remove('fim');
+    const sc = $('pxSecou'); if (!sc) return;
+    if (P.corr) { sc.textContent = 'corrigido'; sc.classList.remove('secou'); return; }
+    if (!P.nos.length || !P.ultimaIdeia) { sc.textContent = 'sem tempo fixo · pare quando secar'; sc.classList.remove('secou'); return; }
+    const parado = Math.floor((Date.now() - P.ultimaIdeia) / 1000);
+    sc.textContent = 'última ideia há ' + mmss(parado) + (parado >= 90 ? ' · secou? hora de corrigir' : '');
+    sc.classList.toggle('secou', parado >= 90);
   }
 
   /* ------------------------------------------------------------------ desenho */
@@ -439,7 +557,8 @@
   function desenhar(tudo) {
     const m = $('pxMundo'); if (!m) return;
     aplicarVista();
-    $('pxVazio').style.display = P.nos.length ? 'none' : '';
+    desenharLanes();
+    $('pxVazio').style.display = P.nos.length || roteiro().length ? 'none' : '';
     /* ideias: reaproveita o elemento (não destrói a que está em edição) */
     const vivos = new Set();
     P.nos.forEach((n) => {
@@ -544,7 +663,7 @@
   /* ------------------------------------------------------------------ edição das ideias */
   function criarNo(x, y, texto, tipo, semDesfazer) {
     if (!semDesfazer) antesDeMudar();
-    const n = { id: novoId('n'), x: Math.round(x), y: Math.round(y), texto: texto || '', tipo: tipo || P.tipo };
+    const n = { id: novoId('n'), x: Math.round(x), y: Math.round(y), texto: texto || '', tipo: tipo || P.tipo, bloco: blocoDeX(x) };
     P.nos.push(n); iniciarTimer();
     return n;
   }
@@ -680,6 +799,12 @@
     if (!corr) return;
     abrirPop('<h4>Correção da ideia</h4>' + popCorrecao(corr, 'no', id), cx, cy);
   }
+  function popContestar(bi, pi, cx, cy) {
+    const b = P.corr && P.corr.blocos && P.corr.blocos[bi]; const p = b && b.pontos[pi]; if (!p) return;
+    const ops = [['sem_pista', 'Lembrei sem pista'], ['com_pista', 'Lembrei com pista'], ['sem_nome', 'Lembrei a ideia, sem o nome'], ['errou', 'Errei'], ['esqueceu', 'Esqueci']];
+    const d = abrirPop('<h4>Contestar a correção</h4><p><b>' + esc(p.ponto) + '</b></p>' + (p.trecho ? '<p class="mut">Seu trecho: "' + esc(p.trecho) + '"</p>' : '') + '<p class="mut">Como foi de verdade?</p><div class="px-acts">' + ops.map((o) => '<button type="button" data-faixa="' + o[0] + '" data-alvo="' + bi + '|' + pi + '" class="' + (p.faixa === o[0] ? 'on' : '') + '">' + o[1] + '</button>').join('') + '</div>', cx, cy);
+    d.style.zIndex = 40;
+  }
   function popOmissao(oid, cx, cy) {
     const o = omiPorId(oid); if (!o) return;
     let h = '<h4 class="err">Faltou no painel</h4><p><b>' + esc(o.texto) + '</b></p>';
@@ -697,7 +822,8 @@
     const pc = palco();
     pc.addEventListener('pointerdown', (e) => {
       if (e.button === 2) return;
-      if (e.target.closest('.px-pop') || e.target.closest('.px-lado') || e.target.closest('.px-mat') || e.target.closest('.px-zoom') || e.target.closest('.px-vazio button') || e.target.closest('.px-ocup')) return;
+      if (e.target.closest('.px-corr') && !e.target.closest('.px-pop')) { if (!e.target.closest('[data-contestar]')) fecharPop(); return; }
+      if (e.target.closest('.px-pop') || e.target.closest('.px-lado') || e.target.closest('.px-mat') || e.target.closest('.px-zoom') || e.target.closest('.px-vazio button') || e.target.closest('.px-ocup') || e.target.closest('.px-corr') || e.target.closest('.px-dock')) return;
       const al = e.target.closest('.px-al');
       const no = e.target.closest('.px-no');
       const omi = e.target.closest('.px-omi');
@@ -772,14 +898,14 @@
         } else desenharLigacoes();
         return;
       }
-      if (a.modo === 'mover') { if (a.mexeu) agendarSalvar(); else if (P.corr && P.mostrar) popNo(a.id, e.clientX, e.clientY); return; }
+      if (a.modo === 'mover') { if (a.mexeu) { const n = noPorId(a.id); if (n) n.bloco = blocoDeX(n.x); agendarSalvar(); } else if (P.corr && P.mostrar) popNo(a.id, e.clientX, e.clientY); return; }
       if (a.modo === 'omi') { if (a.mexeu) agendarSalvar(); else popOmissao(a.id, e.clientX, e.clientY); return; }
       if (a.modo === 'pan' && a.mexeu) agendarVista();
     };
     pc.addEventListener('pointerup', soltar);
     pc.addEventListener('pointercancel', soltar);
     pc.addEventListener('dblclick', (e) => {
-      if (e.target.closest('.px-pop') || e.target.closest('.px-lado') || e.target.closest('.px-mat') || e.target.closest('.px-zoom') || e.target.closest('.px-omi') || e.target.closest('.px-fundo')) return;
+      if (e.target.closest('.px-pop') || e.target.closest('.px-lado') || e.target.closest('.px-mat') || e.target.closest('.px-zoom') || e.target.closest('.px-omi') || e.target.closest('.px-fundo') || e.target.closest('.px-corr') || e.target.closest('.px-dock')) return;
       const no = e.target.closest('.px-no');
       if (no) { editar(no.dataset.id); return; }
       if (e.target.closest('[data-lig]')) return;
@@ -787,7 +913,7 @@
       const n = criarNo(w.x - 60, w.y - 22, '', P.tipo);
       P.sel = { tipo: 'no', id: n.id }; desenhar(true); editar(n.id);
     });
-    pc.addEventListener('wheel', (e) => { if (e.target.closest('.px-lado') || e.target.closest('.px-pop') || e.target.closest('.px-mat') || e.target.closest('.px-fundo')) return; e.preventDefault(); zoomEm(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0016)), e.clientX, e.clientY); }, { passive: false });
+    pc.addEventListener('wheel', (e) => { if (e.target.closest('.px-lado') || e.target.closest('.px-pop') || e.target.closest('.px-mat') || e.target.closest('.px-fundo') || e.target.closest('.px-corr')) return; e.preventDefault(); zoomEm(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0016)), e.clientX, e.clientY); }, { passive: false });
     pc.addEventListener('input', (e) => { if (P.edit && e.target.closest('.px-tx')) { medir(); desenharLigacoes(); } });
     RAIZ.addEventListener('change', (e) => {
       if (e.target.id === 'pxAddArq') { const fs = Array.from(e.target.files || []); if (fs.length) adicionarArquivos(e.target.dataset.tipo || 'outro', fs); return; }
@@ -809,6 +935,18 @@
       if (st) { const [tipo, id] = st.dataset.alvo.split('|'); ajustarStatus(tipo, id, st.dataset.st); fecharPop(); return; }
       const ds = e.target.closest('[data-descartar]');
       if (ds) { const o = omiPorId(ds.dataset.descartar); if (o) { o.descartada = true; fecharPop(); desenhar(true); desenharAnalise(false); agendarSalvar(); } return; }
+      const pb = e.target.closest('[data-pista]');
+      if (pb) { e.stopPropagation(); usarPista(pb.dataset.b, pb.dataset.pista); return; }
+      const bl = e.target.closest('[data-bloco]');
+      if (bl) { focarBloco(Number(bl.dataset.i)); return; }
+      const ct = e.target.closest('[data-contestar]');
+      if (ct) { const [bi, pi] = ct.dataset.contestar.split('|').map(Number); popContestar(bi, pi, e.clientX, e.clientY); return; }
+      const fx = e.target.closest('[data-faixa]');
+      if (fx) { const [bi, pi] = fx.dataset.alvo.split('|').map(Number); contestar(bi, pi, fx.dataset.faixa); return; }
+      const bp = e.target.closest('[data-bateprota]');
+      if (bp) { const [bi, pi] = bp.dataset.bateprota.split('|').map(Number); const pt = P.corr.blocos[bi].pontos[pi]; copiarTexto('BATE-PRONTO · ' + P.top.topico + ' · ' + pt.ponto + ' → ' + String(pt.termo || '').toUpperCase(), 'Copiado para o projeto de cartões (Bate-pronto).'); return; }
+      const rp = e.target.closest('[data-rap]');
+      if (rp) { enviarChat(RAPIDOS[rp.dataset.rap] + (rp.dataset.rap === 'comparar' ? '' : '')); return; }
       const ad = e.target.closest('[data-add]');
       if (ad) { const inp = $('pxAddArq'); inp.dataset.tipo = ad.dataset.add; inp.value = ''; inp.click(); return; }
       const it = e.target.closest('[data-foco]');
@@ -821,7 +959,12 @@
       else if (a === 'tipo') definirTipo(b.dataset.v);
       else if (a === 'falar') alternarGravacao();
       else if (a === 'corrigir') iniciarCorrecao();
-      else if (a === 'analise') { const l = $('pxLado'); l.classList.toggle('on'); }
+      else if (a === 'analise') abrirCorrecao();
+      else if (a === 'vernopainel') abrirCorrecao(false);
+      else if (a === 'gerarroteiro') gerarRoteiro();
+      else if (a === 'abrirchat') { P.chatFechado = false; desenharAnalise(false); }
+      else if (a === 'fecharchat') { P.chatFechado = true; desenharAnalise(false); }
+      else if (a === 'enviarchat') { const i = $('pxChatIn'); enviarChat(i && i.value); }
       else if (a === 'fecharanalise') $('pxLado').classList.remove('on');
       else if (a === 'mostrar') { P.mostrar = !P.mostrar; $('pxMostrar').textContent = P.mostrar ? 'Esconder a correção' : 'Mostrar a correção'; desenhar(true); }
       else if (a === 'historico') historico();
@@ -851,6 +994,7 @@
       else if (e.key === 'Tab') { e.preventDefault(); const id = P.edit; terminarEdicao(); if (noPorId(id)) filhoDe(id); }
       return;
     }
+    if (t && t.id === 'pxChatIn' && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); enviarChat(t.value); return; }
     if (t && t.id === 'pxRotLivre' && e.key === 'Enter') { const pop = t.closest('.px-pop'); const l = pop && ligPorId(pop.dataset.lig); if (l) { antesDeMudar(); l.rotulo = t.value.trim(); fecharPop(); desenharLigacoes(); agendarSalvar(); } return; }
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
     if (P.edit) terminarEdicao();
@@ -1010,6 +1154,7 @@
     const b = $('pxFalar'); if (!b) return;
     b.classList.toggle('px-rec', !!P.gravando);
     b.querySelector('span').textContent = P.gravando ? 'Parar e transcrever' : 'Falar';
+    const mic = $('pxMic'); if (mic) mic.classList.toggle('px-rec', !!P.gravando);
   }
   /* áudio do navegador (webm/mp4) → WAV 16 kHz mono, formato que o Gemini aceita */
   async function paraWav(blob) {
@@ -1329,74 +1474,286 @@
     const ids = {}; P.nos.forEach((n, i) => { ids[n.id] = 'N' + (i + 1); });
     const lids = {}; P.ligs.forEach((l, i) => { lids[l.id] = 'L' + (i + 1); });
     const t = ['IDEIAS (id · tipo · texto):'];
-    P.nos.forEach((n) => t.push(ids[n.id] + ' · ' + (NOME_TIPO[n.tipo] || n.tipo) + ' · ' + n.texto.replace(/\s+/g, ' ')));
+    P.nos.forEach((n) => t.push(ids[n.id] + ' · ' + (roteiro().length ? 'bloco ' + (n.bloco || blocoDeX(n.x) || '-') + ' · ' : '') + (NOME_TIPO[n.tipo] || n.tipo) + ' · ' + n.texto.replace(/\s+/g, ' ')));
     t.push('', 'LIGAÇÕES (id: origem —[rótulo]→ destino):');
     if (!P.ligs.length) t.push('(nenhuma)');
     P.ligs.forEach((l) => { if (ids[l.de] && ids[l.para]) t.push(lids[l.id] + ': ' + ids[l.de] + ' —[' + (l.rotulo || 'sem rótulo') + ']→ ' + ids[l.para]); });
     return { texto: t.join('\n'), ids, lids };
   }
+  /* ==================================================================
+   * ROTEIRO EM DEGRAUS (08/12/2026)
+   * Um roteiro por tópico (tabela painel_roteiros). Visível: título e
+   * pergunta-gatilho de cada bloco. Escondido até a correção: os pontos
+   * essenciais (gabarito). Degraus: título (padrão) → gatilho → quantidade.
+   * Bloco com 80%+ sem pista em 2 revisões seguidas fica oculto (degrau 0).
+   * ================================================================== */
+  const LANE = 340;
+  const roteiro = () => (P.roteiro && Array.isArray(P.roteiro.blocos) ? P.roteiro.blocos : []);
+  function blocoDeX(x) {
+    const bs = roteiro(); if (!bs.length) return null;
+    const i = Math.max(0, Math.min(bs.length - 1, Math.floor(x / LANE)));
+    return bs[i].id;
+  }
+  function pista(bid) { return Number((P.pistas || {})[bid] || 0); }
+  function pistaUsada(bid) { return pista(bid) >= 2 || (P.pistas || {})[bid + ':titulo'] === 1; }
+  async function carregarRoteiro() {
+    P.roteiro = null; P.histBlocos = {};
+    const c = cli(); if (!c || !P.top.id) { desenharRoteiro(); return; }
+    try {
+      const { data } = await c.from('painel_roteiros').select('*').eq('id_topico', P.top.id).limit(1);
+      P.roteiro = (data && data[0]) || null;
+    } catch (e) { P.roteiro = null; }
+    /* histórico por bloco: nota sem pista de cada correção, da mais antiga para a mais nova */
+    try {
+      const { data } = await c.from('paineis').select('id,data_painel,correcao').eq('id_topico', P.top.id).eq('status', 'corrigido').eq('excluido', false).order('criado_em', { ascending: true }).limit(30);
+      (data || []).forEach((p) => {
+        if (P.painel && p.id === P.painel.id) return;
+        ((p.correcao && p.correcao.blocos) || []).forEach((b) => { if (b && b.id && b.nota != null) (P.histBlocos[b.id] = P.histBlocos[b.id] || []).push({ nota: Number(b.nota), pista: !!b.pistaUsada }); });
+      });
+    } catch (e) { /* sem histórico */ }
+    if (roteiro().length && !P.nos.length) vistaDasColunas();
+    desenharRoteiro(); desenhar(true);
+  }
+  function vistaDasColunas() {
+    const pc = palco(); const n = roteiro().length; if (!pc || !n) return;
+    const esq = pc.classList.contains('mat-on') ? 310 : 0;
+    const z = Math.min(1, Math.max(0.45, (pc.clientWidth - esq - 60) / (n * LANE)));
+    P.vista = { x: esq + 30, y: 120, z }; aplicarVista();
+  }
+  function dominado(bid) { const h = P.histBlocos && P.histBlocos[bid]; return !!(h && h.length >= 2 && h.at(-1).nota >= 80 && h.at(-2).nota >= 80); }
+  function prioridade() {
+    let pior = null, menor = 101;
+    roteiro().forEach((b) => { const h = P.histBlocos && P.histBlocos[b.id]; if (!h || !h.length || dominado(b.id)) return; const u = h.at(-1); const v = u.pista ? Math.min(u.nota, 79) : u.nota; if (v < 80 && v < menor) { menor = v; pior = b.id; } });
+    return pior;
+  }
+  function desenharRoteiro() {
+    const f = $('pxRoteiro'); if (!f) return;
+    const bs = roteiro();
+    const menuR = $('pxMenuRoteiro'); if (menuR) menuR.textContent = bs.length ? 'Refazer o roteiro do tópico' : 'Gerar o roteiro do tópico';
+    if (!P.top || !P.top.id) { f.innerHTML = ''; f.style.display = 'none'; return; }
+    f.style.display = P.visaoCorr ? 'none' : '';
+    if (!bs.length) {
+      f.innerHTML = '<div class="px-rot-vazio"><b style="color:#141414">Sem roteiro ainda.</b> A IA lê a apostila, o bizuário e a matriz e monta os blocos do tópico (só os títulos ficam à vista; as respostas ficam escondidas até a correção).<button type="button" class="px-pb" data-px="gerarroteiro" style="height:32px">Gerar o roteiro</button></div>';
+      return;
+    }
+    const pr = prioridade();
+    f.innerHTML = bs.map((b, i) => {
+      const n = pista(b.id), oc = dominado(b.id) && !(P.pistas || {})[b.id + ':titulo'];
+      const cls = 'px-bl' + (n >= 2 ? ' pista' : '') + (pr === b.id ? ' prio' : '') + (oc ? ' oculto' : '') + (P.blocoAtivo === b.id ? ' ativo' : '');
+      const rot = 'Bloco ' + (i + 1) + (oc ? ' · dominado' : n >= 2 ? ' · pista usada' : pr === b.id ? ' · comece por aqui' : '');
+      let corpo = '';
+      if (oc) corpo = '<h3>Título oculto</h3><span style="font-size:11.5px;color:#6d6656">2 revisões com 80%+ sem pista</span><div class="acts"><button type="button" class="px-pb" data-pista="titulo" data-b="' + esc(b.id) + '">Mostrar título</button></div>';
+      else {
+        corpo = '<h3>' + esc(b.titulo) + '</h3>';
+        if (n >= 2 && b.pergunta) corpo += '<p>' + esc(b.pergunta) + '</p>';
+        if (n >= 3 && b.lista && b.quantidade) corpo += '<p><b>' + Number(b.quantidade) + ' itens</b> para lembrar</p>';
+        const acts = [];
+        if (n < 2 && b.pergunta) acts.push('<button type="button" class="px-pb" data-pista="gatilho" data-b="' + esc(b.id) + '">Gatilho</button>');
+        if (n === 2 && b.lista && b.quantidade) acts.push('<button type="button" class="px-pb" data-pista="quantos" data-b="' + esc(b.id) + '">Quantos?</button>');
+        if (acts.length) corpo += '<div class="acts">' + acts.join('') + '</div>';
+      }
+      return '<div class="' + cls + '" role="button" tabindex="0" data-bloco="' + esc(b.id) + '" data-i="' + i + '"><span class="eb">' + esc(rot) + '</span>' + corpo + '</div>';
+    }).join('');
+    atualizarFases();
+  }
+  function usarPista(bid, tipo) {
+    if (P.corr) { aviso('O painel já foi corrigido: as pistas não mudam mais nada.'); }
+    P.pistas = P.pistas || {};
+    if (tipo === 'titulo') P.pistas[bid + ':titulo'] = 1;
+    else if (tipo === 'gatilho') P.pistas[bid] = Math.max(2, pista(bid));
+    else if (tipo === 'quantos') P.pistas[bid] = Math.max(3, pista(bid));
+    iniciarTimer(); desenharRoteiro(); desenhar(true); agendarSalvar();
+  }
+  function focarBloco(i) {
+    const bs = roteiro(); const b = bs[i]; if (!b) return;
+    P.blocoAtivo = b.id;
+    const pc = palco();
+    const esq = pc && pc.classList.contains('mat-on') ? 310 : 0;
+    P.vista.x = esq + 30 - i * LANE * P.vista.z; if (P.vista.y > 140 || P.vista.y < -400) P.vista.y = 120;
+    aplicarVista(); desenharRoteiro();
+    if (pc) pc.focus && pc.focus();
+  }
+  function desenharLanes() {
+    const m = $('pxMundo'); if (!m) return;
+    m.querySelectorAll('.px-lane').forEach((el) => el.remove());
+    const bs = roteiro(); if (!bs.length) return;
+    const pr = prioridade();
+    bs.forEach((b, i) => {
+      const oc = dominado(b.id) && !(P.pistas || {})[b.id + ':titulo'];
+      const el = document.createElement('div'); el.className = 'px-lane' + (pr === b.id ? ' prio' : '');
+      el.style.left = (i * LANE) + 'px';
+      el.innerHTML = '<b>' + esc((i + 1) + ' · ' + (oc ? 'bloco oculto' : b.titulo)) + '</b>';
+      m.insertBefore(el, m.firstChild);
+    });
+  }
+  function atualizarFases() {
+    const f = $('pxFases'); if (!f) return;
+    const usou = Object.keys(P.pistas || {}).length > 0;
+    const fase = P.corr ? 3 : usou ? 2 : 1;
+    f.querySelectorAll('.f').forEach((el) => { const n = Number(el.dataset.f); el.classList.toggle('on', n === fase); el.classList.toggle('ok', n < fase); });
+  }
+  /* --- geração do roteiro pela IA, com filtro de vazamento --- */
+  const PALAVRAS_VAZIAS = new Set('de da do das dos e a o as os no na nos nas em por para com ao aos um uma que se ou sua seu suas seus como mais sobre entre quais qual quem quando onde ser sao foi tem ter pelo pela pelos pelas este esta isso esse essa'.split(' '));
+  function vazamentos(b, nomeTopico) {
+    const tituloTopico = new Set(norm(nomeTopico).split(' '));
+    const texto = ' ' + norm((b.titulo || '') + ' ' + (b.pergunta || '')) + ' ';
+    const achados = [];
+    (b.termos || []).forEach((t) => {
+      const n = norm(t); if (!n || n.length < 4) return;
+      const palavras = n.split(' ').filter((w) => !PALAVRAS_VAZIAS.has(w) && !tituloTopico.has(w));
+      if (!palavras.length) return;
+      if (texto.includes(' ' + n + ' ') || (palavras.length === 1 && palavras[0].length >= 5 && texto.includes(' ' + palavras[0] + ' '))) achados.push(t);
+    });
+    return achados;
+  }
+  async function gerarRoteiro() {
+    if (P.ocupado) return;
+    if (!P.top.id) { aviso('Abra o painel a partir de um tópico.', true); return; }
+    if (!(await exigirChave())) return;
+    if (roteiro().length && !confirm('Refazer o roteiro? Os blocos novos podem ter outros títulos e o histórico por bloco recomeça.')) return;
+    if (P.fontes == null) await atualizarFontes();
+    const escolhidos = fontesEscolhidas().filter((x) => x.tipo !== 'tec' || !(P.fontes || []).some((y) => y.tipo === 'matriz'));
+    if (!escolhidos.length) { abrirMateriais(true); aviso('Marque os materiais do tópico (apostila, bizuário, matriz) na lista ao lado.', true); return; }
+    let textos;
+    try { textos = await prepararTextos(escolhidos, (t, f) => ocupado(esc(t) + '<br><small style="color:#9aa3b2">Preparando os materiais · ' + Math.round(f * 100) + '%</small>')); }
+    catch (e) { ocupado(null); aviso(e.message || String(e), true); return; }
+    P.textos = textos;
+    ocupado('Montando o roteiro do tópico com o Gemini…');
+    try {
+      const fontes = montarFontes(textos, 1200000);
+      const instr = [
+        'Você vai montar o ROTEIRO de uma revisão de memória ("folha em branco") de um aluno de concurso para Delegado, sobre o tópico "' + P.top.topico + '"' + (P.top.materia ? ' (' + P.top.materia + ')' : '') + '.',
+        'Divida o tópico em 4 a 8 BLOCOS, na ordem e com a estrutura da própria apostila. Cada bloco reúne os pontos essenciais (os do bizuário e os mais cobrados na matriz de questões).',
+        'Para CADA bloco devolva:',
+        '- titulo: o NOME DO ASSUNTO do bloco, até 6 palavras (ex.: "Concepções de Constituição", "Formas de extinção"). Nunca a resposta.',
+        '- pergunta: UMA pergunta aberta e curta que serve de gatilho para lembrar, SEM conter nenhum termo da resposta, sem nomes de autores, leis, prazos ou números da resposta, sem ecoar títulos de obras ou expressões famosas ligadas à resposta, sem alternativas, sem sim/não.',
+        '- lista: true se o bloco é uma lista fechada (espécies, formas, requisitos, hipóteses); false se é conceitual.',
+        '- quantidade: quantos itens a lista tem (só se lista=true; senão null).',
+        '- termos: as palavras que SÃO a resposta (nomes técnicos, autores, números de lei, prazos). Nunca o nome do assunto do bloco.',
+        '- pontos: os pontos essenciais do bloco, cada um curto (como uma ideia de painel), com pagina (ex.: "Apostila p. 23") e importancia (alta/media/baixa, pela matriz).',
+        'Responda SOMENTE com JSON: {"blocos":[{"titulo":"","pergunta":"","lista":false,"quantidade":null,"termos":[""],"pontos":[{"texto":"","pagina":"","importancia":"alta"}]}]}'
+      ].join('\n');
+      let r = await gemini([{ text: instr }, { text: 'FONTES:\n\n' + fontes }], { tempo: 300000, temp: 0.2 });
+      let blocos = (r.blocos || []).filter((b) => b && b.titulo).slice(0, 8).map((b, i) => ({ id: 'b' + (i + 1), titulo: String(b.titulo).trim(), pergunta: String(b.pergunta || '').trim(), lista: !!b.lista, quantidade: b.lista && Number(b.quantidade) > 0 ? Number(b.quantidade) : null, termos: (b.termos || []).map(String), pontos: (b.pontos || []).filter((x) => x && x.texto).map((x) => ({ texto: String(x.texto), pagina: String(x.pagina || ''), importancia: x.importancia || 'media' })) }));
+      if (!blocos.length) throw new Error('A IA não devolveu blocos.');
+      /* filtro de vazamento: refaz o que entrega a resposta; se insistir, troca por pergunta neutra */
+      const ruins = blocos.filter((b) => vazamentos(b, P.top.topico).length);
+      if (ruins.length) {
+        ocupado('Conferindo se nenhum título ou pergunta entrega a resposta…');
+        try {
+          const r2 = await gemini([{ text: 'Reescreva o titulo e a pergunta destes blocos de um roteiro de revisão de memória para que NÃO contenham nenhum dos termos proibidos nem ecos deles (sinônimos óbvios, títulos de obras, expressões famosas). A pergunta continua aberta e curta. Responda SOMENTE com JSON {"blocos":[{"id":"","titulo":"","pergunta":""}]}.\n\n' + JSON.stringify(ruins.map((b) => ({ id: b.id, titulo: b.titulo, pergunta: b.pergunta, termos_proibidos: vazamentos(b, P.top.topico) }))) }], { tempo: 120000, temp: 0.3 });
+          (r2.blocos || []).forEach((n) => { const b = blocos.find((x) => x.id === n.id); if (b && n.titulo) { b.titulo = String(n.titulo); b.pergunta = String(n.pergunta || ''); } });
+        } catch (e) { /* segue para a troca neutra */ }
+        blocos.forEach((b, i) => {
+          const v = vazamentos(b, P.top.topico); if (!v.length) return;
+          const soTitulo = vazamentos({ titulo: b.titulo, termos: b.termos }, P.top.topico).length;
+          if (soTitulo) b.titulo = 'Bloco ' + (i + 1);
+          b.pergunta = 'O que você lembra sobre esta parte do tópico? Desenvolva com conceitos, exemplos e exceções.';
+        });
+      }
+      const c = cli(); await uid();
+      const linha = { user_id: UID, id_topico: P.top.id, blocos, fontes: textos.map((x) => x.nome), modelo: CFG.modelo, atualizado_em: new Date().toISOString() };
+      const res = await c.from('painel_roteiros').upsert(linha, { onConflict: 'user_id,id_topico' }).select('*').single();
+      if (res.error) throw res.error;
+      P.roteiro = res.data || linha; P.histBlocos = {};
+      /* ideias já escritas entram no bloco da coluna em que estão */
+      P.nos.forEach((n) => { n.bloco = blocoDeX(n.x); });
+      if (!P.nos.length) vistaDasColunas();
+      desenharRoteiro(); desenhar(true); agendarSalvar();
+      aviso('Roteiro pronto: ' + blocos.length + ' blocos. Escreva o que lembrar embaixo de cada título.');
+    } catch (e) {
+      console.warn('[Painel] roteiro', e);
+      aviso('Não consegui montar o roteiro: ' + (e.message || e), true);
+    } finally { ocupado(null); }
+  }
+  function montarFontes(textos, LIM) {
+    let total = 0;
+    return textos.map((x) => ({ x, tx: x.tipo === 'apostila' || x.tipo === 'original' ? recortar(x.texto, P.painel.escopo) : x.texto }))
+      .sort((a, b) => ORDEM_FONTES.indexOf(a.x.tipo) - ORDEM_FONTES.indexOf(b.x.tipo))
+      .map((b) => { const resta = Math.max(0, LIM - total); const tx = b.tx.length > resta ? b.tx.slice(0, resta) + '\n[…texto cortado por tamanho]' : b.tx; total += tx.length; return '=== FONTE: ' + (ROT_FONTE[b.x.tipo] || 'Material') + ' — ' + b.x.nome + ' ===\n' + tx; })
+      .filter((t) => t.length > 60).join('\n\n');
+  }
+
+  /* ==================================================================
+   * CORREÇÃO (08/12/2026): quatro faixas por bloco, trecho que justifica,
+   * Contestar, Atenção à prova com as questões do TEC e chat com o Gemini.
+   * ================================================================== */
   async function corrigir(textos) {
     pararTimer();
+    P.textos = textos;
     const pt = painelComoTexto();
-    const LIM = 1600000; /* caracteres (~400 mil tokens) */
-    let total = 0;
-    const blocos = textos.map((x) => {
-      let tx = x.tipo === 'apostila' || x.tipo === 'original' ? recortar(x.texto, P.painel.escopo) : x.texto;
-      return { x, tx };
-    }).sort((a, b) => ORDEM_FONTES.indexOf(a.x.tipo) - ORDEM_FONTES.indexOf(b.x.tipo))
-      .map((b) => { const resta = Math.max(0, LIM - total); const tx = b.tx.length > resta ? b.tx.slice(0, resta) + '\n[…texto cortado por tamanho]' : b.tx; total += tx.length; return '=== FONTE: ' + (ROT_FONTE[b.x.tipo] || 'Material') + ' — ' + b.x.nome + ' ===\n' + tx; })
-      .filter((s) => s.length > 60);
+    const fontes = montarFontes(textos, 1600000);
+    const bs = roteiro();
+    const rot = bs.length
+      ? 'ROTEIRO DO TÓPICO (blocos fixos, use estes ids e estes pontos como espelho):\n' + bs.map((b) => b.id + ' · ' + b.titulo + (pistaUsada(b.id) ? ' [o aluno usou pista neste bloco]' : '') + '\n' + (b.pontos || []).map((p) => '   - ' + p.texto + (p.pagina ? ' (' + p.pagina + ')' : '')).join('\n')).join('\n')
+      : 'NÃO HÁ ROTEIRO: crie você os blocos (4 a 8, ids b1, b2…, na ordem da apostila, cada um com "titulo") e os pontos essenciais de cada um.';
     const instr = [
       'Você é um examinador rigoroso e didático de concurso para Delegado de Polícia. O aluno fez uma revisão de memória ("folha em branco") em forma de PAINEL de ideias ligadas, sem consultar nada, sobre o tópico "' + P.top.topico + '"' + (P.top.materia ? ' (' + P.top.materia + ')' : '') + '.',
-      P.painel.escopo ? 'O recorte estudado foi: páginas ' + P.painel.escopo + ' da apostila. Só cobre omissões desse recorte.' : 'O recorte é o tópico inteiro.',
-      'Corrija o painel usando SOMENTE as FONTES abaixo como espelho de correção (apostila, bizuário, lei, matriz de questões).',
+      P.painel.escopo ? 'O recorte estudado foi: páginas ' + P.painel.escopo + ' da apostila. Só cobre o que está nesse recorte.' : 'O recorte é o tópico inteiro.',
+      'Corrija usando SOMENTE as FONTES abaixo (apostila, bizuário, lei, matriz de questões). Diferença de palavras ou abreviação NÃO é erro se o sentido estiver certo. Seja justo: o aluno escreve de memória, em poucas palavras.',
       '',
-      'O QUE FAZER:',
-      '1) Para CADA ideia (N…): status "certo", "parcial" (incompleta ou imprecisa), "errado" (contraria a fonte) ou "fora" (as fontes não tratam do assunto — não invente). Para parcial/errado, dê em "correto" a forma certa, curta. Diferença de palavras ou abreviação NÃO é erro se o sentido estiver certo.',
-      '2) Para CADA ligação (L…): avalie se a RELAÇÃO está correta (o exemplo ilustra mesmo aquele conceito? aquilo é mesmo consequência/requisito/exceção daquilo? a direção faz sentido?). Status "certo", "parcial" ou "errado", com "correto" quando não estiver certa.',
-      '3) OMISSÕES: os pontos essenciais do tópico (os do bizuário e os mais cobrados na matriz) que NÃO aparecem no painel. No máximo 15, do mais importante para o menos. Para cada um: texto curto (o ponto, como se fosse uma ideia do painel), detalhe (1–2 frases simples), importancia (alta/media/baixa — use a matriz: quanto mais cobrado, mais alta), incidencia (ex.: "aparece em 14 questões da matriz", ou "" se não souber), fonte (ex.: "Apostila p. 23" — use as marcas [p. N]) e perto_de (id N… da ideia do painel a que esse ponto mais se liga, ou null).',
-      '4) Conte quantos pontos essenciais do tópico o aluno lembrou (pontos_lembrados) — some também os parciais como lembrados.',
-      '5) ANÁLISE em linguagem simples e direta, para o aluno: sabe (o que domina), nao_sabe (o que esqueceu ou errou — o essencial), melhorar (2 a 4 orientações práticas de estudo, ex.: rever tal parte, fazer cartão de tal prazo), proximo_passo (uma frase).',
-      '6) QUESTÕES: para cada ideia (e para cada omissão), liste até 3 questões da MATRIZ DE QUESTÕES ou do CADERNO TEC que cobram exatamente aquele conteúdo, priorizando as que testam a pegadinha ligada ao que o aluno escreveu (ou deixou de escrever). Para cada questão: codigo (só os números do código do TEC, ex.: "3154292"), banca, ano, gabarito (C/E ou a letra, se constar) e cobra (frase curta e própria dizendo o que a questão cobra — nunca copie o enunciado). Use SOMENTE códigos que aparecem nas fontes; nunca invente código. Sem questão correspondente: [].',
-      'Sempre que possível indique a fonte com a página: "Apostila p. 12", "Bizuário p. 2", "Lei 8.987/95, art. 6º".',
-      'Seja justo: o aluno escreve de memória, em poucas palavras. Não exija a redação da apostila.',
+      'O QUE DEVOLVER:',
+      '1) ideias: para CADA ideia do painel (N…): status "certo", "parcial", "errado" ou "fora" (as fontes não tratam do assunto), comentario curto, correto (forma certa, curta, quando não está certo), fonte (ex.: "Apostila p. 12") e questoes (até 3 da matriz/caderno TEC que cobram aquela ideia).',
+      '2) ligacoes: para CADA ligação (L…): status "certo", "parcial" ou "errado" (a relação faz sentido? o exemplo ilustra mesmo aquele conceito? é mesmo consequência/requisito/exceção daquilo?), comentario e correto.',
+      '3) blocos: para CADA bloco, CADA ponto essencial com: ponto (texto curto), situacao — "lembrou" (o painel traz a ideia com o nome certo), "sem_nome" (o aluno descreveu a ideia mas não usou o nome técnico; diga o nome em "termo"), "errou" (o painel traz a ideia errada; diga em "correto" a forma certa) ou "esqueceu" (não aparece no painel) —, trecho (COPIE LITERALMENTE as palavras do painel que comprovam lembrou/sem_nome/errou; vazio se esqueceu), ideia (id N… de onde veio o trecho, ou da ideia mais próxima se esqueceu; null se nenhuma), fonte (página), importancia (alta/media/baixa, pela matriz) e questoes (até 2).',
+      '4) atencao: até 10 linhas de "Atenção à prova" tiradas das questões da MATRIZ ou do CADERNO TEC que cobram o que o aluno ERROU, ESQUECEU ou escreveu SEM O NOME. Cada linha: gabarito ("CERTO" ou "ERRADO"), afirmacao (curta, no estilo da banca, escrita por você — nunca a proposição literal), trecho_errado (o pedaço EXATO da afirmacao que a torna errada; vazio se CERTO), certo (a forma correta, curta), termo_certo (o termo-chave certo), codigo (só números do código do TEC), banca, ano, bloco (id). Cerca de 4 ERRADO para 1 CERTO. Use SOMENTE códigos que aparecem nas fontes; nunca invente.',
+      '5) analise: sabe, nao_sabe, melhorar (2 a 4 orientações práticas), proximo_passo (uma frase). Linguagem simples e direta.',
+      'Em "questoes": codigo (só números), banca, ano, gabarito, cobra (frase curta e própria sobre o que a questão cobra). Só códigos que aparecem nas fontes.',
       '',
-      'Responda SOMENTE com JSON neste formato:',
-      '{"ideias":[{"id":"N1","status":"certo","comentario":"","correto":"","fonte":"","questoes":[{"codigo":"","banca":"","ano":"","gabarito":"","cobra":""}]}],"ligacoes":[{"id":"L1","status":"certo","comentario":"","correto":""}],"omissoes":[{"texto":"","detalhe":"","importancia":"alta","incidencia":"","fonte":"","perto_de":"N1","questoes":[]}],"pontos_lembrados":0,"analise":{"sabe":[""],"nao_sabe":[""],"melhorar":[""],"proximo_passo":""}}'
+      'Responda SOMENTE com JSON:',
+      '{"ideias":[{"id":"N1","status":"certo","comentario":"","correto":"","fonte":"","questoes":[]}],"ligacoes":[{"id":"L1","status":"certo","comentario":"","correto":""}],"blocos":[{"id":"b1","titulo":"","pontos":[{"ponto":"","situacao":"lembrou","trecho":"","termo":"","correto":"","ideia":"N1","fonte":"","importancia":"alta","questoes":[]}]}],"atencao":[{"gabarito":"ERRADO","afirmacao":"","trecho_errado":"","certo":"","termo_certo":"","codigo":"","banca":"","ano":"","bloco":"b1"}],"analise":{"sabe":[""],"nao_sabe":[""],"melhorar":[""],"proximo_passo":""}}'
     ].join('\n');
     const inicio = Date.now();
-    const relogio = setInterval(() => ocupado('Corrigindo com o Gemini… ' + Math.round((Date.now() - inicio) / 1000) + ' s<br><small style="color:#9aa3b2">A IA está comparando o seu painel com ' + textos.length + ' materiais.</small>'), 1000);
+    const relogio = setInterval(() => ocupado('Corrigindo com o Gemini… ' + Math.round((Date.now() - inicio) / 1000) + ' s<br><small style="color:#9aa3b2">Comparando o seu painel com ' + textos.length + ' materiais' + (bs.length ? ', bloco por bloco' : '') + '.</small>'), 1000);
     ocupado('Corrigindo com o Gemini…');
     try {
-      const r = await gemini([{ text: instr }, { text: 'FONTES:\n\n' + blocos.join('\n\n') }, { text: 'PAINEL DO ALUNO:\n' + pt.texto }], { tempo: 300000, temp: 0.2 });
-      /* traduz os ids N1/L1 de volta para os ids do painel */
+      const r = await gemini([{ text: instr }, { text: 'FONTES:\n\n' + fontes }, { text: rot }, { text: 'PAINEL DO ALUNO:\n' + pt.texto }], { tempo: 300000, temp: 0.2 });
       const volta = {}; Object.keys(pt.ids).forEach((k) => { volta[pt.ids[k]] = k; });
       const voltaL = {}; Object.keys(pt.lids).forEach((k) => { voltaL[pt.lids[k]] = k; });
-      const okSt = (s, lista) => (lista.indexOf(s) >= 0 ? s : 'parcial');
-      /* só ficam as questões cujo código aparece mesmo nas fontes (a IA não pode inventar) */
-      const tudo = blocos.join('\n');
-      const qs = (arr) => {
+      const okSt = (s, lista, pad) => (lista.indexOf(s) >= 0 ? s : pad);
+      const tudo = fontes;
+      const qs = (arr, max) => {
         const vistos = {};
         return (Array.isArray(arr) ? arr : []).map((q) => Object.assign({}, q, { codigo: String((q && q.codigo) || '').replace(/\D/g, '') }))
           .filter((q) => q.codigo.length >= 5 && !vistos[q.codigo] && (vistos[q.codigo] = 1) && tudo.indexOf(q.codigo) >= 0)
-          .slice(0, 3).map((q) => ({ codigo: q.codigo, banca: String(q.banca || ''), ano: String(q.ano || ''), gabarito: String(q.gabarito || ''), cobra: String(q.cobra || '') }));
+          .slice(0, max || 3).map((q) => ({ codigo: q.codigo, banca: String(q.banca || ''), ano: String(q.ano || ''), gabarito: String(q.gabarito || ''), cobra: String(q.cobra || '') }));
       };
+      const textoPainel = norm(P.nos.map((n) => n.texto).join(' '));
+      const blocos = (r.blocos || []).filter((b) => b && b.id).map((b) => {
+        const rb = bs.find((x) => x.id === b.id);
+        const usou = rb ? pistaUsada(rb.id) : false;
+        const pontos = (b.pontos || []).filter((p) => p && p.ponto).map((p) => {
+          let sit = okSt(p.situacao, ['lembrou', 'sem_nome', 'errou', 'esqueceu'], 'esqueceu');
+          const trecho = String(p.trecho || '').trim();
+          const achou = !trecho || textoPainel.includes(norm(trecho).slice(0, 60));
+          return { ponto: String(p.ponto), situacao: sit, faixa: sit === 'lembrou' ? (usou ? 'com_pista' : 'sem_pista') : sit, trecho, trechoConfere: achou, termo: String(p.termo || ''), correto: String(p.correto || ''), ideia: p.ideia && volta[p.ideia] ? volta[p.ideia] : null, fonte: String(p.fonte || ''), importancia: p.importancia || 'media', questoes: qs(p.questoes, 2) };
+        });
+        const sem = pontos.filter((p) => p.faixa === 'sem_pista').length;
+        return { id: b.id, titulo: rb ? rb.titulo : String(b.titulo || b.id), pistaUsada: usou, pontos, nota: pontos.length ? Math.round((sem / pontos.length) * 100) : null };
+      });
+      const atencao = (r.atencao || []).filter((a) => a && a.afirmacao).slice(0, 10).map((a) => {
+        const cod = String(a.codigo || '').replace(/\D/g, '');
+        const valido = cod.length >= 5 && tudo.indexOf(cod) >= 0;
+        return { gabarito: /certo/i.test(a.gabarito) && !/errado/i.test(a.gabarito) ? 'CERTO' : 'ERRADO', afirmacao: String(a.afirmacao), trecho_errado: String(a.trecho_errado || ''), certo: String(a.certo || ''), termo_certo: String(a.termo_certo || ''), codigo: valido ? cod : '', banca: valido ? String(a.banca || '') : '', ano: valido ? String(a.ano || '') : '', bloco: String(a.bloco || '') };
+      });
+      /* pontos esquecidos viram as "fantasmas" vermelhas perto da ideia relacionada */
+      const omissoes = [];
+      blocos.forEach((b) => b.pontos.forEach((p) => { if (p.situacao === 'esqueceu') omissoes.push({ _id: 'o' + omissoes.length, texto: p.ponto, detalhe: '', importancia: p.importancia, incidencia: '', fonte: p.fonte, perto_de: p.ideia, questoes: p.questoes, bloco: b.id }); }));
       const corr = {
-        em: new Date().toISOString(), modelo: CFG.modelo, fontes: textos.map((x) => x.nome), escopo: P.painel.escopo || '',
-        ideias: (r.ideias || []).filter((x) => volta[x.id]).map((x) => ({ id: volta[x.id], status: okSt(x.status, ['certo', 'parcial', 'errado', 'fora']), comentario: x.comentario || '', correto: x.correto || '', fonte: x.fonte || '', questoes: qs(x.questoes) })),
-        ligacoes: (r.ligacoes || []).filter((x) => voltaL[x.id]).map((x) => ({ id: voltaL[x.id], status: okSt(x.status, ['certo', 'parcial', 'errado']), comentario: x.comentario || '', correto: x.correto || '' })),
-        omissoes: (r.omissoes || []).filter((o) => o && o.texto).slice(0, 15).map((o, i) => ({ _id: 'o' + i, texto: o.texto, detalhe: o.detalhe || '', importancia: o.importancia || 'media', incidencia: o.incidencia || '', fonte: o.fonte || '', perto_de: o.perto_de && volta[o.perto_de] ? volta[o.perto_de] : null, questoes: qs(o.questoes) })),
-        pontos_lembrados: Math.max(0, Number(r.pontos_lembrados || 0)),
-        analise: r.analise || {}
+        em: new Date().toISOString(), modelo: CFG.modelo, fontes: textos.map((x) => x.nome), escopo: P.painel.escopo || '', versao: 2,
+        ideias: (r.ideias || []).filter((x) => volta[x.id]).map((x) => ({ id: volta[x.id], status: okSt(x.status, ['certo', 'parcial', 'errado', 'fora'], 'parcial'), comentario: x.comentario || '', correto: x.correto || '', fonte: x.fonte || '', questoes: qs(x.questoes) })),
+        ligacoes: (r.ligacoes || []).filter((x) => voltaL[x.id]).map((x) => ({ id: voltaL[x.id], status: okSt(x.status, ['certo', 'parcial', 'errado'], 'parcial'), comentario: x.comentario || '', correto: x.correto || '' })),
+        blocos, atencao, omissoes, pistas: Object.assign({}, P.pistas || {}),
+        pontos_lembrados: 0, analise: r.analise || {}
       };
       P.corr = corr; P.mostrar = true;
       $('pxMostrar').textContent = 'Esconder a correção';
       $('pxBtnAnalise').hidden = false;
       abrirMateriais(false);
+      desenhar(true);
       desenharAnalise(true);
-      desenhar(true); enquadrar();
       await salvarAgora();
-      atualizarTimer();
+      atualizarTimer(); atualizarFases();
     } catch (e) {
       console.warn('[Painel] correção', e);
       aviso('A correção falhou: ' + (e.message || e), true);
@@ -1410,49 +1767,99 @@
     r.status = st; r.ajustadoPorVoce = true;
     desenhar(true); desenharAnalise(false); agendarSalvar();
   }
+  function contestar(bi, pi, faixa) {
+    const b = P.corr && P.corr.blocos && P.corr.blocos[bi]; const p = b && b.pontos[pi]; if (!p) return;
+    p.faixa = faixa; p.situacao = faixa === 'sem_pista' || faixa === 'com_pista' ? 'lembrou' : faixa; p.ajustadoPorVoce = true;
+    const sem = b.pontos.filter((x) => x.faixa === 'sem_pista').length; b.nota = b.pontos.length ? Math.round((sem / b.pontos.length) * 100) : null;
+    const o = (P.corr.omissoes || []).find((x) => x.bloco === b.id && x.texto === p.ponto);
+    if (o) o.descartada = faixa !== 'esqueceu';
+    else if (faixa === 'esqueceu') P.corr.omissoes.push({ _id: 'o' + P.corr.omissoes.length, texto: p.ponto, importancia: p.importancia, fonte: p.fonte, perto_de: p.ideia, questoes: p.questoes, bloco: b.id });
+    fecharPop(); desenhar(true); desenharAnalise(false); agendarSalvar();
+  }
   function metricas() {
     const c = P.corr || {}; const id = c.ideias || [];
     const cert = id.filter((x) => x.status === 'certo').length, par = id.filter((x) => x.status === 'parcial').length, err = id.filter((x) => x.status === 'errado').length;
     const julgadas = cert + par + err;
     const precisao = julgadas ? Math.round(((cert + par * 0.5) / julgadas) * 100) : 0;
+    if (Array.isArray(c.blocos) && c.blocos.length) {
+      const pts = c.blocos.reduce((a, b) => a.concat(b.pontos || []), []);
+      const conta = (f) => pts.filter((p) => p.faixa === f).length;
+      const sem = conta('sem_pista');
+      return { precisao, cobertura: pts.length ? Math.round((sem / pts.length) * 100) : 0, sem, com: conta('com_pista'), semNome: conta('sem_nome'), falhas: conta('esqueceu') + conta('errou'), total: pts.length, cert, par, err, omi: conta('esqueceu') };
+    }
+    /* correção antiga (antes dos blocos) */
     const omi = (c.omissoes || []).filter((o) => !o.descartada).length;
     const desc = (c.omissoes || []).filter((o) => o.descartada).length;
     const lembr = Number(c.pontos_lembrados || 0) + desc;
     const cobertura = lembr + omi ? Math.round((lembr / (lembr + omi)) * 100) : 0;
-    return { precisao, cobertura, cert, par, err, omi, lembr };
+    return { precisao, cobertura, sem: lembr, com: 0, semNome: 0, falhas: omi + err, total: lembr + omi, cert, par, err, omi };
   }
-  function desenharAnalise(abrir) {
-    const l = $('pxLado'); if (!l || !P.corr) return;
-    const m = metricas(); const a = P.corr.analise || {};
-    const cor = (v) => (v >= 80 ? 'verde' : 'verm');
-    const li = (arr) => (Array.isArray(arr) && arr.filter(Boolean).length ? '<ul>' + arr.filter(Boolean).map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '<p class="mut"><small>—</small></p>');
-    const errados = (P.corr.ideias || []).filter((x) => x.status === 'errado' || x.status === 'parcial').map((x) => { const n = noPorId(x.id); return n ? '<li class="px-item" data-foco="' + esc(x.id) + '"><b>' + esc(n.texto) + '</b>' + (x.correto ? '<br><span class="verm">O certo é: ' + esc(x.correto) + '</span>' : '') + (x.fonte ? ' <small>(' + esc(x.fonte) + ')</small>' : '') + '</li>' : ''; }).join('');
-    const ligErr = (P.corr.ligacoes || []).filter((x) => x.status !== 'certo').map((x) => { const lg = ligPorId(x.id); if (!lg) return ''; const a1 = noPorId(lg.de), b1 = noPorId(lg.para); return a1 && b1 ? '<li class="px-item" data-foco="' + esc(lg.para) + '">' + esc(a1.texto.slice(0, 50)) + ' → <i>' + esc(lg.rotulo || '?') + '</i> → ' + esc(b1.texto.slice(0, 50)) + (x.correto ? '<br><span class="verm">' + esc(x.correto) + '</span>' : (x.comentario ? '<br><small>' + esc(x.comentario) + '</small>' : '')) + '</li>' : ''; }).join('');
-    const omis = (P.corr.omissoes || []).filter((o) => !o.descartada).map((o) => '<li class="px-item" data-foco="' + esc(o._id) + '"><b>' + esc(o.texto) + '</b> <small>' + esc([o.importancia ? 'importância ' + o.importancia : '', o.incidencia, o.fonte].filter(Boolean).join(' · ')) + '</small></li>').join('');
-    l.innerHTML = '<button type="button" class="px-fechar" data-px="fecharanalise">Fechar</button><h3>Análise da correção</h3><small>' + dataBR(P.painel.data) + ' · ' + esc(P.corr.modelo || '') + (P.corr.escopo ? ' · págs. ' + esc(P.corr.escopo) : '') + '</small>' +
-      '<div class="px-kpis"><div class="px-kpi"><span>Lembrou do essencial</span><b class="' + cor(m.cobertura) + '">' + m.cobertura + '%</b></div><div class="px-kpi"><span>Acertou no que pôs</span><b class="' + cor(m.precisao) + '">' + m.precisao + '%</b></div></div>' +
-      '<small>' + m.cert + ' certas · ' + m.par + ' parciais · ' + m.err + ' erradas · ' + m.omi + ' pontos faltando</small>' +
-      '<h5>O que você domina</h5>' + li(a.sabe) +
-      '<h5>O que você errou</h5>' + (errados ? '<ul>' + errados + '</ul>' : '<p><small>Nenhuma ideia errada.</small></p>') +
-      (ligErr ? '<h5>Ligações a rever</h5><ul>' + ligErr + '</ul>' : '') +
-      '<h5>O que você esqueceu</h5>' + (omis ? '<ul>' + omis + '</ul>' : '<p><small>Nada essencial faltando.</small></p>') +
-      blocoQuestoes() +
-      '<h5>Como melhorar</h5>' + li(a.melhorar) +
-      (a.proximo_passo ? '<h5>Próximo passo</h5><p style="font-size:13.5px">' + esc(a.proximo_passo) + '</p>' : '') +
-      '<p style="margin-top:14px"><button type="button" class="px-btn" data-px="copiar" style="background:#fff;color:#222;border-color:#d6ceb8">Copiar o que ficou em vermelho</button></p>' +
-      '<p><small>Clique num item para achá-lo no painel. Clique numa ideia corrigida para ver o comentário e ajustar se discordar.</small></p>';
-    if (abrir) l.classList.add('on');
+  function linkCod(q) { return q && q.codigo ? '<a href="' + linkQ(q.codigo) + '" target="_blank" rel="noopener">Q' + esc(q.codigo) + '</a>' : ''; }
+  const ROT_FX = { sem_pista: 'SEM PISTA', com_pista: 'COM PISTA', sem_nome: 'SEM O NOME', errou: 'ERROU', esqueceu: 'ESQUECEU' };
+  function sublinhar(afirmacao, trecho) {
+    const a = String(afirmacao || ''); const t = String(trecho || '').trim();
+    const i = t ? a.toLowerCase().indexOf(t.toLowerCase()) : -1;
+    if (i < 0) return esc(a);
+    return esc(a.slice(0, i)) + '<u>' + esc(a.slice(i, i + t.length)) + '</u>' + esc(a.slice(i + t.length));
   }
-  function blocoQuestoes() {
-    const itens = [];
-    (P.corr.ideias || []).forEach((x) => { const n = noPorId(x.id); if (n && x.questoes && x.questoes.length) itens.push([x.id, n.texto, x.questoes, x.status]); });
-    (P.corr.omissoes || []).forEach((o) => { if (!o.descartada && o.questoes && o.questoes.length) itens.push([o._id, o.texto, o.questoes, 'faltou']); });
-    if (!itens.length) return '<h5>Questões ligadas ao painel</h5><p><small>Nenhuma questão encontrada nas fontes (inclua a Matriz de questões ou o Caderno TEC nos materiais).</small></p>';
-    itens.sort((a, b) => (b[3] !== 'certo') - (a[3] !== 'certo'));
-    return '<h5>Questões ligadas ao painel</h5>' + itens.map((it) => '<div style="margin:8px 0"><div class="px-item" data-foco="' + esc(it[0]) + '" style="font-size:13px"><b class="' + (it[3] === 'certo' ? '' : 'verm') + '">' + esc(it[1].slice(0, 90)) + '</b></div>' +
-      it[2].map((q) => '<div class="px-ql"><a href="' + linkQ(q.codigo) + '" target="_blank" rel="noopener">Q' + esc(q.codigo) + '</a> <small>' + esc([q.banca, q.ano].filter(Boolean).join(' ')) + (q.gabarito ? ' · gab. ' + esc(q.gabarito) : '') + '</small>' + (q.cobra ? ' — ' + esc(q.cobra) : '') + '</div>').join('') + '</div>').join('');
+  function certoComTermo(certo, termo) {
+    const c = String(certo || ''); const t = String(termo || '').trim();
+    const i = t ? c.toLowerCase().indexOf(t.toLowerCase()) : -1;
+    if (i < 0) return esc(c) + (t ? ' <b style="color:#2450BF">' + esc(t.toUpperCase()) + '</b>' : '');
+    return esc(c.slice(0, i)) + '<b style="color:#2450BF">' + esc(c.slice(i, i + t.length).toUpperCase()) + '</b>' + esc(c.slice(i + t.length));
+  }
+  function desenharAnalise(abrir) { desenharCorrecao(abrir); }
+  function desenharCorrecao(abrir) {
+    const box = $('pxCorr'); if (!box || !P.corr) return;
+    const m = metricas(); const c = P.corr; const a = c.analise || {};
+    const cor = (v) => (v >= 80 ? '#7FD6A4' : '#FF5C63');
+    let esq = '';
+    if (Array.isArray(c.blocos) && c.blocos.length) {
+      esq = c.blocos.map((b, bi) => {
+        const ruim = b.nota != null && b.nota < 80;
+        return '<div class="px-bk' + (ruim ? ' ruim' : '') + '"><div class="px-bk-cab"><b>' + esc((bi + 1) + ' · ' + b.titulo) + (b.pistaUsada ? ' <small style="color:#2450BF;font-weight:600">· usou pista</small>' : '') + '</b><b style="color:' + (b.nota == null ? '#777' : b.nota >= 80 ? '#1F7A4A' : '#C81E1E') + '">' + (b.nota == null ? '—' : b.nota + '%') + '</b></div>' +
+          (b.pontos || []).map((p, pi) => '<div class="px-pt"><span class="px-fx fx-' + p.faixa + '">' + ROT_FX[p.faixa] + '</span><div style="min-width:0"><div>' + esc(p.ponto) +
+            (p.faixa === 'sem_nome' && p.termo ? ' — o nome técnico é <b>' + esc(p.termo.toUpperCase()) + '</b>' : '') + (p.faixa === 'errou' && p.correto ? '<br><span style="color:#C81E1E"><b>O certo é:</b> ' + esc(p.correto) + '</span>' : '') + '</div>' +
+            '<div class="px-tr' + (p.trecho && !p.trechoConfere ? ' nao' : '') + '">' + (p.trecho ? 'Seu trecho: "' + esc(p.trecho) + '"' + (p.trechoConfere ? '' : ' (não encontrei esse trecho no painel)') : esc(p.fonte || 'não apareceu no painel')) + (p.trecho && p.fonte ? ' · ' + esc(p.fonte) : '') +
+            ' · <button type="button" class="px-ln" data-contestar="' + bi + '|' + pi + '">Contestar</button>' + (p.faixa === 'sem_nome' ? ' · <button type="button" class="px-ln" data-bateprota="' + bi + '|' + pi + '">Virar cartão Bate-pronto</button>' : '') +
+            ((p.questoes || []).length ? ' · ' + p.questoes.map(linkCod).join(' ') : '') + '</div></div></div>').join('') + '</div>';
+      }).join('');
+    } else {
+      /* correção antiga: errou/esqueceu como lista */
+      const err = (c.ideias || []).filter((x) => x.status === 'errado' || x.status === 'parcial').map((x) => { const n = noPorId(x.id); return n ? '<div class="px-pt"><span class="px-fx fx-errou">ERROU</span><div>' + esc(n.texto) + (x.correto ? '<br><span style="color:#C81E1E"><b>O certo é:</b> ' + esc(x.correto) + '</span>' : '') + '</div></div>' : ''; }).join('');
+      const omi = (c.omissoes || []).filter((o) => !o.descartada).map((o) => '<div class="px-pt"><span class="px-fx fx-esqueceu">ESQUECEU</span><div>' + esc(o.texto) + ' <span class="px-tr">' + esc(o.fonte || '') + '</span></div></div>').join('');
+      esq = '<div class="px-bk">' + (err + omi || '<span>Nada a corrigir.</span>') + '</div>';
+    }
+    const atp = (c.atencao || []).length
+      ? '<div class="px-atp"><table><thead><tr><th>Gabarito</th><th>Afirmação</th><th>O certo é:</th><th>Banca e questão</th></tr></thead><tbody>' + c.atencao.map((t) => '<tr><td style="font-weight:800;font-size:11px;color:' + (t.gabarito === 'CERTO' ? '#2450BF' : '#C81E1E') + '">' + t.gabarito + '</td><td>' + sublinhar(t.afirmacao, t.trecho_errado) + '</td><td>' + (t.gabarito === 'CERTO' ? 'Por quê: ' + esc(t.certo) : certoComTermo(t.certo, t.termo_certo)) + '</td><td style="white-space:nowrap">' + (t.codigo ? esc([t.banca, t.ano].filter(Boolean).join(' ')) + ' ' + linkCod(t) : '<span style="color:#888">sem questão</span>') + '</td></tr>').join('') + '</tbody></table></div>'
+      : '<div class="px-bk"><span style="font-size:13px;color:#5f5e5a">Sem questões ligadas. Inclua a Matriz de questões ou o Caderno TEC nos materiais e corrija de novo.</span></div>';
+    const li = (arr) => (Array.isArray(arr) && arr.filter(Boolean).length ? '<ul style="margin:4px 0 0;padding-left:18px">' + arr.filter(Boolean).map((x) => '<li style="margin:3px 0;font-size:13px">' + esc(x) + '</li>').join('') + '</ul>' : '');
+    const chatAberto = !(P.chatFechado);
+    box.innerHTML = '<div class="px-corr-main">' +
+      '<div class="px-kps"><div class="px-kp"><span>Lembrou sem pista</span><b style="color:' + cor(m.cobertura) + '">' + m.cobertura + '%</b></div><div class="px-kp"><span>Com pista</span><b style="color:#7FA6FF">' + m.com + '</b></div><div class="px-kp"><span>Ideia sem o nome</span><b style="color:#F7C948">' + m.semNome + '</b></div><div class="px-kp"><span>Esqueceu ou errou</span><b style="color:#FF5C63">' + m.falhas + '</b></div><div class="px-kp"><span>Acertou no que pôs</span><b style="color:' + cor(m.precisao) + '">' + m.precisao + '%</b></div></div>' +
+      '<div class="px-cg"><section aria-label="Correção por bloco"><div class="px-sec-t"><span>Por bloco · ordem da apostila</span><span>nota = lembrado sem pista</span></div>' + esq +
+      ((a.melhorar && a.melhorar.length) || a.proximo_passo ? '<div class="px-bk"><b style="font-size:13.5px">Como melhorar</b>' + li(a.melhorar) + (a.proximo_passo ? '<div style="font-size:13px;margin-top:4px"><b>Próximo passo:</b> ' + esc(a.proximo_passo) + '</div>' : '') + '</div>' : '') + '</section>' +
+      '<section aria-label="Atenção à prova"><div class="px-sec-t"><span>Atenção à prova · do que você escreveu e do que faltou</span><span>o código abre a questão no TEC</span></div>' + atp +
+      '<div class="px-acoes" style="margin-top:12px"><div class="esp"><div style="font-weight:700;font-size:13.5px">Próximo: bateria no TEC</div><div style="font-size:12px;color:#A3AABB">priorize as questões dos blocos com pista ou esquecimento</div></div>' +
+      (P.linkTec ? '<a class="pri" href="' + esc(P.linkTec) + '" target="_blank" rel="noopener">Abrir o caderno</a>' : '') +
+      '<button type="button" data-px="copiar">Copiar para os cartões dos erros</button><button type="button" data-px="vernopainel">Ver no painel</button>' + (chatAberto ? '' : '<button type="button" data-px="abrirchat">Conversar com o Gemini</button>') + '</div></section></div></div>' +
+      '<aside class="px-chat' + (chatAberto ? '' : ' fechado') + '" aria-label="Conversa com o Gemini"><div class="px-chat-cab"><div><b>Conversar sobre a correção</b><div style="font-size:11.5px;color:#5f5e5a">o Gemini já conhece o seu painel, a correção e os materiais</div></div><button type="button" class="px-ln" data-px="fecharchat">Fechar</button></div>' +
+      '<div class="px-chat-msgs" id="pxChatMsgs"></div>' +
+      '<div class="px-chat-rap"><button type="button" data-rap="simplificar">Simplificar</button><button type="button" data-rap="exemplo">Dar exemplo</button><button type="button" data-rap="comparar">Comparar com…</button><button type="button" data-rap="teste">Me testa</button></div>' +
+      '<div class="px-chat-in"><textarea id="pxChatIn" placeholder="Pergunte, peça para simplificar ou responda o teste… (Enter envia, Shift+Enter quebra linha)" aria-label="Mensagem para o Gemini"></textarea><button type="button" data-px="enviarchat">Enviar</button></div></aside>';
+    desenharChat();
+    if (abrir) abrirCorrecao(true);
+  }
+  function abrirCorrecao(on) {
+    const box = $('pxCorr'); if (!box) return;
+    P.visaoCorr = on == null ? !P.visaoCorr : !!on;
+    box.classList.toggle('on', P.visaoCorr);
+    const f = $('pxRoteiro'); if (f) f.style.display = P.visaoCorr || !(P.top && P.top.id) ? 'none' : '';
+    const d = $('pxDock'); if (d) d.style.display = P.visaoCorr ? 'none' : '';
+    const b = $('pxBtnAnalise'); if (b) b.querySelector('span').textContent = P.visaoCorr ? 'Ver no painel' : 'Correção';
   }
   function focar(id) {
+    abrirCorrecao(false);
     const b = caixa(id); if (!b) return;
     const pc = palco(); const lado = $('pxLado').classList.contains('on') ? $('pxLado').offsetWidth : 0;
     P.vista.x = (pc.clientWidth - lado) / 2 - b.cx * P.vista.z; P.vista.y = pc.clientHeight / 2 - b.cy * P.vista.z;
@@ -1461,13 +1868,100 @@
     const el = $('pxMundo').querySelector('[data-id="' + id + '"],[data-omi="' + id + '"]');
     if (el && el.animate) el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.08)' }, { transform: 'scale(1)' }], { duration: 450 });
   }
-  function copiarVermelhos() {
-    if (!P.corr) return;
+  function textoVermelhos() {
+    const c = P.corr; if (!c) return '';
     const linhas = ['Painel — ' + P.top.topico + ' (' + dataBR(P.painel.data) + ')', ''];
-    (P.corr.ideias || []).filter((x) => x.status === 'errado' || x.status === 'parcial').forEach((x) => { const n = noPorId(x.id); if (n) linhas.push('ERREI: ' + n.texto + (x.correto ? ' → O certo é: ' + x.correto : '') + (x.fonte ? ' (' + x.fonte + ')' : '') + ((x.questoes || []).length ? ' · questões: ' + x.questoes.map((q) => 'Q' + q.codigo).join(', ') : '')); });
-    (P.corr.omissoes || []).filter((o) => !o.descartada).forEach((o) => linhas.push('ESQUECI: ' + o.texto + (o.detalhe ? ' — ' + o.detalhe : '') + (o.fonte ? ' (' + o.fonte + ')' : '') + ((o.questoes || []).length ? ' · questões: ' + o.questoes.map((q) => 'Q' + q.codigo).join(', ') : '')));
-    const t = linhas.join('\n');
-    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => aviso('Copiado: ' + (linhas.length - 2) + ' itens.')).catch(() => { prompt('Copie o texto:', t); });
+    (c.blocos || []).forEach((b) => (b.pontos || []).forEach((p) => {
+      const qq = (p.questoes || []).length ? ' · questões: ' + p.questoes.map((q) => 'Q' + q.codigo).join(', ') : '';
+      if (p.faixa === 'errou') linhas.push('ERREI: ' + p.ponto + (p.correto ? ' → O certo é: ' + p.correto : '') + (p.fonte ? ' (' + p.fonte + ')' : '') + qq);
+      else if (p.faixa === 'esqueceu') linhas.push('ESQUECI: ' + p.ponto + (p.fonte ? ' (' + p.fonte + ')' : '') + qq);
+      else if (p.faixa === 'sem_nome') linhas.push('BATE-PRONTO: ' + p.ponto + ' → nome técnico: ' + (p.termo || '?').toUpperCase() + qq);
+      else if (p.faixa === 'com_pista') linhas.push('COM PISTA: ' + p.ponto + qq);
+    }));
+    if (!(c.blocos || []).length) {
+      (c.ideias || []).filter((x) => x.status === 'errado' || x.status === 'parcial').forEach((x) => { const n = noPorId(x.id); if (n) linhas.push('ERREI: ' + n.texto + (x.correto ? ' → O certo é: ' + x.correto : '')); });
+      (c.omissoes || []).filter((o) => !o.descartada).forEach((o) => linhas.push('ESQUECI: ' + o.texto + (o.fonte ? ' (' + o.fonte + ')' : '')));
+    }
+    (c.atencao || []).forEach((t) => linhas.push('ATENÇÃO À PROVA: ' + t.gabarito + ' :: ' + t.afirmacao + ' :: O certo é: ' + t.certo + (t.codigo ? ' :: ' + [t.banca, t.ano].filter(Boolean).join(' ') + ' Q' + t.codigo : '')));
+    return linhas.join('\n');
+  }
+  function copiarTexto(t, msg) {
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => aviso(msg)).catch(() => { prompt('Copie o texto:', t); });
+  }
+  function copiarVermelhos() { const t = textoVermelhos(); if (t) copiarTexto(t, 'Copiado: cole no projeto de criação de cartões.'); }
+
+  /* ---------- chat com o Gemini, com o painel, a correção e os materiais como contexto ---------- */
+  function desenharChat() {
+    const box = $('pxChatMsgs'); if (!box) return;
+    const msgs = P.chat || [];
+    box.innerHTML = msgs.length ? msgs.map((m, i) => '<div class="px-msg ' + (m.de === 'eu' ? 'eu' : 'ia') + (m.pensando ? ' pensando' : '') + '" data-msg="' + i + '">' + formatarMsg(m.texto) + '</div>').join('')
+      : '<div class="px-msg ia" style="color:#5f5e5a">Pergunte o que quiser sobre o tópico: "simplifica a diferença entre caducidade e encampação", "por que a Q… está errada?", "me dá um exemplo em Brasília". Ou aperte <b>Me testa</b> e eu faço uma pergunta para você responder de memória.</div>';
+    box.scrollTop = box.scrollHeight;
+  }
+  function formatarMsg(t) {
+    return esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\bQ(\d{5,9})\b/g, (m0, c) => '<a href="' + linkQ(c) + '" target="_blank" rel="noopener">Q' + c + '</a>');
+  }
+  const RAPIDOS = {
+    simplificar: 'Simplifique, em linguagem bem direta, o que eu mais errei ou esqueci neste painel. Use uma analogia ou associação para eu memorizar.',
+    exemplo: 'Dê um exemplo prático, ambientado em Brasília/DF, para o ponto que eu mais errei ou esqueci.',
+    comparar: 'Compare, em uma tabela curta em texto, os institutos deste tópico que mais se confundem em prova, dizendo a pegadinha típica da banca.',
+    teste: 'Me teste: faça UMA pergunta curta e aberta para eu responder de memória sobre algo que eu errei ou esqueci. NÃO dê a resposta. Quando eu responder, corrija em poucas linhas e faça a próxima.'
+  };
+  function contextoChat() {
+    const pt = painelComoTexto();
+    const c = P.corr || {};
+    const resumoCorr = (c.blocos || []).map((b) => b.titulo + ' (' + (b.nota == null ? '—' : b.nota + '% sem pista') + '):\n' + (b.pontos || []).map((p) => '  - [' + (ROT_FX[p.faixa] || p.faixa) + '] ' + p.ponto + (p.termo ? ' (nome: ' + p.termo + ')' : '') + (p.correto ? ' (certo: ' + p.correto + ')' : '') + (p.fonte ? ' — ' + p.fonte : '')).join('\n')).join('\n');
+    const atp = (c.atencao || []).map((t) => '- ' + t.gabarito + ': ' + t.afirmacao + ' | certo: ' + t.certo + (t.codigo ? ' | ' + t.banca + ' ' + t.ano + ' Q' + t.codigo : '')).join('\n');
+    const fontes = P.textos ? montarFontes(P.textos, 700000) : '';
+    return [
+      'Você é o professor particular de um aluno que se prepara para o concurso de Delegado de Polícia. Ele acabou de fazer uma revisão de memória (painel de ideias) sobre "' + P.top.topico + '"' + (P.top.materia ? ' (' + P.top.materia + ')' : '') + ' e recebeu a correção abaixo. Agora ele conversa com você.',
+      'Regras: responda em português do Brasil, de forma objetiva e didática, com associações, analogias e mnemônicos quando ajudarem a memorizar. Exemplos sempre ambientados em Brasília/DF. Baseie-se nas FONTES (cite a página: "Apostila p. 12") e, quando citar questão, use o código no formato Q1234567, só códigos que existem nas fontes. Se a fonte não trata do assunto, diga isso. Não use tabelas em HTML nem markdown pesado: texto corrido, listas curtas e **negrito** no essencial.',
+      'Quando ele pedir para ser testado, faça uma pergunta por vez e não entregue a resposta antes de ele tentar.',
+      '', 'PAINEL DO ALUNO:', pt.texto, '', 'CORREÇÃO POR BLOCO:', resumoCorr || '(correção sem blocos)', '', 'ATENÇÃO À PROVA:', atp || '(nenhuma)', '',
+      fontes ? 'FONTES:\n\n' + fontes : '(as fontes não foram carregadas nesta sessão)'
+    ].join('\n');
+  }
+  async function enviarChat(texto) {
+    texto = String(texto || '').trim(); if (!texto || P.chatOcupado) return;
+    if (!P.corr) { aviso('O chat abre depois da correção: antes disso ele seria cola.', true); return; }
+    if (!(await exigirChave())) return;
+    P.chat = P.chat || [];
+    P.chat.push({ de: 'eu', texto, em: Date.now() });
+    const resp = { de: 'ia', texto: 'Pensando…', pensando: true, em: Date.now() };
+    P.chat.push(resp); P.chatOcupado = true; desenharChat();
+    const inp = $('pxChatIn'); if (inp) inp.value = '';
+    try {
+      if (!P.textos) {
+        try { P.textos = await prepararTextos(fontesEscolhidas(), () => {}); } catch (e) { P.textos = null; }
+      }
+      const historico = P.chat.slice(0, -1).slice(-20).map((m) => ({ role: m.de === 'eu' ? 'user' : 'model', parts: [{ text: m.texto }] }));
+      const body = { system_instruction: { parts: [{ text: contextoChat() }] }, contents: historico, generationConfig: { temperature: 0.5 } };
+      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(CFG.modelo) + ':streamGenerateContent?alt=sse', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': CFG.chave }, body: JSON.stringify(body) });
+      if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error((j.error && j.error.message) || ('HTTP ' + r.status)); }
+      resp.texto = ''; resp.pensando = false;
+      const leitor = r.body.getReader(); const dec = new TextDecoder(); let buf = '';
+      for (;;) {
+        const { value, done } = await leitor.read(); if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let k;
+        while ((k = buf.indexOf('\n')) >= 0) {
+          const linha = buf.slice(0, k).trim(); buf = buf.slice(k + 1);
+          if (!linha.startsWith('data:')) continue;
+          try {
+            const j = JSON.parse(linha.slice(5).trim());
+            const parts = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
+            resp.texto += parts.filter((p) => !p.thought).map((p) => p.text || '').join('');
+            const el = $('pxChatMsgs') && $('pxChatMsgs').querySelector('[data-msg="' + (P.chat.length - 1) + '"]');
+            if (el) { el.classList.remove('pensando'); el.innerHTML = formatarMsg(resp.texto); const bx = $('pxChatMsgs'); bx.scrollTop = bx.scrollHeight; }
+          } catch (e) { /* pedaço incompleto */ }
+        }
+      }
+      if (!resp.texto) resp.texto = '(sem resposta)';
+    } catch (e) {
+      resp.pensando = false; resp.texto = 'Não consegui responder: ' + (e.message || e);
+    } finally {
+      P.chatOcupado = false; desenharChat(); agendarSalvar();
+    }
   }
 
   /* ------------------------------------------------------------------ histórico */

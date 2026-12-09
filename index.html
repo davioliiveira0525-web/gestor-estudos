@@ -1854,7 +1854,7 @@
           <span id="badgeMenuDecoreba" class="px-1.5 py-0.2 rounded bg-purple-600 text-white text-[10px] font-extrabold">0 hoje</span>
         </button>
 
-        <button type="button" onclick="window.FolhaBranca && window.FolhaBranca.painel()" id="nav-folha-branca" class="px-3.5 py-1.5 rounded-lg border transition flex items-center gap-1.5 main-area-inactive" title="Folha em branco, correção com o bizuário e histórico">
+        <button type="button" onclick="window.FolhaCentral ? window.FolhaCentral.abrir() : (window.FolhaBranca && window.FolhaBranca.painel())" id="nav-folha-branca" class="px-3.5 py-1.5 rounded-lg border transition flex items-center gap-1.5 main-area-inactive" title="Folha em branco, correção com o bizuário e histórico">
           <span>4. Folha em Branco</span>
         </button>
       </nav>
@@ -30758,5 +30758,7 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
 <script src="folha/folha.js" defer></script>
 <!-- PAINEL DE IDEIAS (08/12/2026): folha em branco em mapa de ideias, fala pelo Gemini e correção por IA (tabelas paineis e painel_fontes) -->
 <script src="folha/painel.js" defer></script>
+<!-- CENTRAL DO DIA (08/12/2026): entrada da Folha em Branco (Matéria do dia, Revisões, Acompanhamento) -->
+<script src="folha/central.js" defer></script>
 </body>
 </html>
