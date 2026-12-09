@@ -151,6 +151,35 @@ html.dark .ap-status.ok { background: #EEF1F7; color: #0B0D13; }
 .ap-arq.novo { border-color: #1a7f37; }
 .ap-vazio { padding: 22px; text-align: center; color: var(--lu-txt3); font-size: 13.5px; }
 .ap-selo { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; background: #F5222D; color: #0B0D13; font-size: 11px; font-weight: 800; margin-left: 6px; line-height: 1; }
+.ap-pl { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; border-radius: 12px; background: var(--lu-sup2); }
+.ap-pl-top { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; }
+.ap-pl-st { font-size: 14px; font-weight: 800; padding: 6px 12px; border-radius: 99px; letter-spacing: .01em; }
+.ap-pl-st.ok { background: rgba(34,160,94,.16); color: var(--l2-ok, #22A05E); }
+.ap-pl-st.adi { background: rgba(61,123,255,.16); color: #3D7BFF; }
+.ap-pl-st.rit { background: var(--lu-sup); color: var(--lu-txt); border: 1px solid var(--lu-borda); }
+.ap-pl-st.atr { background: rgba(245,34,45,.16); color: #F5222D; }
+.ap-pl-st.neu { background: var(--lu-sup); color: var(--lu-txt2); border: 1px solid var(--lu-borda); }
+.ap-pl-faixa { flex: 1; min-width: 160px; font-size: 13.5px; color: var(--lu-txt2); }
+.ap-pl-faixa b { color: var(--lu-txt); font-variant-numeric: tabular-nums; }
+.ap-pl-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.ap-pl-t { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 10px; background: var(--lu-sup); border: 1px solid var(--lu-borda); min-width: 0; }
+.ap-pl-t > span { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--lu-txt3); }
+.ap-pl-t > b { font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--lu-txt); line-height: 1.2; }
+.ap-pl-t > small { font-size: 11.5px; color: var(--lu-txt2); }
+.ap-pl-t .ap-barra { margin: 4px 0 0; height: 5px; }
+.ap-pl-pomo { display: flex; flex-direction: column; gap: 6px; }
+.ap-pl-pr { font-size: 12px; font-weight: 700; color: var(--lu-txt2); }
+.ap-pl-cs { display: flex; flex-wrap: wrap; gap: 6px; }
+.ap-pl-c { font-size: 12.5px; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--lu-borda); background: var(--lu-sup); color: var(--lu-txt2); font-variant-numeric: tabular-nums; }
+.ap-pl-c b { color: var(--lu-txt); }
+.ap-pl-c.vez { border-color: #F5222D; box-shadow: inset 0 0 0 1px #F5222D; }
+.ap-pl-c.feito { opacity: .55; }
+.ap-pl-c.feito b { text-decoration: line-through; }
+.ap-pl-rod { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; color: var(--lu-txt3); font-variant-numeric: tabular-nums; }
+.ap-pl-rod b { color: var(--lu-txt2); font-weight: 600; }
+.ap-leit-hoje { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-top: 1px solid var(--lu-borda); }
+.ap-leit-hoje:first-of-type { border-top: 0; }
+@media (max-width: 760px) { .ap-pl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .ap-cron { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 14px; align-items: center; padding: 10px 12px; border-radius: 10px; background: var(--lu-sup2); }
 .ap-cron .ap-barra { margin: 6px 0 4px; height: 6px; }
 .ap-cron-txt { font-size: 12.5px; color: var(--lu-txt2); }
@@ -782,34 +811,175 @@ html.dark .ap-status.ok { background: #EEF1F7; color: #0B0D13; }
     clearTimeout(a.__t); a.__t = setTimeout(() => { a.style.opacity = '0'; setTimeout(() => { a.hidden = true; }, 260); }, ms || 3800);
   }
 
+  /* =====================================================================================
+   * LEITURA DE HOJE · PAINEL ÚNICO (09/12, pedido do Cruz)
+   * Em vez de vários números soltos, um painel com o que importa, nesta ordem:
+   *   1) Situação: no ritmo / atrasado / adiantado / meta concluída (pelos pomodoros da agenda do Paizão);
+   *   2) Meta · Lidas (%) · Faltam · Previsão para terminar;
+   *   3) Páginas de cada pomodoro (a meta dividida automaticamente pelos pomodoros de leitura do dia);
+   *   4) Rodapé discreto: média por página, tempo de hoje e total, página do PDF.
+   * ===================================================================================== */
+  const PZ = { em: 0, tarefas: [], cfg: { focoMin: 25, pausaCurtaMin: 5 }, carregando: null };
+  function carregarPaizao() {
+    if (PZ.carregando || Date.now() - PZ.em < 60000) return PZ.carregando;
+    const c = cli(); if (!c) return null;
+    PZ.carregando = (async () => {
+      try {
+        const h = hojeCal();
+        const [rt, rc] = await Promise.all([
+          c.from('exec_tarefas').select('id,titulo,horario,pomodoros_est,estimado_min,leitura,status,dividida,parte_de,modo_tempo,tipo').eq('excluida', false).eq('data_programada', h).in('tipo', ['leitura_pdf', 'revisao']).limit(200),
+          c.from('exec_config').select('dados').maybeSingle()
+        ]);
+        if (!rt.error) PZ.tarefas = rt.data || [];
+        if (rc && !rc.error && rc.data && rc.data.dados) PZ.cfg = Object.assign({ focoMin: 25, pausaCurtaMin: 5 }, rc.data.dados);
+        PZ.em = Date.now();
+      } catch (e) { /* sem conexão: segue sem a agenda */ }
+      finally { PZ.carregando = null; PZ.em = Date.now(); }
+      redesenhar(); tentar(() => window.L2Cron && window.L2Cron.render && window.L2Cron.render());
+    })();
+    return PZ.carregando;
+  }
+  const minDe = (hhmm) => { const [a, b] = String(hhmm || '').split(':').map(Number); return (a || 0) * 60 + (b || 0); };
+  const horaDe = (min) => String(Math.floor(min / 60) % 24).padStart(2, '0') + ':' + String(Math.round(min % 60)).padStart(2, '0');
+  /** Pomodoros de leitura de hoje (agenda do Paizão) desta apostila, em ordem: [{ini, fim}] em minutos do dia. */
+  function pomodorosDoDia(st) {
+    carregarPaizao();
+    const alvo = norm(st.nome);
+    const ts = PZ.tarefas.filter((t) => !t.dividida && t.horario && (norm(t.leitura && t.leitura.material) === alvo || norm(t.titulo).indexOf(alvo) >= 0))
+      .sort((a, b) => String(a.horario).localeCompare(String(b.horario)));
+    const c = PZ.cfg, out = [];
+    ts.forEach((t) => {
+      const n = t.modo_tempo === 'livre' ? 1 : Math.max(1, Number(t.pomodoros_est || Math.round((Number(t.estimado_min || 25) + c.pausaCurtaMin) / (c.focoMin + c.pausaCurtaMin)) || 1));
+      const dur = t.modo_tempo === 'livre' ? Number(t.estimado_min || c.focoMin) : c.focoMin;
+      let ini = minDe(t.horario);
+      for (let k = 0; k < n; k++) { out.push({ ini, fim: ini + dur }); ini += dur + c.pausaCurtaMin; }
+    });
+    return out;
+  }
+  const repartir = (total, k) => Array.from({ length: Math.max(1, k) }, (_, i) => Math.floor(total / Math.max(1, k)) + (i < total % Math.max(1, k) ? 1 : 0));
+
+  /** Números da leitura de hoje de uma apostila (tudo em páginas do PDF). */
+  function numerosHoje(st, de, ate, pr) {
+    const plan = Number(st.paginas || 0);
+    const ini = de ? mapear(de, plan, pr.total) : 1, fim = ate ? mapear(ate, plan, pr.total) : (pr.total || 0);
+    const meta = Math.max(0, fim - ini + 1);
+    const lidas = Math.max(0, Math.min(meta, pr.max - (ini - 1)));
+    const faltam = Math.max(0, meta - lidas);
+    const media = pr.media || mediaGlobal();
+    const agoraMin = new Date().getHours() * 60 + new Date().getMinutes();
+    const pomos = pomodorosDoDia(st);
+    const estimado = !pomos.length && media && meta ? Math.max(1, Math.round(meta * media / 60000 / (PZ.cfg.focoMin || 25))) : 0;
+    const nP = pomos.length || estimado || 1;
+    let d0 = ini;
+    const faixas = repartir(meta, nP).map((q, k) => { const f = { n: k + 1, de: d0, ate: d0 + q - 1, q, hora: pomos[k] ? horaDe(pomos[k].ini) : '' }; d0 += q; return f; }).filter((f) => f.q > 0);
+    let esperado = null;
+    if (pomos.length) {
+      esperado = 0;
+      pomos.forEach((pm, k) => { const q = faixas[k] ? faixas[k].q : 0; if (agoraMin >= pm.fim) esperado += q; else if (agoraMin > pm.ini) esperado += q * (agoraMin - pm.ini) / (pm.fim - pm.ini); });
+      esperado = Math.round(esperado);
+    }
+    let sit;
+    if (meta && lidas >= meta) sit = { cl: 'ok', txt: 'Meta de hoje concluída' };
+    else if (esperado == null) sit = { cl: 'neu', txt: lidas ? 'Em andamento' : 'Ainda não começou' };
+    else if (lidas - esperado >= 2) sit = { cl: 'adi', txt: 'Adiantado · +' + (lidas - esperado) + ' pág.' };
+    else if (esperado - lidas >= 2) sit = { cl: 'atr', txt: 'Atrasado · ' + (esperado - lidas) + ' pág.' };
+    else sit = { cl: 'rit', txt: esperado ? 'No ritmo' : 'Começa às ' + horaDe(pomos[0].ini) };
+    const eta = faltam && media ? faltam * media : 0;
+    const fimPlano = pomos.length ? horaDe(pomos[pomos.length - 1].fim) : '';
+    return { ini, fim, meta, lidas, faltam, pct: meta ? lidas * 100 / meta : 0, media, eta, faixas, estimado: !pomos.length, esperado, sit, fimPlano, mapeado: ate && ate !== fim };
+  }
+
+  function painelHoje(ap, st, de, ate) {
+    const v = vinculoDe(ap);
+    if (!v) return '';
+    const pr = prog(v.docId, pagsReserva(ap, v));
+    const x = numerosHoje(st, de, ate, pr);
+    const agoraMin = new Date().getHours() * 60 + new Date().getMinutes();
+    const tile = (r, val, sub, extra) => '<div class="ap-pl-t"><span>' + r + '</span><b>' + val + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + (extra || '') + '</div>';
+    const rot = pr.max ? 'Continuar · pág. ' + (pr.atual || pr.max) : 'Começar leitura';
+    const chips = x.faixas.map((f) => {
+      const feito = pr.max >= f.ate, vez = !feito && pr.max >= f.de - 1;
+      return '<span class="ap-pl-c' + (feito ? ' feito' : vez ? ' vez' : '') + '">' + f.n + 'º' + (f.hora ? ' · ' + f.hora : '') + ' · <b>pág. ' + f.de + '–' + f.ate + '</b>' + (feito ? ' ✓' : '') + '</span>';
+    }).join('');
+    const media = x.faixas.length ? Math.round(x.meta / x.faixas.length) : 0;
+    return '<div class="ap-pl">' +
+      '<div class="ap-pl-top"><span class="ap-pl-st ' + x.sit.cl + '">' + x.sit.txt + '</span>' +
+        '<span class="ap-pl-faixa">Meta de hoje: <b>pág. ' + x.ini + ' a ' + x.fim + '</b>' + (x.mapeado ? ' do PDF' : '') + '</span>' +
+        '<button type="button" class="ap-btn pri sm" data-ap-ler="' + esc(ap.chave) + '">' + ico('play', 13) + rot + '</button></div>' +
+      '<div class="ap-pl-grid">' +
+        tile('Meta de hoje', x.meta + ' pág.', '') +
+        tile('Já li', x.lidas + ' pág. · ' + Math.round(x.pct) + '%', x.esperado != null && x.sit.cl !== 'ok' ? 'o plano previa ' + x.esperado + ' até agora' : '', '<div class="ap-barra' + (x.sit.cl === 'ok' ? ' ok' : '') + '"><i style="width:' + Math.min(100, x.pct).toFixed(1) + '%"></i></div>') +
+        tile('Faltam', x.faltam + ' pág.', x.faltam ? 'para a meta' : 'meta cumprida') +
+        tile('Previsão', x.faltam ? (x.eta ? '~' + fmtDur(x.eta) : '—') : 'concluída', x.faltam && x.eta ? 'termina ~' + horaDe(agoraMin + x.eta / 60000) + ' se ler direto' + (x.fimPlano ? ' · plano até ' + x.fimPlano : '') : '') +
+      '</div>' +
+      (x.faixas.length > 1 || !x.estimado ? '<div class="ap-pl-pomo"><span class="ap-pl-pr">' + (x.estimado ? 'Por pomodoro (estimado pela sua média)' : 'Por pomodoro · agenda do Paizão') + ' · ~' + media + ' pág. cada</span><div class="ap-pl-cs">' + chips + '</div></div>' : '') +
+      '<div class="ap-pl-rod"><span>Média <b>' + fmtPorPag(x.media) + '</b></span><span>Hoje <b>' + fmtDur(pr.tempoHoje) + '</b></span><span>Total nesta apostila <b>' + fmtDur(pr.tempoTotal) + '</b></span><span>PDF <b>pág. ' + (pr.atual || pr.max || 0) + ' de ' + (pr.total || '?') + '</b></span></div>' +
+    '</div>';
+  }
+
   /* ------------------------------------------------------------------ CRONOGRAMA: linha e resumo */
   function htmlLinhaCron(m, p, st, i, de, ate) {
     const ap = apPorChave(chaveAp(m.materia, st.nome)) || { chave: chaveAp(m.materia, st.nome), nome: st.nome, materia: m.materia, paginasPlan: Number(st.paginas || 0) };
     atualizarDocs(false);
+    agendarSincronizacao();
     const v = vinculoDe(ap);
     const lei = st.categoria === 'LEI_SECA';
     if (!v) {
       if (lei) return '';
       return '<div class="ap-cron"><span class="ap-cron-txt">' + (C.analiseEm ? 'PDF desta apostila não encontrado na pasta Dedicação Delta.' : 'Conecte a pasta Dedicação Delta na aba Apostilas para ler daqui.') + '</span><button type="button" class="ap-btn sm" data-ap-vincular="' + esc(ap.chave) + '">' + ico('link', 14) + 'Vincular PDF</button></div>';
     }
-    const pr = prog(v.docId, pagsReserva(ap, v));
-    const alvo = ate ? mapear(ate, Number(st.paginas || 0), pr.total) : 0;
-    let meta = '';
-    if (alvo) meta = pr.max >= alvo ? '<div class="ap-meta ok">Meta de hoje alcançada (até a pág. ' + alvo + ')</div>' : '<div class="ap-meta">Faltam ' + (alvo - Math.max(pr.max, de ? mapear(de, Number(st.paginas || 0), pr.total) - 1 : 0)) + ' pág. para a meta de hoje (até a pág. ' + alvo + (alvo !== ate ? ' do PDF' : '') + ')</div>';
-    const rot = pr.max ? 'Continuar leitura · pág. ' + (pr.atual || pr.max) : 'Começar leitura';
-    return '<div class="ap-cron"><div style="min-width:0">' +
-      '<div class="ap-nums"><span>Progresso <b>' + pr.max + '/' + (pr.total || '?') + ' páginas</b></span><span><b>' + pctBR(pr.pct) + '</b></span>' + (pr.total ? '<span>restam <b>' + pr.restantes + '</b></span>' : '') + '<span class="ap-status ' + classeStatus(pr.status) + '">' + pr.status + '</span></div>' +
-      '<div class="ap-barra' + (pr.status === 'Concluída' ? ' ok' : '') + '"><i style="width:' + pr.pct.toFixed(1) + '%"></i></div>' +
-      '<div class="ap-nums"><span>Hoje <b>' + fmtDur(pr.tempoHoje) + '</b></span><span>Total <b>' + fmtDur(pr.tempoTotal) + '</b></span><span>Média <b>' + fmtPorPag(pr.media || mediaGlobal()) + '</b></span>' + (pr.eta ? '<span>Conclusão em <b>~' + fmtDur(pr.eta) + '</b></span>' : '') + '</div>' + meta +
-      '</div><button type="button" class="ap-btn pri" data-ap-ler="' + esc(ap.chave) + '">' + ico('play', 14) + rot + '</button></div>';
+    return painelHoje(ap, st, de, ate);
   }
-  function htmlResumoCron(m, p, sts) {
-    atualizarDocs(false);
-    let tHoje = 0; Object.values(DOCS).forEach((d) => { if (d && !d.excluido) tHoje += somaTempo(d.tempo, hojeCal()); });
-    let pags = 0, tAps = 0;
-    (sts || []).forEach((st) => { const ap = apPorChave(chaveAp(m.materia, st.nome)); const v = ap && vinculoDe(ap); if (!v) return; pags += paginasHoje(DOCS[v.docId]); tAps += somaTempo((DOCS[v.docId] || {}).tempo, hojeCal()); });
-    const media = mediaGlobal();
-    return '<span class="ap-resumo"><span>Tempo de leitura hoje <b>' + fmtDur(tHoje) + '</b></span>' + (tAps && tAps !== tHoje ? '<span>nestas apostilas <b>' + fmtDur(tAps) + '</b></span>' : '') + '<span>Páginas avançadas hoje <b>' + pags + '</b></span>' + (media ? '<span>Média <b>' + fmtPorPag(media) + '</b></span>' : '') + '</span>';
+  /* (09/12) o resumo solto do topo saiu: tudo está no painel da apostila */
+  function htmlResumoCron() { atualizarDocs(false); return ''; }
+
+  /* =====================================================================================
+   * TOTAL DE PÁGINAS = O PDF (09/12). O cronograma guardava o número da trilha (ex.: 58) e a Apostila
+   * Aprimorada tem 98: a parte 3/3 aparecia "pág. 39 a 58" e não ia até o fim. Agora, quando a apostila
+   * tem PDF vinculado com o número de páginas conhecido, o total do cronograma passa a ser o do PDF:
+   * as partes já feitas terminam onde você realmente parou (histórico do leitor) e as pendentes dividem o resto.
+   * ===================================================================================== */
+  const sincronizados = {};
+  let timerSinc = null;
+  function agendarSincronizacao() { clearTimeout(timerSinc); timerSinc = setTimeout(() => tentar(sincronizarTotais), 1500); }
+  function novaDivisao(m, st, pdf, doc) {
+    const n = Math.max(1, Number(m.totalPartes || 1));
+    const ps = st.partesStatus || [];
+    let k = 0; while (k < n && ps[k] && ps[k].concluida) k++;
+    if (k >= n) return null;
+    const plan = Number(st.paginas || 0);
+    const atuais = Array.from({ length: n }, (_, j) => cotaCel(st, n, j));
+    const somaFeitas = atuais.slice(0, k).reduce((a, b) => a + b, 0);
+    let feitoAte = 0;
+    if (k > 0) {
+      const diaK = ((m.detalhesPartes || [])[k] || {}).dataPlanejada || hojeCal();
+      const antes = ((doc && doc.historico) || []).filter((h) => h && h.ini && ymd(new Date(h.ini)) < diaK).map((h) => Number(h.pFim || 0));
+      const real = antes.length ? Math.max(...antes) : 0;
+      feitoAte = real > 0 ? real : (plan ? Math.round(somaFeitas * pdf / plan) : somaFeitas);
+      feitoAte = Math.max(k, Math.min(pdf - (n - k), feitoAte));
+    }
+    const feitas = [];
+    if (k > 0) { let usado = 0; for (let j = 0; j < k; j++) { const q = j === k - 1 ? feitoAte - usado : Math.max(1, Math.round(atuais[j] * feitoAte / Math.max(1, somaFeitas))); feitas.push(q); usado += q; } }
+    return feitas.concat(repartir(pdf - feitoAte, n - k));
+  }
+  async function sincronizarTotais() {
+    if (typeof window.lumenSalvarPaginasMeta !== 'function') return;
+    for (const m of metas()) {
+      if (!m || m.status === 'Concluído') continue;
+      const ajustes = [];
+      (m.subtopicos || []).forEach((st, i) => {
+        if (st.categoria === 'LEI_SECA') return;
+        const chave = m.id + '|' + i; if (sincronizados[chave]) return;
+        const ap = apPorChave(chaveAp(m.materia, st.nome)); const v = ap && vinculoDe(ap); if (!v) return;
+        const doc = DOCS[v.docId]; const pdf = Number((doc && doc.paginas) || 0);
+        if (!pdf) return;
+        sincronizados[chave] = true;
+        if (Math.abs(Number(st.paginas || 0) - pdf) <= 2) return;
+        const cotas = novaDivisao(m, st, pdf, doc); if (!cotas) return;
+        ajustes.push({ i, total: pdf, cotas });
+      });
+      if (ajustes.length) { console.info('[Apostilas] total de páginas pelo PDF', m.id, ajustes); await window.lumenSalvarPaginasMeta(m.id, ajustes); }
+    }
   }
 
   /* ------------------------------------------------------------------ ABA APOSTILAS */
@@ -908,7 +1078,10 @@ html.dark .ap-status.ok { background: #EEF1F7; color: #0B0D13; }
     const itens = leiturasDeHoje();
     let h = kpis();
     h += '<section class="ap-card"><h2>Leitura de hoje</h2><p class="ap-sub">Clique em continuar: o leitor abre na página em que você parou e salva sozinho a última página ao sair.</p>';
-    h += itens.length ? itens.filter((it) => !(it.ap.lei && !vinculoDe(it.ap))).map((it) => linhaLeitura(it.ap, it.feita ? '<div class="ap-meta ok">Marcada como lida no cronograma</div>' : '', it.faixa, Number(it.st.paginas || 0))).join('') || '<div class="ap-vazio">Hoje só tem lei seca programada.</div>' : '<div class="ap-vazio">Nenhuma leitura programada para hoje no cronograma.</div>';
+    agendarSincronizacao();
+    h += itens.length ? itens.filter((it) => !(it.ap.lei && !vinculoDe(it.ap))).map((it) => (it.faixa && vinculoDe(it.ap)
+      ? '<div class="ap-leit-hoje"><div class="ap-leit-top"><b>' + esc(it.ap.nome) + '</b><small>' + esc(it.ap.materia) + (it.feita ? ' · marcada como lida no cronograma' : '') + '</small></div>' + painelHoje(it.ap, it.st, it.faixa.de, it.faixa.ate) + '</div>'
+      : linhaLeitura(it.ap, it.feita ? '<div class="ap-meta ok">Marcada como lida no cronograma</div>' : '', it.faixa, Number(it.st.paginas || 0)))).join('') || '<div class="ap-vazio">Hoje só tem lei seca programada.</div>' : '<div class="ap-vazio">Nenhuma leitura programada para hoje no cronograma.</div>';
     h += '</section>';
     const recentes = apostilas().filter((a) => !a.lei).map((ap) => { const v = vinculoDe(ap); if (!v) return null; const pr = prog(v.docId, pagsReserva(ap, v)); return pr.status === 'Em andamento' && !itens.some((it) => it.ap.chave === ap.chave) ? { ap, pr } : null; }).filter(Boolean).sort((a, b) => b.pr.ultima - a.pr.ultima).slice(0, 5);
     if (recentes.length) h += '<section class="ap-card"><h2>Continue de onde parou</h2><p class="ap-sub">Outras apostilas em andamento, da leitura mais recente para a mais antiga.</p>' + recentes.map(({ ap }) => linhaLeitura(ap)).join('') + '</section>';
