@@ -627,8 +627,9 @@ html.dark .ap-status.ok { background: #EEF1F7; color: #0B0D13; }
   const exigida = (st, n, p) => (typeof window.fcxCelulaExigida === 'function' ? !!window.fcxCelulaExigida(st, n, p) : true);
   const feitaCel = (st, p) => !!(st.partesStatus && st.partesStatus[p] && st.partesStatus[p].concluida);
   function faixaHoje(st, n, p) { let de = 1; for (let j = 0; j < p; j++) de += cotaCel(st, n, j); const q = cotaCel(st, n, p); return q > 0 ? { de, ate: de + q - 1, q } : null; }
-  /* página do PDF correspondente à página da apostila (quando o PDF tem outra contagem, proporcional) */
-  const mapear = (pag, plan, pdf) => (!plan || !pdf || Math.abs(plan - pdf) <= 2 ? pag : Math.max(1, Math.round(pag * pdf / plan)));
+  /* (09/12, pedido do Cruz) As páginas do cronograma NÃO são mais convertidas pela contagem do PDF:
+   * vale exatamente o número de página que você digita no cronograma. */
+  const mapear = (pag) => pag;
   function leiturasDeHoje() {
     const P = tentar(() => window.fcxPlanoDeHoje && window.fcxPlanoDeHoje());
     const lista = P ? (P.hojeLista && P.hojeLista.length ? P.hojeLista : (P.hoje ? [P.hoje] : [])) : [];
@@ -941,7 +942,9 @@ html.dark .ap-status.ok { background: #EEF1F7; color: #0B0D13; }
    * ===================================================================================== */
   const sincronizados = {};
   let timerSinc = null;
-  function agendarSincronizacao() { clearTimeout(timerSinc); timerSinc = setTimeout(() => tentar(sincronizarTotais), 1500); }
+  /* (09/12) DESLIGADO a pedido do Cruz: o total de páginas é o que ele digita no cronograma, não o do PDF. */
+  const SINCRONIZAR_PELO_PDF = false;
+  function agendarSincronizacao() { if (!SINCRONIZAR_PELO_PDF) return; clearTimeout(timerSinc); timerSinc = setTimeout(() => tentar(sincronizarTotais), 1500); }
   function novaDivisao(m, st, pdf, doc) {
     const n = Math.max(1, Number(m.totalPartes || 1));
     const ps = st.partesStatus || [];

@@ -347,6 +347,7 @@
       '<button type="button" class="px-btn" data-px="materiais" id="pxBtnMat" title="Materiais da correção: o que já está pronto e o que falta">Materiais <b>…</b></button>' +
       '<button type="button" class="px-btn" data-px="falar" id="pxFalar" title="Falar (tecla M): a fala vira ideias">' + IC.mic + '<span>Falar</span></button>' +
       '<button type="button" class="px-btn px-pri" data-px="corrigir" id="pxCorrigir" style="background:#F5222D;border-color:#F5222D">' + IC.ia + '<span>Corrigir com IA</span></button>' +
+      '<button type="button" class="px-btn" data-px="concluirmanual" id="pxConcluirManual" title="Você mesmo conferiu o painel com o material: marca a folha como concluída, sem a correção da IA"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Concluir</span></button>' +
       '<button type="button" class="px-btn" data-px="analise" id="pxBtnAnalise" hidden>' + IC.lista + '<span>Correção</span></button>' +
       '<div class="px-menu"><button type="button" class="px-btn" data-px="menu" aria-label="Mais opções">' + IC.mais + '</button>' +
       '<div class="px-menu-lista" id="pxMenu">' +
@@ -420,6 +421,8 @@
     P.painel = p ? { id: p.id, data: p.data_painel, status: p.status, escopo: p.escopo || '', origem: p.origem || 'livre', parte: p.parte || null, totalPartes: p.total_partes || null, idMeta: p.id_meta || '' }
       : { id: null, data: hojeISO(), status: 'rascunho', escopo: o.escopo || '', origem: o.origem || 'livre', parte: o.parte || null, totalPartes: o.totalPartes || null, idMeta: o.idMeta || '' };
     const d = (p && p.dados) || {};
+    P.painel.manual = !!d.manual;
+    setTimeout(rotuloConcluir, 0);
     P.nos = Array.isArray(d.nos) ? d.nos : []; P.ligs = Array.isArray(d.ligacoes) ? d.ligacoes : [];
     P.vista = d.vista && d.vista.z ? d.vista : { x: 0, y: 0, z: 1 };
     P.corr = (p && p.correcao) || null; P.segundos = (p && p.segundos) || 0; P.inicio = 0;
@@ -471,6 +474,29 @@
       return (data && data[0]) || null;
     } catch (e) { return null; }
   }
+  /* (09/12) Concluir sem a IA: você conferiu o painel com o material e marca a folha como feita.
+   * Conta como concluída na Central do dia (Revisões e Folha da leitura) igual a uma corrigida. */
+  function rotuloConcluir() {
+    const b = RAIZ && RAIZ.querySelector('#pxConcluirManual'); if (!b) return;
+    const feito = !!(P.painel && (P.painel.manual || P.corr));
+    b.querySelector('span').textContent = feito ? (P.corr ? 'Corrigido' : 'Concluído') : 'Concluir';
+    b.style.borderColor = feito ? '#22A05E' : ''; b.style.color = feito ? '#7ee2a8' : '';
+  }
+  async function concluirManual() {
+    if (!P.painel) return;
+    if (P.corr) { aviso('Este painel já foi corrigido pela IA: já conta como concluído.'); return; }
+    if (P.painel.manual) {
+      if (!confirm('Desfazer a conclusão deste painel? Ele volta a ficar pendente.')) return;
+      P.painel.manual = false; P.painel.manualEm = null;
+    } else {
+      if (!P.nos.length && !confirm('O painel está vazio. Concluir mesmo assim?')) return;
+      P.painel.manual = true; P.painel.manualEm = new Date().toISOString();
+    }
+    const ok = await salvarAgora();
+    rotuloConcluir();
+    aviso(ok ? (P.painel.manual ? 'Folha concluída (conferida por você, sem a IA).' : 'Conclusão desfeita: o painel voltou a ficar pendente.') : 'Não consegui salvar agora. Confira a internet e tente de novo.', !ok);
+    try { if (window.FolhaCentral && window.FolhaCentral.recarregar) window.FolhaCentral.recarregar(); } catch (e) { /* ignora */ }
+  }
   let tSalvar = null, salvando = false, deNovo = false;
   function agendarSalvar() {
     P.ultimaIdeia = Date.now();
@@ -487,9 +513,9 @@
       await uid();
       const linha = {
         id_topico: P.top.id, materia: P.top.materia, topico: P.top.topico, escopo: P.painel.escopo || '', origem: P.painel.origem || 'livre', parte: P.painel.parte || null, total_partes: P.painel.totalPartes || null, id_meta: P.painel.idMeta || null,
-        segundos: Math.round(segundosAtuais()), dados: { nos: P.nos, ligacoes: P.ligs, vista: P.vista, pistas: P.pistas || {}, chat: (P.chat || []).filter((m) => !m.pensando).slice(-80) },
+        segundos: Math.round(segundosAtuais()), dados: { nos: P.nos, ligacoes: P.ligs, vista: P.vista, pistas: P.pistas || {}, chat: (P.chat || []).filter((m) => !m.pensando).slice(-80), manual: !!P.painel.manual, manual_em: P.painel.manualEm || undefined },
         correcao: P.corr, cobertura: P.corr ? metricas().cobertura : null, precisao: P.corr ? metricas().precisao : null,
-        status: P.corr ? 'corrigido' : 'rascunho', atualizado_em: new Date().toISOString()
+        status: P.corr || P.painel.manual ? 'corrigido' : 'rascunho', atualizado_em: new Date().toISOString()
       };
       let res;
       if (P.painel.id) res = await c.from('paineis').update(linha).eq('id', P.painel.id).select('id').single();
@@ -971,6 +997,7 @@
       else if (a === 'tipo') definirTipo(b.dataset.v);
       else if (a === 'falar') alternarGravacao();
       else if (a === 'corrigir') iniciarCorrecao();
+      else if (a === 'concluirmanual') concluirManual();
       else if (a === 'analise') abrirCorrecao();
       else if (a === 'vernopainel') abrirCorrecao(false);
       else if (a === 'gerarroteiro') gerarRoteiro();

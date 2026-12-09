@@ -1855,7 +1855,7 @@
         </button>
 
         <button type="button" onclick="window.FolhaCentral ? window.FolhaCentral.abrir() : (window.FolhaBranca && window.FolhaBranca.painel())" id="nav-folha-branca" class="px-3.5 py-1.5 rounded-lg border transition flex items-center gap-1.5 main-area-inactive" title="Folha em branco, correção com o bizuário e histórico">
-          <span>4. Folha em Branco</span>
+          <span>Folha em Branco</span>
         </button>
       </nav>
 
@@ -19452,12 +19452,15 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
     (CRON_METAS || []).forEach((m) => {
       if (m.status === 'Concluído') return;
       m.detalhesPartes.forEach((pt, p) => {
-        if (!celulasPendentesDoSlot(m, p).length) return;
+        const pend = celulasPendentesDoSlot(m, p);
+        if (!pend.length) return;
         abertos.push({ m, p });
-        if (pt.dataPlanejada < hoje && (min == null || pt.dataPlanejada < min)) min = pt.dataPlanejada;
+        /* (09/12) só a TEORIA atrasada puxa o cronograma; lei seca pendente (sem páginas) não desloca as leituras */
+        const teoria = pend.some(({ st }) => st.categoria !== 'LEI_SECA');
+        if (teoria && pt.dataPlanejada < hoje && (min == null || pt.dataPlanejada < min)) min = pt.dataPlanejada;
       });
     });
-    if (min == null) { aviso('Nenhuma atividade atrasada: o cronograma já está em dia.'); return 0; }
+    if (min == null) { aviso('Nenhuma leitura de teoria atrasada: o cronograma já está em dia.'); return 0; }
     const delta = diffDias(hoje, min);
     abertos.forEach(({ m, p }) => { const pt = m.detalhesPartes[p]; pt.dataPlanejada = deDias(diasDe(pt.dataPlanejada) + delta); });
     const mudadas = garantirPlanoFixo();
@@ -23244,6 +23247,9 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
       const b = $('nav-area-' + a); if (!b) return;
       const s = b.querySelector('span'); if (s) { s.className = 'lu-nav-rotulo'; s.innerHTML = svg(rot[a][1], 'lu-nav-ico') + '<span>' + rot[a][0] + '</span>'; }
     });
+    /* (09/12) Folha em Branco: sem o número "4." e com ícone, como os demais destinos */
+    const fb = $('nav-folha-branca');
+    if (fb) { const s = fb.querySelector('span'); if (s) { s.className = 'lu-nav-rotulo'; s.innerHTML = '<svg class="lu-nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8.5L19 7.5V21H6z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" fill="none"/><path d="M14 3v5h5" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" fill="none"/><path d="M9 12.5h6M9 16h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg><span>Folha em Branco</span>'; } }
     if (!$('nav-area-desempenho')) {
       const b = document.createElement('button');
       b.type = 'button'; b.id = 'nav-area-desempenho';
@@ -25425,7 +25431,8 @@ O banco recusa qualquer cartão fora deste padrão.`;
     const sel = $('cronInputDiasPorMeta');
     const cad = sel ? sel.value : '3';
     const opcoesCad = [['1', '1 dia'], ['1.5', '1,5 dia'], ['2', '2 dias'], ['3', '3 dias (padrão)'], ['4', '4 dias']];
-    const atrasos = (P && P.pendencias) ? P.pendencias.length : 0;
+    /* (09/12) o aviso de atraso conta só a teoria; lei seca pendente não pede para reorganizar */
+    const atrasos = (P && P.pendencias) ? P.pendencias.filter((x) => !x.st || x.st.categoria !== 'LEI_SECA').length : 0;
     const semanaAtual = m ? m.numeroSemana : ((todas.find((x) => x.status !== 'Concluído') || {}).numeroSemana || 1);
     if (blocoSel == null) blocoSel = Math.ceil(semanaAtual / 5);
 
