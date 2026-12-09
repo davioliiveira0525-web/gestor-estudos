@@ -820,19 +820,22 @@ html.dark .ap-status.ok { background: #EEF1F7; color: #0B0D13; }
    *   3) Páginas de cada pomodoro (a meta dividida automaticamente pelos pomodoros de leitura do dia);
    *   4) Rodapé discreto: média por página, tempo de hoje e total, página do PDF.
    * ===================================================================================== */
-  const PZ = { em: 0, tarefas: [], cfg: { focoMin: 25, pausaCurtaMin: 5 }, carregando: null };
+  const PZ = { em: 0, tarefas: [], sessoes: [], cfg: { focoMin: 25, pausaCurtaMin: 5 }, carregando: null };
   function carregarPaizao() {
     if (PZ.carregando || Date.now() - PZ.em < 60000) return PZ.carregando;
     const c = cli(); if (!c) return null;
     PZ.carregando = (async () => {
       try {
         const h = hojeCal();
-        const [rt, rc] = await Promise.all([
+        const [rt, rc, rs] = await Promise.all([
           c.from('exec_tarefas').select('id,titulo,horario,pomodoros_est,estimado_min,leitura,status,dividida,parte_de,modo_tempo,tipo').eq('excluida', false).eq('data_programada', h).in('tipo', ['leitura_pdf', 'revisao']).limit(200),
-          c.from('exec_config').select('dados').maybeSingle()
+          c.from('exec_config').select('dados').maybeSingle(),
+          /* (09/12) pomodoros JÁ FEITOS hoje (o "mais um pomodoro" do Paizão soma aqui) */
+          c.from('exec_sessoes').select('tarefa_id,inicio,fim,concluida').eq('data', h).eq('fase', 'foco').eq('excluida', false).limit(500)
         ]);
         if (!rt.error) PZ.tarefas = rt.data || [];
         if (rc && !rc.error && rc.data && rc.data.dados) PZ.cfg = Object.assign({ focoMin: 25, pausaCurtaMin: 5 }, rc.data.dados);
+        if (rs && !rs.error) PZ.sessoes = (rs.data || []).filter((x) => x && x.concluida && x.tarefa_id);
         PZ.em = Date.now();
       } catch (e) { /* sem conexão: segue sem a agenda */ }
       finally { PZ.carregando = null; PZ.em = Date.now(); }
@@ -842,18 +845,51 @@ html.dark .ap-status.ok { background: #EEF1F7; color: #0B0D13; }
   }
   const minDe = (hhmm) => { const [a, b] = String(hhmm || '').split(':').map(Number); return (a || 0) * 60 + (b || 0); };
   const horaDe = (min) => String(Math.floor(min / 60) % 24).padStart(2, '0') + ':' + String(Math.round(min % 60)).padStart(2, '0');
-  /** Pomodoros de leitura de hoje (agenda do Paizão) desta apostila, em ordem: [{ini, fim}] em minutos do dia. */
+  const minDoDia = (iso) => { const d = new Date(iso); return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60; };
+  /** Pomodoros de leitura de hoje (agenda do Paizão) desta apostila, em ordem: [{ini, fim, feito, pIni, pFim, k, n}].
+   *  (09/12, pedido do Cruz: "tem que ser como está na agenda do Paizão")
+   *  - Cada parte da agenda (manhã/tarde…) vale o MAIOR entre os pomodoros planejados e os já feitos
+   *    (ex.: manhã planejada com 1, mas você fez 2 → conta 2).
+   *  - Se a tarefa original foi dividida, o total nunca fica abaixo dos pomodoros dela (ex.: 4 = 2 manhã + 2 tarde):
+   *    o que faltar vai para a última parte ainda aberta.
+   *  - Os já feitos usam o horário real; os que faltam seguem o horário da agenda.
+   *  - pIni/pFim: as páginas que a agenda deu àquela parte (a leitura de cada parte é repartida pelos pomodoros dela). */
   function pomodorosDoDia(st) {
     carregarPaizao();
     const alvo = norm(st.nome);
-    const ts = PZ.tarefas.filter((t) => !t.dividida && t.horario && (norm(t.leitura && t.leitura.material) === alvo || norm(t.titulo).indexOf(alvo) >= 0))
-      .sort((a, b) => String(a.horario).localeCompare(String(b.horario)));
+    const casa = (t) => norm(t.leitura && t.leitura.material) === alvo || norm(t.titulo).indexOf(alvo) >= 0;
     const c = PZ.cfg, out = [];
-    ts.forEach((t) => {
-      const n = t.modo_tempo === 'livre' ? 1 : Math.max(1, Number(t.pomodoros_est || Math.round((Number(t.estimado_min || 25) + c.pausaCurtaMin) / (c.focoMin + c.pausaCurtaMin)) || 1));
-      const dur = t.modo_tempo === 'livre' ? Number(t.estimado_min || c.focoMin) : c.focoMin;
+    const sessDe = (id) => PZ.sessoes.filter((x) => x.tarefa_id === id).sort((a, b) => String(a.inicio).localeCompare(String(b.inicio)));
+    const ts = PZ.tarefas.filter((t) => !t.dividida && t.horario && casa(t)).sort((a, b) => String(a.horario).localeCompare(String(b.horario)));
+    const planos = ts.map((t) => {
+      const livre = t.modo_tempo === 'livre';
+      const est = livre ? 1 : Math.max(1, Number(t.pomodoros_est || Math.round((Number(t.estimado_min || 25) + c.pausaCurtaMin) / (c.focoMin + c.pausaCurtaMin)) || 1));
+      const ss = sessDe(t.id);
+      return { t, livre, ss, n: livre ? 1 : Math.max(est, ss.length) };
+    });
+    /* piso: os pomodoros da tarefa original que foi dividida */
+    const pais = {};
+    planos.forEach((pl) => { if (pl.t.parte_de) (pais[pl.t.parte_de] = pais[pl.t.parte_de] || []).push(pl); });
+    Object.keys(pais).forEach((id) => {
+      const pai = PZ.tarefas.find((x) => x.id === id && x.dividida);
+      const alvoN = pai ? Number(pai.pomodoros_est || 0) : 0;
+      const soma = pais[id].reduce((a, pl) => a + pl.n, 0);
+      if (alvoN > soma) {
+        const abertas = pais[id].filter((pl) => pl.t.status !== 'concluida' && !pl.livre);
+        const ult = abertas[abertas.length - 1];
+        if (ult) ult.n += alvoN - soma;
+      }
+    });
+    planos.forEach(({ t, livre, ss, n }) => {
+      const dur = livre ? Number(t.estimado_min || c.focoMin) : c.focoMin;
+      const L = t.leitura || {};
+      const pIni = Number(L.pagina_inicial || 0), pFim = Number(L.pagina_final || 0);
       let ini = minDe(t.horario);
-      for (let k = 0; k < n; k++) { out.push({ ini, fim: ini + dur }); ini += dur + c.pausaCurtaMin; }
+      for (let k = 0; k < n; k++) {
+        const s = ss[k];
+        if (s) { const a = minDoDia(s.inicio), b = s.fim ? minDoDia(s.fim) : a + dur; out.push({ ini: a, fim: b, feito: true, pIni, pFim, k, n, tid: t.id }); ini = Math.max(ini + dur + c.pausaCurtaMin, b + c.pausaCurtaMin); }
+        else { out.push({ ini, fim: ini + dur, feito: false, pIni, pFim, k, n, tid: t.id }); ini += dur + c.pausaCurtaMin; }
+      }
     });
     return out;
   }
@@ -871,12 +907,23 @@ html.dark .ap-status.ok { background: #EEF1F7; color: #0B0D13; }
     const pomos = pomodorosDoDia(st);
     const estimado = !pomos.length && media && meta ? Math.max(1, Math.round(meta * media / 60000 / (PZ.cfg.focoMin || 25))) : 0;
     const nP = pomos.length || estimado || 1;
-    let d0 = ini;
-    const faixas = repartir(meta, nP).map((q, k) => { const f = { n: k + 1, de: d0, ate: d0 + q - 1, q, hora: pomos[k] ? horaDe(pomos[k].ini) : '' }; d0 += q; return f; }).filter((f) => f.q > 0);
+    let faixas = null;
+    /* (09/12) páginas por pomodoro como na agenda do Paizão: cada parte (manhã/tarde) reparte as páginas dela
+     * pelos pomodoros dela. Só vale se as partes cobrem a meta de hoje sem buraco; senão, divisão igual. */
+    if (pomos.length && pomos.every((pm) => pm.pIni && pm.pFim >= pm.pIni)) {
+      const grupos = []; pomos.forEach((pm) => { const g = grupos[grupos.length - 1]; if (g && g.tid === pm.tid) g.l.push(pm); else grupos.push({ tid: pm.tid, de: pm.pIni, ate: pm.pFim, l: [pm] }); });
+      const cobre = grupos[0].de === ini && grupos[grupos.length - 1].ate === fim && grupos.every((g, j) => !j || g.de === grupos[j - 1].ate + 1);
+      if (cobre) {
+        faixas = []; let n = 0;
+        grupos.forEach((g) => { let d = g.de; repartir(g.ate - g.de + 1, g.l.length).forEach((q, k) => { const pm = g.l[k]; faixas.push({ n: ++n, de: d, ate: d + q - 1, q, hora: horaDe(pm.ini), feito: pm.feito }); d += q; }); });
+      }
+    }
+    if (!faixas) { let d0 = ini; faixas = repartir(meta, nP).map((q, k) => { const f = { n: k + 1, de: d0, ate: d0 + q - 1, q, hora: pomos[k] ? horaDe(pomos[k].ini) : '', feito: !!(pomos[k] && pomos[k].feito) }; d0 += q; return f; }); }
+    faixas = faixas.filter((f) => f.q > 0);
     let esperado = null;
     if (pomos.length) {
       esperado = 0;
-      pomos.forEach((pm, k) => { const q = faixas[k] ? faixas[k].q : 0; if (agoraMin >= pm.fim) esperado += q; else if (agoraMin > pm.ini) esperado += q * (agoraMin - pm.ini) / (pm.fim - pm.ini); });
+      pomos.forEach((pm, k) => { const q = faixas[k] ? faixas[k].q : 0; if (pm.feito || agoraMin >= pm.fim) esperado += q; else if (agoraMin > pm.ini) esperado += q * (agoraMin - pm.ini) / (pm.fim - pm.ini); });
       esperado = Math.round(esperado);
     }
     let sit;

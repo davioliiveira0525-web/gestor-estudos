@@ -12951,8 +12951,10 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
           .select('*')
           .order('ordem_global', { ascending: true });
 
-        /* Uma edição local ocorreu durante a leitura: a memória já está mais atual que este retorno */
-        if ((window.CRON_VERSAO_EDICAO || 0) !== versaoEdicaoAntesDaLeitura && CRON_METAS && CRON_METAS.length > 0) {
+        /* Uma edição local ocorreu durante a leitura: a memória já está mais atual que este retorno.
+         * (09/12) Só vale se a memória JÁ veio do banco. Se ainda é o modelo padrão embutido no site (58 págs.
+         * em Jurisdição e Competência etc.), o banco sempre manda: era isso que fazia o F5 voltar para "40 a 58". */
+        if (window.CRON_DO_BANCO === true && (window.CRON_VERSAO_EDICAO || 0) !== versaoEdicaoAntesDaLeitura && CRON_METAS && CRON_METAS.length > 0) {
           return;
         }
 
@@ -12968,6 +12970,7 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
         }
 
         CRON_METAS = data.map(normalizarMetaCronograma_);
+        window.CRON_DO_BANCO = true; /* (09/12) a partir daqui a memória é o seu cronograma real e pode ser gravada */
         window.CRON_CARREGADO_NUVEM = true;
         await recalcularDatasCronogramaDinamico(false);
         popularSelectFiltroSemanasCron_();
@@ -13031,7 +13034,7 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
         }
       });
 
-      if (persistirNoBanco && atualizacoesBanco.length > 0 && typeof supabaseClient !== 'undefined' && supabaseClient) {
+      if (persistirNoBanco && atualizacoesBanco.length > 0 && typeof supabaseClient !== 'undefined' && supabaseClient && window.CRON_DO_BANCO === true) {
         try {
           await supabaseClient.from('cronograma_metas').upsert(atualizacoesBanco, { onConflict: 'id' });
         } catch (e) {
@@ -13826,6 +13829,7 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
     }
 
     async function persistirMetaIndividualSupabase_(m) {
+      if (supabaseClient && window.CRON_DO_BANCO !== true) return; /* (09/12) nunca grava o modelo padrão por cima do banco */
       window.CRON_VERSAO_EDICAO = (window.CRON_VERSAO_EDICAO || 0) + 1;
       if (!supabaseClient) return;
       await supabaseClient.from('cronograma_metas').upsert(
@@ -21270,6 +21274,15 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
     lista = (lista || []).filter(Boolean);
     if (!lista.length) return true;
     if (typeof supabaseClient === 'undefined' || !supabaseClient) return true;
+    /* (09/12) TRAVA: enquanto o cronograma ainda não veio do banco, a memória é o modelo padrão do site
+     * (ex.: Jurisdição e Competência com 58 págs., "pág. 39/40 a 58"). Gravar nesse momento apagava as suas
+     * páginas a cada F5. Agora nada é gravado antes do banco responder; o cronograma é relido em seguida. */
+    if (window.CRON_DO_BANCO !== true) {
+      console.warn('[Cronograma] gravação ignorada: o cronograma ainda não foi lido do banco.');
+      if (typeof aviso === 'function') aviso('O cronograma ainda está carregando do banco. Espere um instante e repita a ação.');
+      setTimeout(() => { try { if (typeof carregarCronogramaSupabase === 'function') carregarCronogramaSupabase(); } catch (e) { /* ignora */ } }, 800);
+      return false;
+    }
     const linhas = lista.map(serializarMetaParaColunasSupabase_);
     let r = await dbq((c) => c.from('cronograma_metas').upsert(linhas, { onConflict: 'id' }));
     if (!r.ok) {
@@ -21297,6 +21310,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
     return true;
   }
   window.persistirMetaIndividualSupabase_ = async function (m) {
+    if (window.CRON_DO_BANCO !== true) return upsertMetas([m], true); /* (09/12) não conta como edição: a trava em upsertMetas segura */
     window.CRON_VERSAO_EDICAO = (window.CRON_VERSAO_EDICAO || 0) + 1;
     return upsertMetas([m], true);
   };
@@ -26743,14 +26757,15 @@ html:not(.dark) .pl-mini { background: #FFFFFF; border-color: #e6e4dd; color: #1
     const sb = cliente();
     if (!sb) throw new Error('Sem conexão com o banco ainda.');
     const h = ymd(new Date());
-    const cols = 'id,titulo,materia_nome,tipo,data_programada,horario,estimado_min,realizado_seg,prioridade,status,quantidade,unidade,detalhe,pomodoros_est,agenda_manual,modo_tempo,origem,leitura,subtarefas,ordem,concluida_em';
+    const cols = 'id,titulo,materia_nome,tipo,data_programada,horario,estimado_min,realizado_seg,prioridade,status,quantidade,unidade,detalhe,pomodoros_est,agenda_manual,modo_tempo,origem,leitura,subtarefas,ordem,concluida_em,dividida';
     const [rt, rc, rm] = await Promise.all([
       sb.from('exec_tarefas').select(cols).eq('excluida', false).or('data_programada.eq.' + h + ',and(data_programada.lt.' + h + ',status.neq.concluida)').limit(800),
       sb.from('exec_config').select('dados').maybeSingle(),
       sb.from('exec_tarefas').select('tipo,unidade,quantidade,realizado_seg').eq('excluida', false).eq('status', 'concluida').gt('quantidade', 0).gte('realizado_seg', 60).limit(3000)
     ]);
     if (rt.error) throw new Error(rt.error.message);
-    const tarefas = rt.data || [];
+    /* (09/12) como no Paizão: a tarefa original que foi dividida (manhã/tarde) some; quem aparece são as partes */
+    const tarefas = (rt.data || []).filter((t) => !(t.dividida && t.status !== 'concluida'));
     const ids = tarefas.map((t) => t.id);
     const rs = await sb.from('exec_sessoes').select('tarefa_id,data,concluida,fase,excluida').eq('fase', 'foco').eq('excluida', false)
       .or('data.eq.' + h + (ids.length ? ',tarefa_id.in.(' + ids.join(',') + ')' : '')).limit(5000);
@@ -26790,7 +26805,7 @@ html:not(.dark) .pl-mini { background: #FFFFFF; border-color: #e6e4dd; color: #1
     const ini = t.horario ? hhmm(t.horario) : null, fim = ini != null ? ini + min : null;
     const agora = !feita && !atrasada && ini != null && agoraMin >= ini && agoraMin < fim;
     const passou = !feita && !atrasada && fim != null && agoraMin >= fim;
-    const est = pomEst(t, c), feitos = d.feitosPorTarefa.get(t.id) || 0;
+    const feitos = d.feitosPorTarefa.get(t.id) || 0, est = Math.max(pomEst(t, c), feitos); /* (09/12) "mais um pomodoro" conta no total, como no Paizão */
     const subs = Array.isArray(t.subtarefas) ? t.subtarefas : [];
     const lei = t.leitura && t.leitura.pagina_inicial != null ? 'pág. ' + t.leitura.pagina_inicial + '–' + t.leitura.pagina_final : '';
     const tempoTxt = t.modo_tempo === 'livre' ? 'tempo exato' : (feitos ? feitos + '/' : '') + (est || 1) + (est === 1 && !feitos ? ' pomodoro' : ' pomodoros');
@@ -26829,7 +26844,7 @@ html:not(.dark) .pl-mini { background: #FFFFFF; border-color: #e6e4dd; color: #1
       const abertas = doDia.filter((t) => t.status !== 'concluida'), feitas = doDia.filter((t) => t.status === 'concluida');
       const todas = doDia.concat(atrasadas);
       let planejados = 0, restantes = 0;
-      todas.forEach((t) => { const e = pomEst(t, c); planejados += e; if (t.status !== 'concluida') restantes += Math.max(0, e - (d.feitosPorTarefa.get(t.id) || 0)); });
+      todas.forEach((t) => { const e = Math.max(pomEst(t, c), d.feitosPorTarefa.get(t.id) || 0); planejados += e; if (t.status !== 'concluida') restantes += Math.max(0, e - (d.feitosPorTarefa.get(t.id) || 0)); });
       const pendentes = todas.filter((t) => t.status !== 'concluida').length;
       const meta = Number(c.metaPomodorosDia) || 0;
       const agora = new Date(), agoraMin = agora.getHours() * 60 + agora.getMinutes();
