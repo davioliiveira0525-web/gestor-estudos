@@ -26379,9 +26379,10 @@ html:not(.dark) .pl-led i { background: #e6e4dd; }
 .pl-pz-ico { width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--lu-borda); background: transparent; color: var(--lu-txt2); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; text-decoration: none; transition: color .2s, border-color .2s, box-shadow .2s; }
 .pl-pz-ico:hover { color: var(--lu-txt); border-color: rgba(61, 123, 255, .6); box-shadow: 0 0 18px -6px rgba(61, 123, 255, .8); }
 .pl-pz-ico.girando svg { animation: plGiro .8s linear infinite; }
-.pl-pz-res { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--lu-borda); border-radius: 6px; overflow: hidden; }
-.pl-pz-res > div { padding: 10px 6px; text-align: center; display: flex; flex-direction: column; gap: 2px; }
-.pl-pz-res > div + div { border-left: 1px solid var(--lu-borda); }
+.pl-pz-res { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--lu-borda); border: 1px solid var(--lu-borda); border-radius: 6px; overflow: hidden; }
+.pl-pz-res > div { padding: 10px 6px; text-align: center; display: flex; flex-direction: column; gap: 2px; background: var(--lu-sup); }
+.pl-pz-res > div.estudado b { color: #3D7BFF; }
+html:not(.dark) .pl-pz-res > div.estudado b { color: #1F4FD1; }
 .pl-pz-res b { font: 600 20px var(--pl-titulo); color: #FF5C63; font-variant-numeric: tabular-nums; }
 html:not(.dark) .pl-pz-res b { color: #B71520; }
 .pl-pz-res > div:last-child b { color: var(--lu-txt); }
@@ -26422,6 +26423,26 @@ html:not(.dark) .pl-pz-tom { color: #B71520; }
 .pl-pz-rodape { font-size: 11px; color: var(--lu-txt3); text-align: center; }
 .pl-pz-esq { height: 62px; border-radius: 6px; background: linear-gradient(90deg, rgba(127, 127, 127, .06), rgba(127, 127, 127, .14), rgba(127, 127, 127, .06)); background-size: 200% 100%; animation: plEsq 1.2s linear infinite; }
 .pl-paizao.sem-anim .pl-pz-item { animation: none; }
+/* (09/12) exclusão de tarefas: lixeira por tarefa, seleção em lote e bandeja */
+.pl-pz-ico.on { color: #fff; background: #F5222D; border-color: #F5222D; }
+.pl-pz-lixo { flex: 0 0 auto; align-self: flex-start; min-width: 30px; height: 30px; margin: -4px -4px 0 0; padding: 0 6px; border-radius: 6px; border: 1px solid transparent; background: transparent; color: var(--lu-txt3); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font: 600 11px var(--pl-mono); opacity: .55; transition: opacity .2s, color .2s, background .2s, border-color .2s; }
+.pl-pz-item:hover .pl-pz-lixo, .pl-pz-lixo:focus-visible { opacity: 1; }
+@media (hover: none) { .pl-pz-lixo { opacity: .8; } }
+.pl-pz-lixo:hover { color: #FF5C63; border-color: rgba(245, 34, 45, .45); }
+.pl-pz-lixo.confirmar { opacity: 1; color: #fff; background: #F5222D; border-color: #F5222D; }
+.pl-pz-sel { width: 20px; height: 20px; flex: 0 0 auto; margin-top: 1px; border-radius: 4px; border: 2px solid rgba(127, 127, 127, .55); background: transparent; color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+.pl-pz-item.marcado { border-color: rgba(245, 34, 45, .6); background: rgba(245, 34, 45, .07); }
+.pl-pz-item.marcado .pl-pz-sel { background: #F5222D; border-color: #F5222D; }
+.pl-pz-selbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 10px; border-radius: 6px; border: 1px solid rgba(245, 34, 45, .45); background: rgba(245, 34, 45, .06); font-size: 12px; color: var(--lu-txt2); }
+.pl-pz-selbar span { flex: 1; min-width: 120px; }
+.pl-pz-selbar button, .pl-pz-aviso button { border: 1px solid var(--lu-borda); background: transparent; color: var(--lu-txt); font-size: 12px; border-radius: 6px; padding: 5px 10px; min-height: 30px; cursor: pointer; }
+.pl-pz-selbar button.perigo { background: #F5222D; border-color: #F5222D; color: #fff; font-weight: 600; }
+.pl-pz-selbar button.perigo.confirmar { background: #B71520; border-color: #B71520; }
+.pl-pz-selbar button:disabled { opacity: .45; cursor: default; }
+.pl-pz-aviso { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 6px; background: rgba(61, 123, 255, .1); border: 1px solid rgba(61, 123, 255, .35); font-size: 12px; color: var(--lu-txt); }
+.pl-pz-aviso.erro { background: rgba(245, 34, 45, .1); border-color: rgba(245, 34, 45, .45); }
+.pl-pz-sec.band { color: var(--lu-txt2); }
+.pl-pz-sec-btn { border: 0; background: transparent; color: #3D7BFF; font: 500 10px var(--pl-mono); letter-spacing: .12em; text-transform: uppercase; cursor: pointer; padding: 4px 0; }
 #luTabbar .lu-bolinha[hidden] { display: none !important; }
 @keyframes plEsq { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 
@@ -26757,17 +26778,20 @@ html:not(.dark) .pl-mini { background: #FFFFFF; border-color: #e6e4dd; color: #1
     const sb = cliente();
     if (!sb) throw new Error('Sem conexão com o banco ainda.');
     const h = ymd(new Date());
-    const cols = 'id,titulo,materia_nome,tipo,data_programada,horario,estimado_min,realizado_seg,prioridade,status,quantidade,unidade,detalhe,pomodoros_est,agenda_manual,modo_tempo,origem,leitura,subtarefas,ordem,concluida_em,dividida';
-    const [rt, rc, rm] = await Promise.all([
+    const cols = 'id,titulo,materia_nome,tipo,data_programada,horario,estimado_min,realizado_seg,prioridade,status,quantidade,unidade,detalhe,pomodoros_est,agenda_manual,modo_tempo,origem,leitura,subtarefas,ordem,concluida_em,dividida,na_bandeja';
+    const [rt, rc, rm, rb] = await Promise.all([
       sb.from('exec_tarefas').select(cols).eq('excluida', false).or('data_programada.eq.' + h + ',and(data_programada.lt.' + h + ',status.neq.concluida)').limit(800),
       sb.from('exec_config').select('dados').maybeSingle(),
-      sb.from('exec_tarefas').select('tipo,unidade,quantidade,realizado_seg').eq('excluida', false).eq('status', 'concluida').gt('quantidade', 0).gte('realizado_seg', 60).limit(3000)
+      sb.from('exec_tarefas').select('tipo,unidade,quantidade,realizado_seg').eq('excluida', false).eq('status', 'concluida').gt('quantidade', 0).gte('realizado_seg', 60).limit(3000),
+      /* (09/12) bandeja do Paizão: o que chegou do Gestor e ainda não foi organizado, de qualquer data */
+      sb.from('exec_tarefas').select(cols).eq('excluida', false).eq('na_bandeja', true).neq('status', 'concluida').limit(300)
     ]);
     if (rt.error) throw new Error(rt.error.message);
     /* (09/12) como no Paizão: a tarefa original que foi dividida (manhã/tarde) some; quem aparece são as partes */
     const tarefas = (rt.data || []).filter((t) => !(t.dividida && t.status !== 'concluida'));
-    const ids = tarefas.map((t) => t.id);
-    const rs = await sb.from('exec_sessoes').select('tarefa_id,data,concluida,fase,excluida').eq('fase', 'foco').eq('excluida', false)
+    const bandeja = ((rb && !rb.error && rb.data) || []).filter((t) => !(t.dividida && t.status !== 'concluida'));
+    const ids = Array.from(new Set(tarefas.concat(bandeja).map((t) => t.id)));
+    const rs = await sb.from('exec_sessoes').select('tarefa_id,data,concluida,fase,excluida,real_seg').eq('fase', 'foco').eq('excluida', false)
       .or('data.eq.' + h + (ids.length ? ',tarefa_id.in.(' + ids.join(',') + ')' : '')).limit(5000);
     if (rs.error) throw new Error(rs.error.message);
     const cfg = Object.assign({}, CFG_PADRAO, (rc && !rc.error && rc.data && rc.data.dados) || {});
@@ -26776,12 +26800,14 @@ html:not(.dark) .pl-mini { background: #FFFFFF; border-color: #e6e4dd; color: #1
     ((rm && !rm.error && rm.data) || []).forEach((t) => { const k = t.tipo + '|' + (t.unidade || ''); const s = soma.get(k) || { min: 0, qtd: 0, n: 0 }; s.min += t.realizado_seg / 60; s.qtd += t.quantidade; s.n++; soma.set(k, s); });
     soma.forEach((s, k) => med.set(k, { minPorUnidade: s.min / s.qtd, amostras: s.n }));
     const feitosPorTarefa = new Map();
-    let feitosHoje = 0;
+    let feitosHoje = 0, estudadoSegHoje = 0;
     (rs.data || []).forEach((s) => {
       if (s.concluida && s.tarefa_id) feitosPorTarefa.set(s.tarefa_id, (feitosPorTarefa.get(s.tarefa_id) || 0) + 1);
       if (s.data === h && s.concluida) feitosHoje++;
+      /* (09/12) tempo realmente estudado hoje: soma do foco de todas as sessões do dia, inclusive pomodoro interrompido */
+      if (s.data === h) estudadoSegHoje += Math.max(0, Number(s.real_seg) || 0);
     });
-    return { h, tarefas, cfg, med, feitosPorTarefa, feitosHoje };
+    return { h, tarefas, bandeja, cfg, med, feitosPorTarefa, feitosHoje, estudadoSegHoje };
   }
   function carregar(forcar) {
     if (cache.carregando) return cache.carregando;
@@ -26794,10 +26820,13 @@ html:not(.dark) .pl-mini { background: #FFFFFF; border-color: #e6e4dd; color: #1
 
   const ICO_ATUAL = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>';
   const ICO_ABRIR = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg>';
+  const ICO_LIXO = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>';
+  const ICO_SEL = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12l3 3 5-6"/></svg>';
   const ICO_OK = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>';
 
-  function linha(t, d, agoraMin, i, mostrarData) {
+  function linha(t, d, agoraMin, i, mostrarData, boxId) {
     const c = d.cfg;
+    const selecionando = !!(sel[boxId] && sel[boxId].ativo), marcado = selecionando && sel[boxId].ids.has(t.id);
     const feita = t.status === 'concluida';
     const atrasada = !feita && t.data_programada && t.data_programada < d.h;
     const tp = TIPOS[t.tipo] || TIPOS.outra;
@@ -26809,9 +26838,11 @@ html:not(.dark) .pl-mini { background: #FFFFFF; border-color: #e6e4dd; color: #1
     const subs = Array.isArray(t.subtarefas) ? t.subtarefas : [];
     const lei = t.leitura && t.leitura.pagina_inicial != null ? 'pág. ' + t.leitura.pagina_inicial + '–' + t.leitura.pagina_final : '';
     const tempoTxt = t.modo_tempo === 'livre' ? 'tempo exato' : (feitos ? feitos + '/' : '') + (est || 1) + (est === 1 && !feitos ? ' pomodoro' : ' pomodoros');
-    return '<div class="pl-pz-item' + (feita ? ' feita' : '') + (agora ? ' agora' : '') + '" style="--tc:' + tp[1] + ';animation-delay:' + (i * 45) + 'ms">' +
+    return '<div class="pl-pz-item' + (feita ? ' feita' : '') + (agora ? ' agora' : '') + (marcado ? ' marcado' : '') + '" data-pz-id="' + esc(t.id) + '" style="--tc:' + tp[1] + ';animation-delay:' + (i * 45) + 'ms">' +
       (agora ? '<span class="pl-pz-agora">AGORA</span>' : '') +
-      '<span class="pl-pz-chk" aria-label="' + (feita ? 'Concluída' : 'Pendente') + '">' + (feita ? ICO_OK : '') + '</span>' +
+      (selecionando
+        ? '<button type="button" class="pl-pz-sel" data-pz-marcar="' + esc(t.id) + '" role="checkbox" aria-checked="' + marcado + '" aria-label="Selecionar para excluir">' + (marcado ? ICO_OK : '') + '</button>'
+        : '<span class="pl-pz-chk" aria-label="' + (feita ? 'Concluída' : 'Pendente') + '">' + (feita ? ICO_OK : '') + '</span>') +
       '<div class="pl-pz-corpo"><div class="pl-pz-tt">' + esc(t.titulo) + '</div>' +
       '<div class="pl-pz-l2">' + (t.horario ? '<span class="pl-pz-h' + (passou ? ' passou' : '') + '">' + esc(t.horario) + ' → ' + paraHora(fim) + '</span>' : '') +
       '<span class="pl-pz-tom">' + tempoTxt + '</span><span class="pl-pz-dur">' + fmtDur(min) + '</span></div>' +
@@ -26823,14 +26854,17 @@ html:not(.dark) .pl-mini { background: #FFFFFF; border-color: #e6e4dd; color: #1
       (t.detalhe ? '<span>' + esc(t.detalhe) + '</span>' : '') +
       ((mostrarData || atrasada) && t.data_programada ? '<span class="atr">' + rotuloData(t.data_programada, d.h) + '</span>' : '') +
       (t.realizado_seg >= 60 ? '<span>feito ' + fmtDur(t.realizado_seg / 60) + '</span>' : '') +
-      '</div></div></div>';
+      '</div></div>' +
+      (selecionando ? '' : '<button type="button" class="pl-pz-lixo" data-pz-excluir="' + esc(t.id) + '" aria-label="Excluir tarefa" title="Excluir tarefa">' + ICO_LIXO + '</button>') +
+      '</div>';
   }
 
   function render(boxId) {
     const box = $(boxId); if (!box) return;
     const d = cache.dados;
+    const s = sel[boxId] || (sel[boxId] = { ativo: false, ids: new Set() });
     const cab = '<div class="pl-pz-cab"><div><span class="l2-eyebrow">Paizão · foco na lista</span><h2>Cronograma do dia</h2></div>' +
-      '<div class="pl-pz-acoes"><button type="button" class="pl-pz-ico' + (cache.carregando ? ' girando' : '') + '" data-pz-atualizar aria-label="Atualizar agora" title="Atualizar agora">' + ICO_ATUAL + '</button>' +
+      '<div class="pl-pz-acoes"><button type="button" class="pl-pz-ico' + (s.ativo ? ' on' : '') + '" data-pz-selecionar aria-pressed="' + s.ativo + '" aria-label="Selecionar tarefas para excluir" title="Selecionar tarefas para excluir">' + ICO_SEL + '</button><button type="button" class="pl-pz-ico' + (cache.carregando ? ' girando' : '') + '" data-pz-atualizar aria-label="Atualizar agora" title="Atualizar agora">' + ICO_ATUAL + '</button>' +
       '<a class="pl-pz-ico" href="' + PAIZAO_URL + '" target="_blank" rel="noopener" aria-label="Abrir no Paizão" title="Abrir no Paizão">' + ICO_ABRIR + '</a></div></div>';
     let corpo = '';
     if (!d && cache.erro) {
@@ -26842,22 +26876,41 @@ html:not(.dark) .pl-mini { background: #FFFFFF; border-color: #e6e4dd; color: #1
       const doDia = ordenar(d.tarefas.filter((t) => t.data_programada === d.h));
       const atrasadas = ordenar(d.tarefas.filter((t) => t.data_programada && t.data_programada < d.h && t.status !== 'concluida'));
       const abertas = doDia.filter((t) => t.status !== 'concluida'), feitas = doDia.filter((t) => t.status === 'concluida');
+      /* (09/12) a bandeja ganha seção própria; as contas do resumo continuam iguais */
+      const naBandeja = (t) => !!t.na_bandeja;
+      const bandeja = ordenar(d.bandeja || []);
       const todas = doDia.concat(atrasadas);
       let planejados = 0, restantes = 0;
       todas.forEach((t) => { const e = Math.max(pomEst(t, c), d.feitosPorTarefa.get(t.id) || 0); planejados += e; if (t.status !== 'concluida') restantes += Math.max(0, e - (d.feitosPorTarefa.get(t.id) || 0)); });
       const pendentes = todas.filter((t) => t.status !== 'concluida').length;
       const meta = Number(c.metaPomodorosDia) || 0;
       const agora = new Date(), agoraMin = agora.getHours() * 60 + agora.getMinutes();
-      corpo = '<div class="pl-pz-res"><div><b>' + d.feitosHoje + '/' + planejados + '</b><span>Pomodoros feitos</span></div><div><b>' + fmtDur(tempoPom(restantes, c)) + '</b><span>Tempo que falta</span></div><div><b>' + pendentes + '</b><span>Pendentes</span></div></div>' +
+      corpo = '<div class="pl-pz-res"><div class="estudado"><b>' + fmtDur((d.estudadoSegHoje || 0) / 60) + '</b><span>Tempo estudado</span></div><div><b>' + d.feitosHoje + '/' + planejados + '</b><span>Pomodoros feitos</span></div><div><b>' + fmtDur(tempoPom(restantes, c)) + '</b><span>Tempo que falta</span></div><div><b>' + pendentes + '</b><span>Pendentes</span></div></div>' +
         (meta > 0 ? '<div class="pl-pz-meta"><span>Meta do dia: ' + meta + ' pomodoros</span><span class="t"><i style="width:' + Math.min(100, Math.round(d.feitosHoje * 100 / meta)) + '%"></i></span><b>' + d.feitosHoje + '/' + meta + '</b></div>' : '');
       let k = 0;
-      if (atrasadas.length) corpo += '<div class="pl-pz-sec atr"><span>Atrasadas · ' + atrasadas.length + '</span></div><div class="pl-pz-lista">' + atrasadas.map((t) => linha(t, d, agoraMin, k++, true)).join('') + '</div>';
-      if (abertas.length) corpo += '<div class="pl-pz-sec"><span>Para hoje · ' + abertas.length + '</span></div><div class="pl-pz-lista">' + abertas.map((t) => linha(t, d, agoraMin, k++, false)).join('') + '</div>';
-      if (!abertas.length && !atrasadas.length) corpo += '<div class="pl-pz-vazio">' + (feitas.length ? 'Tudo o que estava no Paizão para hoje foi concluído.' : 'Nenhuma atividade no Paizão para hoje.') + '</div>';
+      if (aviso[boxId] && Date.now() - aviso[boxId].em < 10000) {
+        corpo += '<div class="pl-pz-aviso' + (aviso[boxId].erro ? ' erro' : '') + '" role="status"><span>' + esc(aviso[boxId].txt) + '</span>' +
+          (aviso[boxId].ids ? '<button type="button" data-pz-desfazer>Desfazer</button>' : '') + '</div>';
+      }
+      if (s.ativo) {
+        const n = s.ids.size;
+        corpo += '<div class="pl-pz-selbar"><span>' + (n ? n + (n === 1 ? ' selecionada' : ' selecionadas') : 'Marque as tarefas que quer excluir') + '</span>' +
+          '<button type="button" data-pz-sel-cancelar>Cancelar</button>' +
+          '<button type="button" class="perigo" data-pz-sel-excluir' + (n ? '' : ' disabled') + '>Excluir' + (n ? ' (' + n + ')' : '') + '</button></div>';
+      }
+      const atrasadasV = atrasadas.filter((t) => !naBandeja(t)), abertasV = abertas.filter((t) => !naBandeja(t));
+      if (bandeja.length) {
+        corpo += '<div class="pl-pz-sec band"><span>Bandeja · ' + bandeja.length + '</span>' +
+          '<button type="button" class="pl-pz-sec-btn" data-pz-sel-bandeja>' + (s.ativo && bandeja.every((t) => s.ids.has(t.id)) ? 'Desmarcar' : 'Selecionar') + ' todas</button></div>' +
+          '<div class="pl-pz-lista">' + bandeja.map((t) => linha(t, d, agoraMin, k++, t.data_programada !== d.h, boxId)).join('') + '</div>';
+      }
+      if (atrasadasV.length) corpo += '<div class="pl-pz-sec atr"><span>Atrasadas · ' + atrasadasV.length + '</span></div><div class="pl-pz-lista">' + atrasadasV.map((t) => linha(t, d, agoraMin, k++, true, boxId)).join('') + '</div>';
+      if (abertasV.length) corpo += '<div class="pl-pz-sec"><span>Para hoje · ' + abertasV.length + '</span></div><div class="pl-pz-lista">' + abertasV.map((t) => linha(t, d, agoraMin, k++, false, boxId)).join('') + '</div>';
+      if (!abertas.length && !atrasadas.length && !bandeja.length) corpo += '<div class="pl-pz-vazio">' + (feitas.length ? 'Tudo o que estava no Paizão para hoje foi concluído.' : 'Nenhuma atividade no Paizão para hoje.') + '</div>';
       if (feitas.length) {
         const ver = !!verConcluidas[boxId];
         corpo += '<button type="button" class="pl-pz-mais" data-pz-concl aria-expanded="' + ver + '">' + (ver ? 'Ocultar' : 'Mostrar') + ' concluídas (' + feitas.length + ')</button>' +
-          (ver ? '<div class="pl-pz-lista">' + feitas.map((t) => linha(t, d, agoraMin, k++, false)).join('') + '</div>' : '');
+          (ver ? '<div class="pl-pz-lista">' + feitas.map((t) => linha(t, d, agoraMin, k++, false, boxId)).join('') + '</div>' : '');
       }
       corpo += '<div class="pl-pz-rodape">Atualizado às ' + paraHora(new Date(cache.em).getHours() * 60 + new Date(cache.em).getMinutes()) + ' · organize e inicie os pomodoros no Paizão</div>';
     }
@@ -26870,6 +26923,92 @@ html:not(.dark) .pl-mini { background: #FFFFFF; border-color: #e6e4dd; color: #1
     if (at) at.onclick = () => { at.classList.add('girando'); carregar(true).then(redesenhar, redesenhar); };
     const cc = box.querySelector('[data-pz-concl]');
     if (cc) cc.onclick = () => { verConcluidas[boxId] = !verConcluidas[boxId]; render(boxId); };
+    ligarExclusao(box, boxId);
+  }
+
+  /* ---------- (09/12) excluir tarefas do Paizão: uma a uma (lixeira) ou várias de uma vez (seleção / bandeja) ----------
+     Exclusão igual à do Paizão: marca excluida = true (some do Paizão e do Gestor e não volta na próxima publicação),
+     com "Desfazer" por alguns segundos. */
+  const sel = {};
+  const aviso = {};
+  async function marcarExcluidas(ids, excluir) {
+    const sb = cliente();
+    if (!sb) throw new Error('Sem conexão com o banco.');
+    const r = await sb.from('exec_tarefas').update({ excluida: excluir, atualizado_em: new Date().toISOString() }).in('id', ids).select('id');
+    if (r.error) throw new Error(r.error.message);
+    if (!r.data || r.data.length !== ids.length) throw new Error('O banco não confirmou a alteração de todas as tarefas.');
+  }
+  function tirarDoCache(ids) {
+    const d = cache.dados; if (!d) return;
+    const fora = new Set(ids);
+    d.tarefas = d.tarefas.filter((t) => !fora.has(t.id));
+    d.bandeja = (d.bandeja || []).filter((t) => !fora.has(t.id));
+  }
+  function avisar(txt, ids, erro) {
+    ['plPaizao', 'plPaizaoMob'].forEach((id) => { aviso[id] = { txt, ids: ids || null, erro: !!erro, em: Date.now() }; });
+    clearTimeout(avisar._t);
+    avisar._t = setTimeout(() => { ['plPaizao', 'plPaizaoMob'].forEach((id) => { delete aviso[id]; }); redesenhar(); }, 10000);
+  }
+  async function excluir(ids) {
+    if (!ids.length) return;
+    const backup = cache.dados ? { tarefas: cache.dados.tarefas.slice(), bandeja: (cache.dados.bandeja || []).slice() } : null;
+    tirarDoCache(ids);
+    Object.keys(sel).forEach((b) => { ids.forEach((id) => sel[b].ids.delete(id)); });
+    avisar(ids.length === 1 ? 'Tarefa excluída.' : ids.length + ' tarefas excluídas.', ids);
+    redesenhar();
+    try { await marcarExcluidas(ids, true); }
+    catch (e) {
+      if (backup && cache.dados) { cache.dados.tarefas = backup.tarefas; cache.dados.bandeja = backup.bandeja; }
+      avisar('Não foi possível excluir: ' + (e.message || e), null, true);
+      redesenhar();
+    }
+  }
+  async function desfazer(ids) {
+    avisar('Restaurando…', null);
+    redesenhar();
+    try { await marcarExcluidas(ids, false); avisar(ids.length === 1 ? 'Tarefa restaurada.' : ids.length + ' tarefas restauradas.', null); }
+    catch (e) { avisar('Não foi possível restaurar: ' + (e.message || e), null, true); }
+    carregar(true).then(redesenhar, redesenhar);
+  }
+  function ligarExclusao(box, boxId) {
+    const s = sel[boxId] || (sel[boxId] = { ativo: false, ids: new Set() });
+    const d = cache.dados;
+    box.querySelectorAll('[data-pz-excluir]').forEach((b) => {
+      b.onclick = (ev) => {
+        ev.stopPropagation();
+        /* dois toques: o primeiro pede confirmação, o segundo exclui */
+        if (!b.classList.contains('confirmar')) {
+          box.querySelectorAll('.pl-pz-lixo.confirmar').forEach((o) => { o.classList.remove('confirmar'); o.innerHTML = ICO_LIXO; });
+          b.classList.add('confirmar'); b.textContent = 'Excluir?';
+          clearTimeout(b._t); b._t = setTimeout(() => { b.classList.remove('confirmar'); b.innerHTML = ICO_LIXO; }, 4000);
+          return;
+        }
+        excluir([b.getAttribute('data-pz-excluir')]);
+      };
+    });
+    const bs = box.querySelector('[data-pz-selecionar]');
+    if (bs) bs.onclick = () => { s.ativo = !s.ativo; s.ids.clear(); render(boxId); };
+    box.querySelectorAll('[data-pz-marcar]').forEach((b) => {
+      b.onclick = () => { const id = b.getAttribute('data-pz-marcar'); if (s.ids.has(id)) s.ids.delete(id); else s.ids.add(id); render(boxId); };
+    });
+    const sc = box.querySelector('[data-pz-sel-cancelar]');
+    if (sc) sc.onclick = () => { s.ativo = false; s.ids.clear(); render(boxId); };
+    const se = box.querySelector('[data-pz-sel-excluir]');
+    if (se) se.onclick = () => {
+      if (!s.ids.size) return;
+      if (!se.classList.contains('confirmar')) { se.classList.add('confirmar'); se.textContent = 'Confirmar exclusão (' + s.ids.size + ')'; return; }
+      const ids = Array.from(s.ids); s.ativo = false; s.ids.clear(); excluir(ids);
+    };
+    const sb2 = box.querySelector('[data-pz-sel-bandeja]');
+    if (sb2) sb2.onclick = () => {
+      const band = (d && d.bandeja) || [];
+      const todas = s.ativo && band.length && band.every((t) => s.ids.has(t.id));
+      s.ativo = true;
+      band.forEach((t) => { if (todas) s.ids.delete(t.id); else s.ids.add(t.id); });
+      render(boxId);
+    };
+    const df = box.querySelector('[data-pz-desfazer]');
+    if (df) df.onclick = () => { const a = aviso[boxId]; if (a && a.ids) desfazer(a.ids); };
   }
   function caixasVisiveis() { return ['plPaizao', 'plPaizaoMob'].filter((id) => { const b = $(id); return b && b.getClientRects().length > 0; }); }
   function redesenhar() { ['plPaizao', 'plPaizaoMob'].forEach((id) => { if ($(id)) render(id); }); }
