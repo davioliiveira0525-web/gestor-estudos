@@ -12299,10 +12299,12 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
     }
 
     /* (2026-12-09) Verso BATE-PRONTO (CRAVA → ENTENDE → RODAPÉ), 8 campos na ordem:
-       Resposta | Bizu | Aprofundamento | Atenção à prova | Fundamento | PDF Base | PDF Aprimorado | Termos Jurídicos.
+       Resposta | Bizu | Cuidado | Aprofundamento | Atenção à prova | Fundamento | PDF Base | PDF Aprimorado | Termos Jurídicos.
+       (Cuidado é opcional: cartões antigos não têm.)
        ("Entende:" é o nome antigo do Aprofundamento e continua aceito.)
        O banco só aceita DECOREBA com a tag mod-matriz ou visual-matriz (restrição flashcards_formato_novo_chk). */
-    const FC_ROTULOS_BATE_PRONTO = ['Resposta', 'Bizu', 'Aprofundamento', 'Atenção à prova', 'Fundamento', 'PDF Base', 'PDF Aprimorado', 'Termos Jurídicos'];
+    const FC_ROTULOS_OPCIONAIS_BP = ['Cuidado'];
+    const FC_ROTULOS_BATE_PRONTO = ['Resposta', 'Bizu', 'Cuidado', 'Aprofundamento', 'Atenção à prova', 'Fundamento', 'PDF Base', 'PDF Aprimorado', 'Termos Jurídicos'];
     function validarFormatoNovoImportFC_(tipo, verso, tags) {
       if (tipo !== 'DECOREBA') return '';
       const t = String(tags || '');
@@ -12313,10 +12315,10 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
       if (!/(^|\|)\s*(Aprofundamento|Entende)\s*:/i.test(v)) return '';
       const nrm = (x) => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
       const achados = v.split(' | ').map((seg) => { const m = seg.match(/^\s*([A-Za-zÀ-ú ]{3,30}?)\s*:/); return m ? (nrm(m[1]) === 'entende' ? 'aprofundamento' : nrm(m[1])) : ''; }).filter((r) => FC_ROTULOS_BATE_PRONTO.some((x) => nrm(x) === r));
-      const faltam = FC_ROTULOS_BATE_PRONTO.filter((r) => achados.indexOf(nrm(r)) < 0);
+      const faltam = FC_ROTULOS_BATE_PRONTO.filter((r) => FC_ROTULOS_OPCIONAIS_BP.indexOf(r) < 0 && achados.indexOf(nrm(r)) < 0);
       if (faltam.length) return 'Verso bate-pronto incompleto: falta ' + faltam.join(', ') + '.';
       const ordem = FC_ROTULOS_BATE_PRONTO.map(nrm).filter((r) => achados.indexOf(r) >= 0);
-      if (achados.join('|') !== ordem.join('|')) return 'Verso bate-pronto fora da ordem (Resposta | Bizu | Aprofundamento | Atenção à prova | Fundamento | PDF Base | PDF Aprimorado | Termos Jurídicos).';
+      if (achados.join('|') !== ordem.join('|')) return 'Verso bate-pronto fora da ordem (Resposta | Bizu | Cuidado | Aprofundamento | Atenção à prova | Fundamento | PDF Base | PDF Aprimorado | Termos Jurídicos).';
       return '';
     }
     function rotuloFormatoImportFC_(item) {
@@ -17692,7 +17694,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
       '</div></div>' +
       campo('frente', it.tipo === 'OMISSAO' ? 'Frente (afirmação com lacunas _____ — máx. ' + limitePalavras() + ' palavras)' : it.tipo === 'SELECAO' ? 'Frente (pergunta curta)' : 'Frente (afirmação com uma única ideia)', 2) +
       (fcEhInterativo_(it.tipo) ? '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' + campo('alternativas', (it.tipo === 'SELECAO' ? 'Opções' : 'Alternativas') + ' (separe com " / ")', 2) + campo('gabarito', it.tipo === 'OMISSAO' ? 'Gabarito (na ordem das lacunas, separe com " / ")' : 'Gabarito (todas as corretas, separe com " / ")', 2) + '</div>' : '') +
-      (it.matriz ? campo('versoBruto', 'Verso (Resposta | Bizu | Aprofundamento | Atenção à prova | Fundamento | PDF Base | PDF Aprimorado | Termos Jurídicos)', 8) + campo('tags', 'Tags', 0) :
+      (it.matriz ? campo('versoBruto', 'Verso (Resposta | Bizu | Cuidado | Aprofundamento | Atenção à prova | Fundamento | PDF Base | PDF Aprimorado | Termos Jurídicos)', 8) + campo('tags', 'Tags', 0) :
       campo('explicacao', 'Explicação', 3) +
       '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' + campo('fundamento', 'Fundamento / dispositivo', 0) + campo('frase', 'Frase corrigida / conceito-chave', 0) + '</div>' +
       '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' + campo('exemplo', 'Exemplo prático', 0) + campo('tags', 'Tags', 0) + '</div>') +
@@ -24141,8 +24143,9 @@ Só existem estes formatos:
   BP-E (entendimento): tag mod-matriz · BP-M (memória): tag visual-matriz · Lista de até 3 itens: tags visual-matriz, frente-decoreba.
   Todos entram na Decoreba diária.
 • Verso em 8 campos, nesta ordem (CRAVA → ENTENDE → RODAPÉ):
-  Resposta | Bizu | Aprofundamento | Atenção à prova | Fundamento | PDF Base | PDF Aprimorado | Termos Jurídicos
-  Bizu em letra normal (caixa alta só em siglas e mnemônicos de iniciais).
+  Resposta | Bizu | Cuidado | Aprofundamento | Atenção à prova | Fundamento | PDF Base | PDF Aprimorado | Termos Jurídicos
+  Bizu = associação curta que puxa a resposta (ex.: Caducidade = falha). Cuidado = o rival que a banca troca.
+  Letra normal (caixa alta só em siglas e mnemônicos de iniciais).
   Atenção à prova (o site agrupa por ano): PESO :: n questões · bancas  /  ERRADO :: afirmação :: o certo :: Banca Ano Q123  /  PEGADINHA :: o que a banca fez
 • Linha do TXT: MATÉRIA;TÓPICO;DECOREBA;FRENTE;VERSO;TAGS (quebra de linha = \\n escrito).
 • Caderno de Erros — tipo CADERNO_ERROS.
@@ -29788,6 +29791,10 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
   .fmx-box { border: 1px solid #ECE6D6; border-radius: 10px; padding: 16px 18px; background: #FFFFFF; font-size: calc(16px * var(--l2-zoom, 1)); }
   .fmx-box p + p { margin-top: 6px; }
   .fmx-v .fmx-b { font-weight: 700; }
+  .fmx-tab .o .fmx-o-rot { display: none; }
+  .fmx-box.fmx-cuid { border-left: 3px solid #B3121C; }
+  #fcCardShell .fmx-box.fmx-cuid .fmx-lbl { color: #B3121C !important; }
+  @media (max-width: 760px) { .fmx-tab .o .fmx-o-rot { display: inline; margin-right: 6px; } .fmx-tab .o .fmx-o-rot::after { content: ':'; } }
   .fmx-ent { margin: 0 0 22px; padding: 16px 18px; border: 1px solid #ECE6D6; border-radius: 10px; background: #FFFFFF; }
   .fmx-ent p { font-size: calc(17px * var(--l2-zoom, 1)); line-height: 1.7; }
   .fmx-ent p + p { margin-top: 8px; }
@@ -29917,7 +29924,7 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
   window.fcEhMatriz_ = ehMatriz;
 
   const ROT = [
-    ['resposta', /^(resposta|resumo)$/], ['bizu', /^bizu$/], ['entende', /^(aprofundamento|entende)$/], ['exemplo', /^(exemplo breve|exemplo)$/],
+    ['resposta', /^(resposta|resumo)$/], ['bizu', /^bizu$/], ['entende', /^(aprofundamento|entende)$/], ['cuidado', /^(cuidado|nao confunda)$/], ['exemplo', /^(exemplo breve|exemplo)$/],
     ['atencao', /^(atencao a prova|atencao em prova|atencao)$/], ['aulao', /^aulao$/], ['fundamento', /^fundamento$/],
     ['pdfBase', /^pdf base$/], ['pdfAprimorado', /^pdf aprimorado$/], ['termos', /^(termos juridicos|termos)$/]
   ];
@@ -29995,7 +30002,7 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
       const q = cits.map((x) => x.q ? '<div><span>' + escH(x.s.replace(/\s*Q?\d{5,}\s*$/, '').replace(/\s*\b(19|20)\d{2}\b\s*/, ' ').trim()) + '</span><a href="https://www.tecconcursos.com.br/questoes/' + x.q + '" target="_blank" rel="noopener">Q' + x.q + '</a></div>' : '<div><span>' + escH(x.s) + '</span></div>').join('');
       return '<tr><td class="g ' + (c ? 'c' : 'e') + '">' + (c ? 'CERTO' : 'ERRADO') + '</td>' +
         '<td class="a" data-fmx="atencao:' + i + ':1">' + MK(r[1], c ? '' : 'erro') + '</td>' +
-        '<td class="o"><b>' + (c ? 'Por quê:' : 'O certo é:') + '</b> <span data-fmx="atencao:' + i + ':2">' + MK(r[2] || '', 'certo') + '</span></td>' +
+        '<td class="o"><b class="fmx-o-rot">' + (c ? 'Por quê' : 'O certo é') + '</b><span data-fmx="atencao:' + i + ':2">' + MK(r[2] || '', 'certo') + '</span></td>' +
         '<td class="q">' + q + '</td></tr>';
     };
     /* agrupa por ano */
@@ -30054,7 +30061,14 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
   window.montarHtmlVersoMatrizFC_ = function (c) {
     const v = lerVerso(c && c.verso);
     const sub = [];
-    if (v.bizu) sub.push('<section class="fmx-box"><h3 class="fmx-lbl">Bizu</h3>' + linhas(v.bizu).map((x, i) => U(x, '', '', 'bizu:' + i)).join('') + '</section>');
+    /* (2026-12-09) Bizu = associação/piadinha que puxa a resposta. Cuidado = o rival que a banca troca (antigo "Não confunda" do Bizu).
+       Cartões sem o campo Cuidado: a linha "Não confunda:" do Bizu vai para o quadro Cuidado. */
+    const bzL = linhas(v.bizu).map((x, i) => ({ x, i }));
+    const ncL = v.cuidado ? [] : bzL.filter((o) => /^n[aã]o confunda\s*:/i.test(o.x));
+    const bzS = bzL.filter((o) => ncL.indexOf(o) < 0);
+    if (bzS.length) sub.push('<section class="fmx-box fmx-bizu"><h3 class="fmx-lbl">Bizu</h3>' + bzS.map((o) => U(o.x, '', '', 'bizu:' + o.i)).join('') + '</section>');
+    if (v.cuidado) sub.push('<section class="fmx-box fmx-cuid"><h3 class="fmx-lbl">Cuidado</h3>' + linhas(v.cuidado).map((x, i) => U(x, '', 'neg', 'cuidado:' + i)).join('') + '</section>');
+    else if (ncL.length) sub.push('<section class="fmx-box fmx-cuid"><h3 class="fmx-lbl">Cuidado</h3>' + ncL.map((o) => U(o.x.replace(/^n[aã]o confunda\s*:\s*/i, ''), '', '', 'bizu:' + o.i)).join('') + '</section>');
     if (v.exemplo) sub.push('<section class="fmx-box"><h3 class="fmx-lbl">Exemplo breve</h3>' + linhas(v.exemplo).map((x, i) => U(x, '', '', 'exemplo:' + i)).join('') + '</section>');
     const rap = '<section class="fmx-resp"><h3 class="fmx-lbl">Resposta</h3>' + resposta(v.resposta) + '</section>' +
       (sub.length ? '<div class="fmx-grid">' + sub.join('') + '</div>' : '');
