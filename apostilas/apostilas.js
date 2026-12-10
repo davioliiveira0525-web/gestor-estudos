@@ -159,6 +159,8 @@ html.dark .ap-status.ok { background: #EEF1F7; color: #0B0D13; }
 .ap-pl-st.rit { background: var(--lu-sup); color: var(--lu-txt); border: 1px solid var(--lu-borda); }
 .ap-pl-st.atr { background: rgba(245,34,45,.16); color: #F5222D; }
 .ap-pl-st.neu { background: var(--lu-sup); color: var(--lu-txt2); border: 1px solid var(--lu-borda); }
+.ap-pl-pdf { font-size: 12.5px; color: var(--lu-txt3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: -4px; }
+.ap-pl-pdf b { color: var(--lu-txt2); font-weight: 600; }
 .ap-pl-faixa { flex: 1; min-width: 160px; font-size: 13.5px; color: var(--lu-txt2); }
 .ap-pl-faixa b { color: var(--lu-txt); font-variant-numeric: tabular-nums; }
 .ap-pl-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
@@ -586,7 +588,7 @@ html.dark .ap-status.ok { background: #EEF1F7; color: #0B0D13; }
     if (carregandoDocs) return carregandoDocs;
     docsEm = agora();
     carregandoDocs = (async () => {
-      try { const d = await window.LeitorPDF.documentosSalvos(); if (d) DOCS = d; } catch (e) { /* sem conexão */ }
+      try { const d = await window.LeitorPDF.documentosSalvos(); if (d) { DOCS = d; tentar(seguirPdfLido); } } catch (e) { /* sem conexão */ }
       finally { carregandoDocs = null; }
       redesenhar();
     })();
@@ -661,6 +663,44 @@ html.dark .ap-status.ok { background: #EEF1F7; color: #0B0D13; }
       }
     }
     if (marcou) gravar();
+  }
+
+  /* (10/12, pedido do Cruz) SEGUE O PDF QUE VOCÊ ESTÁ LENDO.
+   * Se a apostila está vinculada a um PDF (ex.: o original) mas você abriu outro PDF da mesma apostila
+   * direto pela pasta (ex.: a Apostila aprimorada) e leu nele depois, a leitura de hoje passa sozinha
+   * a usar esse PDF: progresso, tempo e grifos aparecem no painel. Nada é apagado: o progresso do PDF
+   * anterior fica guardado, e o botão "Trocar PDF" do painel desfaz a troca quando quiser. */
+  let avisoSeguir = 0;
+  function seguirPdfLido() {
+    if (!DOCS || !Object.keys(DOCS).length) return 0;
+    const porAp = {};
+    const add = (chave, docId, c, nome) => { if (!chave || !docId) return; const l = porAp[chave] || (porAp[chave] = []); if (!l.some((x) => x.docId === docId)) l.push({ docId, c, nome }); };
+    /* só apostila aprimorada / PDF original / PDF sem tipo — bizuário, matriz, caderno TEC e resumão não substituem a leitura */
+    Object.values(C.arquivos).forEach((e) => { if (e && e.ap && ehPdf(e.n) && (e.tipo in ORD_TIPO)) add(e.ap, idDoc(e.c), e.c, e.n); });
+    /* PDFs que você mesmo adicionou ao leitor, marcados com a matéria e o tópico da apostila */
+    const lista = apostilas().slice(); leiturasDeHoje().forEach((x) => { if (!lista.some((a) => a.chave === x.ap.chave)) lista.push(x.ap); });
+    Object.values(DOCS).forEach((d) => {
+      if (!d || d.excluido || !d.docId || /^dd-/.test(d.docId) || !d.topico) return;
+      const ap = lista.find((a) => norm(a.nome) === norm(d.topico) && (!d.materia || norm(a.materia) === norm(d.materia)));
+      if (ap) add(ap.chave, d.docId, null, d.nome || d.docId);
+    });
+    const trocas = [];
+    Object.keys(porAp).forEach((chave) => {
+      const ap = lista.find((a) => a.chave === chave); if (!ap) return;
+      const v = vinculoDe(ap); if (!v) return;
+      const manual = C.vinculos[chave] && !C.vinculos[chave].del ? C.vinculos[chave] : null;
+      const base = Math.max(prog(v.docId).ultima || 0, manual ? Number(manual.em || 0) : 0);
+      let melhor = null, ult = base;
+      porAp[chave].forEach((x) => { if (x.docId === v.docId) return; const u = prog(x.docId).ultima || 0; if (u > ult) { ult = u; melhor = x; } });
+      if (!melhor) return;
+      C.vinculos[chave] = { docId: melhor.docId, c: melhor.c, nome: melhor.nome, em: agora(), seguiu: v.docId };
+      trocas.push(melhor.nome);
+    });
+    if (trocas.length) {
+      gravar();
+      if (agora() - avisoSeguir > 5000) { avisoSeguir = agora(); aviso('Leitura de hoje agora usa o PDF que você está lendo: ' + trocas.join(' · '), 6000); }
+    }
+    return trocas.length;
   }
 
   /* ------------------------------------------------------------------ abrir a leitura */
@@ -783,7 +823,7 @@ html.dark .ap-status.ok { background: #EEF1F7; color: #0B0D13; }
     let h = '';
     if (atual) h += '<div class="ap-opc"><div><b>Vinculado agora: ' + esc(atual.nome || atual.docId) + '</b><small>' + (atual.c ? esc(atual.c.slice(0, -1).join(' › ')) : 'arquivo da sua conta') + '</small></div><button type="button" class="ap-btn sm" data-sel-tirar="1">Desvincular</button></div>';
     h += '<div class="ap-cat"><h3>Pasta Dedicação Delta<span>' + (C.analiseEm ? Object.values(C.arquivos).filter((e) => ehPdf(e.n)).length + ' PDFs' : 'ainda não analisada') + '</span></h3></div>';
-    h += pdfs.length ? pdfs.map(({ e }) => '<div class="ap-opc"><div><b>' + esc(e.n) + '</b><small>' + esc(e.c.slice(0, -1).join(' › ') || 'raiz') + (e.pg ? ' · ' + e.pg + ' págs.' : '') + (e.ap === ap.chave ? ' · identificado para este tópico' : '') + '</small></div><button type="button" class="ap-btn sm' + (e.ap === ap.chave ? ' pri' : '') + '" data-sel-arq="' + esc(fidDe(e.c)) + '">Usar este</button></div>').join('') : '<div class="ap-vazio">Nenhum PDF da pasta' + (q ? ' com esse nome' : ' catalogado ainda: conecte a pasta na aba Apostilas') + '.</div>';
+    h += pdfs.length ? pdfs.map(({ e }) => '<div class="ap-opc"><div><b>' + esc(e.n) + '</b><small>' + esc(e.c.slice(0, -1).join(' › ') || 'raiz') + (e.pg ? ' · ' + e.pg + ' págs.' : '') + (e.ap === ap.chave ? ' · identificado para este tópico' : '') + (() => { const pr = prog(idDoc(e.c)); return pr.max ? ' · <b>você leu até a pág. ' + pr.max + '</b>' : ''; })() + '</small></div><button type="button" class="ap-btn sm' + (e.ap === ap.chave ? ' pri' : '') + '" data-sel-arq="' + esc(fidDe(e.c)) + '">Usar este</button></div>').join('') : '<div class="ap-vazio">Nenhum PDF da pasta' + (q ? ' com esse nome' : ' catalogado ainda: conecte a pasta na aba Apostilas') + '.</div>';
     const docs = Object.values(DOCS).filter((d) => d && !d.excluido && d.docId && !/^dd-/.test(d.docId) && (!q || norm([d.nome, d.topico].join(' ')).includes(q))).slice(0, 20);
     if (docs.length) h += '<div class="ap-cat"><h3>Biblioteca do leitor<span>' + docs.length + '</span></h3></div>' + docs.map((d) => '<div class="ap-opc"><div><b>' + esc(d.nome || d.docId) + '</b><small>' + esc([d.materia, d.topico].filter(Boolean).join(' · ') || 'PDF adicionado por você') + '</small></div><button type="button" class="ap-btn sm" data-sel-doc="' + esc(d.docId) + '">Usar este</button></div>').join('');
     h += '<div class="ap-opc"><div><b>Escolher um PDF deste aparelho</b><small>Fica salvo na sua conta e abre em qualquer aparelho</small></div><button type="button" class="ap-btn sm" data-sel-local="1">Escolher arquivo</button></div>';
@@ -953,7 +993,10 @@ html.dark .ap-status.ok { background: #EEF1F7; color: #0B0D13; }
     return '<div class="ap-pl">' +
       '<div class="ap-pl-top"><span class="ap-pl-st ' + x.sit.cl + '">' + x.sit.txt + '</span>' +
         '<span class="ap-pl-faixa">Meta de hoje: <b>pág. ' + x.ini + ' a ' + x.fim + '</b>' + (x.mapeado ? ' do PDF' : '') + '</span>' +
-        '<button type="button" class="ap-btn pri sm" data-ap-ler="' + esc(ap.chave) + '">' + ico('play', 13) + rot + '</button></div>' +
+        '<button type="button" class="ap-btn pri sm" data-ap-ler="' + esc(ap.chave) + '">' + ico('play', 13) + rot + '</button>' +
+        /* (10/12) trocar o PDF da leitura sem sair do cronograma */
+        '<button type="button" class="ap-btn sm" data-ap-vincular="' + esc(ap.chave) + '" title="Escolher outro PDF para esta leitura (ex.: Apostila aprimorada no lugar do original)">' + ico('link', 13) + 'Trocar PDF</button></div>' +
+      '<div class="ap-pl-pdf" title="' + esc(v.nome || v.docId) + '">PDF em uso: <b>' + esc(v.nome || v.docId) + '</b>' + (C.vinculos[ap.chave] && C.vinculos[ap.chave].seguiu ? ' · trocado sozinho porque é o que você está lendo' : '') + '</div>' +
       '<div class="ap-pl-grid">' +
         tile('Meta de hoje', x.meta + ' pág.', '') +
         tile('Já li', x.lidas + ' pág. · ' + Math.round(x.pct) + '%', x.esperado != null && x.sit.cl !== 'ok' ? 'o plano previa ' + x.esperado + ' até agora' : '', '<div class="ap-barra' + (x.sit.cl === 'ok' ? ' ok' : '') + '"><i style="width:' + Math.min(100, x.pct).toFixed(1) + '%"></i></div>') +
