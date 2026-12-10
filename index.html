@@ -29792,6 +29792,9 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
   .fmx-box p + p { margin-top: 6px; }
   .fmx-v .fmx-b { font-weight: 700; }
   .fmx-tab .o .fmx-o-rot { display: none; }
+  /* Bizu: 1ª linha = a associação para decorar (destaque); as seguintes = explicação breve */
+  .fmx-box.fmx-bizu p:first-of-type { font-weight: 700; font-size: calc(18px * var(--l2-zoom, 1)); color: #1A1A1A; }
+  .fmx-box.fmx-bizu p + p { margin-top: 8px; color: #4A4A4A; }
   .fmx-box.fmx-cuid { border-left: 3px solid #B3121C; }
   #fcCardShell .fmx-box.fmx-cuid .fmx-lbl { color: #B3121C !important; }
   @media (max-width: 760px) { .fmx-tab .o .fmx-o-rot { display: inline; margin-right: 6px; } .fmx-tab .o .fmx-o-rot::after { content: ':'; } }
