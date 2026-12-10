@@ -40,6 +40,9 @@
     const st = document.createElement('style');
     st.id = 'fcLimiteCss';
     st.textContent = [
+      /* (10/12) CORREÇÃO: o "display:flex" abaixo vencia o atributo hidden, e a etiqueta "Tempo acabando −15 s"
+         ficava na tela o tempo todo, em todas as abas, mesmo sem cartão aberto. Escondido = escondido, sempre. */
+      '#fcLimiteContagem[hidden],.l2s-relogio .lim[hidden],.fc-lim-mob[hidden],#fcLimiteAviso[hidden]{display:none !important}',
       /* etiqueta fixa no topo da tela (só quando nenhum relógio fixo está visível) */
       '#fcLimiteContagem{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:99980;display:flex;align-items:center;gap:8px;',
       'padding:6px 16px;border-radius:999px;background:#B3121C;color:#fff;font-weight:800;font-size:15px;font-family:Arial,system-ui,sans-serif;',
@@ -111,7 +114,11 @@
     return e;
   }
   /* mostra (resta = número) ou esconde (resta = null) o alerta em todos os lugares */
+  let ultimoAlerta = null;
   function mostrarAlerta(resta) {
+    /* (10/12) fora do cartão não mexe no DOM a cada 250 ms: só quando o estado muda */
+    if (resta == null && ultimoAlerta == null) return;
+    ultimoAlerta = resta;
     const cab = celulaCabecalho();
     const mob = etiquetaCelular();
     const fixa = contagemEl();
@@ -195,8 +202,9 @@
   /* ---------- relógio ---------- */
   let disparadoPara = null; /* chave do cartão já derrubado, para não disparar duas vezes */
   function tique() {
-    botao();
+    if (document.hidden) return;
     const c = cfg();
+    if (playerNaTela()) botao();
     const S = sessao();
     const card = S && S.cardAtual;
     if (!c.ativo || !card || !playerNaTela()) { mostrarAlerta(null); return; }

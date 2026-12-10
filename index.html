@@ -4868,12 +4868,14 @@
       }
       const d = data instanceof Date ? data : new Date(data);
       if (isNaN(d.getTime())) return '';
-      const partes = new Intl.DateTimeFormat('en-CA', {
+      /* (10/12) o formatador é criado uma vez só: criar um novo a cada chamada (milhares por carga) travava a página por segundos */
+      const fmt = formatarDataYMD_.fmt || (formatarDataYMD_.fmt = new Intl.DateTimeFormat('en-CA', {
         timeZone: 'America/Sao_Paulo',
         year: 'numeric',
         month: '2-digit',
         day: '2-digit'
-      }).formatToParts(d);
+      }));
+      const partes = fmt.formatToParts(d);
       const y = partes.find(p => p.type === 'year').value;
       const m = partes.find(p => p.type === 'month').value;
       const day = partes.find(p => p.type === 'day').value;
@@ -14402,9 +14404,10 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
     }
 
     function agMinutosAgora_() {
-      const partes = new Intl.DateTimeFormat('en-GB', {
+      const fmt = agMinutosAgora_.fmt || (agMinutosAgora_.fmt = new Intl.DateTimeFormat('en-GB', {
         timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', hour12: false
-      }).formatToParts(new Date());
+      }));
+      const partes = fmt.formatToParts(new Date());
       const h = Number(partes.find(p => p.type === 'hour').value) % 24;
       const m = Number(partes.find(p => p.type === 'minute').value);
       return h * 60 + m;
@@ -16820,7 +16823,14 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
       return { total, concluidos, pendentes, semBase, comBase, progresso, restante };
     }
 
+    /* (10/12) o selo é só um número: as chamadas seguidas (a cada render do cronograma) viram UMA só, logo depois.
+       * Antes cada chamada refazia a lista inteira de tópicos (~0,7 s) e travava a página ao abrir. */
+    var timerBadgeCP_ = null;
     function atualizarBadgeCartoesPendentes_() {
+      if (timerBadgeCP_) return;
+      timerBadgeCP_ = setTimeout(() => { timerBadgeCP_ = null; try { atualizarBadgeCartoesPendentesAgora_(); } catch (e) { /* ignora */ } }, 600);
+    }
+    function atualizarBadgeCartoesPendentesAgora_() {
       const badge = document.getElementById('badgeSubnavCartoesPendentes');
       if (!badge) return;
       const ind = obterIndicadoresCartoesPendentes_(montarSituacaoCartoesPendentes_());
@@ -18115,6 +18125,13 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
   function celulaExigida(st, n, p) {
     return Number(st.paginas || 0) === 0 ? true : cotaCelula(st, n, p) > 0;
   }
+  /* (10/12, pedido do Cruz) A LEI SECA NÃO SEGURA A TEORIA.
+   * A lei seca da meta (ex.: "CPP – arts. 63 a 91", sem páginas) continua com a própria marcação em cada parte,
+   * mas não impede a parte da leitura nem a meta de ficarem concluídas. Era isso que fazia o cronograma voltar
+   * para "Parte 2 · pág. 35 a 67" de Jurisdição e Competência mesmo com as 98 páginas já lidas. */
+  function celulaBloqueia(st, n, p) {
+    return st.categoria !== 'LEI_SECA' && celulaExigida(st, n, p);
+  }
 
   function normalizarPartesPorPdf(m) {
     if (!Array.isArray(m.subtopicos) || m.subtopicos.length === 0) m.subtopicos = gerarSubtopicosPadraoDaMeta_(m.topico, m.paginasTotal);
@@ -18187,7 +18204,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
       let minData = '';
       let algum = false;
       m.subtopicos.forEach((st) => {
-        if (!celulaExigida(st, n, p)) return;
+        if (!celulaBloqueia(st, n, p)) return;
         const cel = st.partesStatus[p];
         if (!cel.concluida) { todas = false; return; }
         algum = true;
@@ -18200,11 +18217,11 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
       else if (!pt.dataInicio) pt.dataInicio = minData || '';
     });
     m.partesConcluidas = m.detalhesPartes.filter((p) => p.concluida).length;
-    const completa = m.partesConcluidas >= n && m.subtopicos.every((s) => s.concluido);
+    const completa = m.partesConcluidas >= n && m.subtopicos.every((s) => s.concluido || s.categoria === 'LEI_SECA');
     const alguem = m.subtopicos.some((st) => st.partesStatus.some((c, p) => c.concluida && celulaExigida(st, n, p)));
     m.status = completa ? 'Concluído' : (alguem ? 'Em Andamento' : 'Pendente');
     if (completa) {
-      const datas = m.subtopicos.map((s) => s.dataConclusao).filter(Boolean).sort();
+      const datas = m.subtopicos.filter((s) => s.categoria !== 'LEI_SECA').map((s) => s.dataConclusao).filter(Boolean).sort();
       if (datas.length) m.dataConclusao = datas[datas.length - 1];
       /* sem data registrada, fica sem data (antes virava "ontem" e criava atividade que não existiu) */
     } else {
@@ -19411,7 +19428,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
   function celulasPendentesDoSlot(m, p) {
     const out = [];
     m.subtopicos.forEach((st, i) => {
-      if (celulaExigida(st, m.totalPartes, p) && !(st.partesStatus[p] && st.partesStatus[p].concluida)) out.push({ i, st });
+      if (celulaBloqueia(st, m.totalPartes, p) && !(st.partesStatus[p] && st.partesStatus[p].concluida)) out.push({ i, st });
     });
     return out;
   }
@@ -19420,7 +19437,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
     let todas = true;
     let ult = '';
     m.subtopicos.forEach((st) => {
-      if (!celulaExigida(st, m.totalPartes, p)) return;
+      if (!celulaBloqueia(st, m.totalPartes, p)) return;
       const c = st.partesStatus[p];
       if (!c || !c.concluida) todas = false; else if (c.data && c.data > ult) ult = c.data;
     });
@@ -19504,6 +19521,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
   window.fcxPlanoDeHoje = planoDeHoje;
   window.fcxCotaCelula = cotaCelula;
   window.fcxCelulaExigida = celulaExigida;
+  window.fcxCelulaBloqueia = celulaBloqueia;
 
   /* Reorganização só por decisão do usuário, quando há atraso:
      a atividade atrasada mais antiga passa a ser a de hoje e as demais atividades abertas acompanham o mesmo deslocamento. */
@@ -25468,7 +25486,9 @@ O banco recusa qualquer cartão fora deste padrão.`;
   const exigida = (st, n, p) => (typeof window.fcxCelulaExigida === 'function' ? !!window.fcxCelulaExigida(st, n, p) : true);
   const ini = (st, n, p) => { let a = 1; for (let j = 0; j < p; j++) a += cota(st, n, j); return a; };
   const feitaCel = (st, p) => !!(st.partesStatus && st.partesStatus[p] && st.partesStatus[p].concluida);
-  const parteFeita = (m, p) => (m.subtopicos || []).every((st) => !exigida(st, m.totalPartes, p) || feitaCel(st, p));
+  /* (10/12) lei seca pendente não segura a parte da leitura */
+  const bloqueia = (st, n, p) => (typeof window.fcxCelulaBloqueia === 'function' ? !!window.fcxCelulaBloqueia(st, n, p) : exigida(st, n, p));
+  const parteFeita = (m, p) => (m.subtopicos || []).every((st) => !bloqueia(st, m.totalPartes, p) || feitaCel(st, p));
   const dataParte = (m, p) => { const pt = (m.detalhesPartes || [])[p] || {}; return pt.dataPlanejada || pt.dataPrevistaParte || ''; };
 
   let editando = false, rascunho = null, blocoSel = null;
@@ -31082,6 +31102,6 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
 <!-- CENTRAL DO DIA (08/12/2026): entrada da Folha em Branco (Matéria do dia, Revisões, Acompanhamento) -->
 <script src="folha/central.js" defer></script>
 <!-- LIMITE DE TEMPO POR CARTÃO (09/12/2026; alerta obrigatório 10/12/2026): 45 s por cartão; alerta −15 s aos 30 s, fixo no relógio do cabeçalho; no fim, vai para Repetir -->
-<script src="cartoes/limite.js?v=20261210" defer></script>
+<script src="cartoes/limite.js?v=20261210b" defer></script>
 </body>
 </html>
