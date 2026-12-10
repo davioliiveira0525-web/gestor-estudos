@@ -9,6 +9,11 @@
  *  - Cronômetro inteligente flutuante (conta só com interação; pausa sozinho)
  *  - Salva tudo no aparelho (IndexedDB) e na nuvem (Supabase: tabela leitor_documentos
  *    + bucket privado leitor-pdfs), com mescla por item entre aparelhos.
+ * (10/12/2026) Grifo por palavra inteira (letra só como opção ou com Alt); clique esquerdo em cima
+ *    da marcação apaga (opções no botão direito); espessura do sublinhado/ondulado/tachado/caneta
+ *    configurável; links do PDF clicáveis (TEC e sumário); aba Revisões (Resumos de revisão achados
+ *    no PDF + trechos marcados para revisar); aba Salvos (recortes de tabelas e regras para revisar
+ *    e imprimir só o que foi salvo).
  * API: window.LeitorPDF.abrir({...}), window.LeitorPDF.biblioteca()
  * ===================================================================== */
 (function () {
@@ -24,7 +29,9 @@
   /* ------------------------------------------------------------------ utilidades */
   const $ = (sel, el) => (el || document).querySelector(sel);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const SHY = '\u00ad';
+  const semShy = (s) => String(s == null ? '' : s).replace(/\u00ad/g, '');
+  const norm = (s) => semShy(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const slug = (s) => norm(s).replace(/\.pdf$/i, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 140);
   const agora = () => Date.now();
   const uid8 = () => Math.random().toString(36).slice(2, 10) + agora().toString(36).slice(-4);
@@ -68,7 +75,10 @@
     borracha: '<path d="M7 21h10"/><path d="M4 15l9-11 7 6-8 10H8z"/>', marcador: '<path d="M6 3h12v18l-6-4-6 4z"/>', buscar: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
     relogio: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>', fechar: '<path d="M6 6l12 12M18 6L6 18"/>', lixo: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
     nuvem: '<path d="M7 18a5 5 0 01-.5-9.97A6 6 0 0118 9a4 4 0 01-1 9z"/>', livro: '<path d="M4 4h6a3 3 0 013 3v13a2 2 0 00-2-2H4zM20 4h-6a3 3 0 00-3 3v13a2 2 0 012-2h7z"/>',
-    upload: '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>', pausa: '<path d="M9 5v14M15 5v14"/>', play: '<path d="M7 4l13 8-13 8z"/>', foco: '<circle cx="12" cy="12" r="3"/><path d="M3 12h3M18 12h3M12 3v3M12 18v3"/>'
+    upload: '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>', revisar: '<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',
+    recorte: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/>',
+    salvos: '<path d="M6 3h12v18l-6-4-6 4z"/><path d="M9 8h6M9 11h6"/>', imprimir: '<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>',
+    olho: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', pausa: '<path d="M9 5v14M15 5v14"/>', play: '<path d="M7 4l13 8-13 8z"/>', foco: '<circle cx="12" cy="12" r="3"/><path d="M3 12h3M18 12h3M12 3v3M12 18v3"/>'
   };
   const ico = (n, s) => '<svg viewBox="0 0 24 24" width="' + (s || 18) + '" height="' + (s || 18) + '" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (IC[n] || '') + '</svg>';
 
@@ -78,12 +88,18 @@
   const TIPOS = {
     grifo: { nome: 'Grifo', ic: 'grifo', texto: true }, sublinhado: { nome: 'Sublinhado', ic: 'sub', texto: true },
     ondulado: { nome: 'Ondulado', ic: 'ond', texto: true }, tachado: { nome: 'Tachado', ic: 'tachado', texto: true },
-    nota: { nome: 'Nota', ic: 'nota' }, texto: { nome: 'Caixa de texto', ic: 'texto' }, caneta: { nome: 'Caneta', ic: 'caneta' }
+    nota: { nome: 'Nota', ic: 'nota' }, texto: { nome: 'Caixa de texto', ic: 'texto' }, caneta: { nome: 'Caneta', ic: 'caneta' },
+    revisao: { nome: 'Revisar', ic: 'revisar', interno: true }, recorte: { nome: 'Salvo', ic: 'recorte', interno: true }
   };
+  /* espessura (pontos do PDF a 100%; acompanha o zoom) — sublinhado, ondulado, tachado e caneta */
+  const ESPESSURAS = [[1.5, 'Fina'], [2.5, 'Média'], [3.5, 'Grossa'], [5, 'Extra']];
+  const TEM_ESP = { sublinhado: 1, ondulado: 1, tachado: 1, caneta: 1 };
+  const ESP_PADRAO = { sublinhado: 3.5, ondulado: 2.5, tachado: 2.5, caneta: 2.5 };
+  const espDe = (a) => Number(a && a.esp) || ESP_PADRAO[a && a.tipo] || 2;
   const SLOTS_PADRAO = [
     { tipo: 'grifo', cor: '#FFE14D', op: 0.45 }, { tipo: 'grifo', cor: '#7CE08A', op: 0.45 }, { tipo: 'grifo', cor: '#6EC1FF', op: 0.45 },
-    { tipo: 'grifo', cor: '#FF6B6B', op: 0.40 }, { tipo: 'sublinhado', cor: '#DC1C28', op: 1 }, { tipo: 'ondulado', cor: '#1E6FD9', op: 1 },
-    { tipo: 'tachado', cor: '#DC1C28', op: 1 }, { tipo: 'nota', cor: '#FFE14D', op: 1 }, { tipo: 'caneta', cor: '#DC1C28', op: 1 }
+    { tipo: 'grifo', cor: '#FF6B6B', op: 0.40 }, { tipo: 'sublinhado', cor: '#DC1C28', op: 1, esp: 3.5 }, { tipo: 'ondulado', cor: '#1E6FD9', op: 1, esp: 2.5 },
+    { tipo: 'tachado', cor: '#DC1C28', op: 1, esp: 2.5 }, { tipo: 'nota', cor: '#FFE14D', op: 1 }, { tipo: 'caneta', cor: '#DC1C28', op: 1, esp: 2.5 }
   ];
   /* ações e teclas (formato "Ctrl+Shift+Z"; dígitos do teclado numérico valem como os de cima) */
   const ACOES = [
@@ -92,6 +108,7 @@
     ['slot4', 'Marcação 4', ['4', 'Alt+4']], ['slot5', 'Marcação 5', ['5', 'Alt+5']], ['slot6', 'Marcação 6', ['6', 'Alt+6']],
     ['slot7', 'Marcação 7', ['7', 'Alt+7']], ['slot8', 'Marcação 8', ['8', 'Alt+8']], ['slot9', 'Marcação 9', ['9', 'Alt+9']],
     ['selecao', 'Seleção de texto (sem ferramenta)', ['0', 'Alt+0']], ['caixaTexto', 'Caixa de texto', ['T']], ['borracha', 'Borracha', ['E']],
+    ['revisar', 'Marcar o trecho selecionado para revisar', ['R']], ['recortar', 'Salvar uma área (tabela, regra, quadro)', ['S']],
     ['g', 'Edição'],
     ['desfazer', 'Desfazer', ['Ctrl+Z']], ['refazer', 'Refazer', ['Ctrl+Shift+Z', 'Ctrl+Y']],
     ['apagar', 'Remover a marcação selecionada', ['Delete', 'Backspace']], ['observacao', 'Observação na marcação selecionada', ['O']],
@@ -105,11 +122,11 @@
     ['g', 'Visualização'],
     ['zoomMais', 'Aumentar zoom', ['Ctrl+=', 'Ctrl++', '+']], ['zoomMenos', 'Diminuir zoom', ['Ctrl+-', '-']], ['ajustarLargura', 'Ajustar à largura', ['Ctrl+0', 'W']],
     ['telaCheia', 'Tela cheia', ['F', 'Ctrl+Shift+F']], ['barraLateral', 'Barra lateral', ['F7']], ['barraFerramentas', 'Barra de ferramentas', ['F6']],
-    ['buscar', 'Buscar no documento', ['Ctrl+F', '/']], ['cronometro', 'Pausar/retomar o cronômetro', ['P']], ['mostrarCronometro', 'Mostrar/ocultar o cronômetro', ['Shift+P']],
+    ['buscar', 'Buscar no documento', ['Ctrl+F', '/']], ['abaRevisoes', 'Abrir as revisões', ['Shift+R']], ['abaSalvos', 'Abrir os salvos', ['Shift+S']], ['cronometro', 'Pausar/retomar o cronômetro', ['P']], ['mostrarCronometro', 'Mostrar/ocultar o cronômetro', ['Shift+P']],
     ['atalhos', 'Configurar atalhos', ['F1', 'Shift+?']], ['fechar', 'Fechar o leitor', ['Ctrl+Q']]
   ];
   const ATALHOS_PADRAO = {}; ACOES.forEach((a) => { if (a[0] !== 'g') ATALHOS_PADRAO[a[0]] = a[2].slice(); });
-  const CFG_PADRAO = { atalhos: ATALHOS_PADRAO, slots: SLOTS_PADRAO, timer: { x: null, y: null, ocioso: 90, visivel: true }, ts: 0 };
+  const CFG_PADRAO = { atalhos: ATALHOS_PADRAO, slots: SLOTS_PADRAO, timer: { x: null, y: null, ocioso: 90, visivel: true }, grifo: { modo: 'palavra' }, clique: 'apagar', ts: 0 };
 
   /* ------------------------------------------------------------------ IndexedDB (aparelho) */
   const IDB = 'leitor-pdf-v1';
@@ -196,6 +213,8 @@
     r.atalhos = Object.assign({}, ATALHOS_PADRAO, (c && c.atalhos) || {});
     r.slots = SLOTS_PADRAO.map((s, i) => Object.assign({}, s, ((c && c.slots) || [])[i] || {}));
     r.timer = Object.assign({}, CFG_PADRAO.timer, (c && c.timer) || {});
+    r.grifo = Object.assign({}, CFG_PADRAO.grifo, (c && c.grifo) || {});
+    if (r.clique !== 'opcoes') r.clique = 'apagar';
     return r;
   }
   async function carregarCfg() {
@@ -234,8 +253,8 @@
   .lpdf-corpo{flex:1;display:flex;min-height:0;position:relative}
   .lpdf-lado{width:300px;flex:none;background:#1b1e24;border-right:1px solid #2f333b;display:flex;flex-direction:column;min-height:0}
   .lpdf-lado[hidden]{display:none}
-  .lpdf-abas{display:flex;border-bottom:1px solid #2f333b}
-  .lpdf-abas button{all:unset;flex:1;text-align:center;padding:10px 4px;font-size:12px;color:#9aa2b1;cursor:pointer;font-weight:700}
+  .lpdf-abas{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid #2f333b}
+  .lpdf-abas button{all:unset;text-align:center;padding:8px 2px;font-size:12px;color:#9aa2b1;cursor:pointer;font-weight:700}
   .lpdf-abas button[aria-selected="true"]{color:#fff;box-shadow:inset 0 -2px 0 #DC1C28}
   .lpdf-lista{flex:1;overflow:auto;padding:8px}
   .lpdf-item{display:block;width:100%;text-align:left;border:1px solid #2f333b;border-radius:8px;padding:8px 10px;margin-bottom:6px;background:#20242b;color:#e1e4ea;cursor:pointer;font-size:12.5px;line-height:1.35}
@@ -254,9 +273,33 @@
   .lpdf-a{position:absolute;pointer-events:none}
   .lpdf-a.grifo{mix-blend-mode:multiply;border-radius:2px}
   .lpdf-a.sel{outline:2px dashed #DC1C28;outline-offset:1px}
-  .lpdf-a.tachado:after{content:"";position:absolute;left:0;right:0;top:52%;border-top:2px solid var(--c)}
-  .lpdf-a.sublinhado{border-bottom:2px solid var(--c)}
-  .lpdf-a.ondulado{background-repeat:repeat-x;background-position:0 100%;background-size:8px 4px}
+  .lpdf-a.tachado:after{content:"";position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);border-top:calc(var(--z,1) * var(--e,2) * 1px) solid var(--c)}
+  .lpdf-a.sublinhado{border-bottom:calc(var(--z,1) * var(--e,2) * 1px) solid var(--c)}
+  .lpdf-a.ondulado{background-repeat:repeat-x;background-position:0 100%;background-size:calc(var(--z,1) * (5px + var(--e,2) * 2px)) calc(var(--z,1) * (2px + var(--e,2) * 1.4px));bottom:auto}
+  .lpdf-links{position:absolute;inset:0;z-index:3;pointer-events:none}
+  .lpdf-link{position:absolute;pointer-events:auto;cursor:pointer;border-radius:2px}
+  .lpdf-link:hover{background:rgba(37,99,168,.16);outline:1px solid rgba(37,99,168,.55)}
+  .lpdf.desenho .lpdf-link,.lpdf.borracha .lpdf-link{pointer-events:none}
+  .lpdf-rev{position:absolute;width:calc(var(--z,1) * 3px);background:#F59E0B;border-radius:2px;pointer-events:none;z-index:1}
+  .lpdf-revtag,.lpdf-saltag{position:absolute;pointer-events:auto;cursor:pointer;font:700 9.5px/1 Arial,sans-serif;letter-spacing:.06em;padding:3px 5px;border-radius:4px;color:#fff;z-index:3;transform:translate(-100%,-15%);box-shadow:0 1px 3px rgba(0,0,0,.35);white-space:nowrap}
+  .lpdf-revtag{background:#D97706;transform:translate(0,-10%);font-size:8.5px;padding:3px 4px}
+  .lpdf-saltag{background:#2563a8;transform:translate(0,-100%)}
+  .lpdf-revtag.sel,.lpdf-saltag.sel{outline:2px dashed #DC1C28;outline-offset:2px}
+  .lpdf-rec{position:absolute;border:1px dashed rgba(37,99,168,.55);border-radius:3px;pointer-events:none;z-index:1}
+  .lpdf-rec.vivo{border:2px dashed #2563a8;background:rgba(37,99,168,.08)}
+  .lpdf-thumb{display:block;max-width:100%;margin-top:6px;border-radius:4px;background:#fff;border:1px solid #2f333b}
+  .lpdf-grp{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#8b93a3;margin:10px 2px 6px;font-weight:700}
+  .lpdf-acoes{display:flex;gap:6px;flex-wrap:wrap;padding:8px 8px 0}
+  .lpdf-item .lpdf-x{float:right;margin:-2px -4px 0 6px;color:#8b93a3;border-radius:5px;padding:2px}
+  .lpdf-item .lpdf-x:hover{color:#fff;background:#3a404b}
+  .lpdf-item.feito{opacity:.6}
+  .lpdf-salvos{position:fixed;inset:0;z-index:9965;background:#2a2d33;overflow:auto;padding:0 12px 40px}
+  .lpdf-salvos[hidden]{display:none}
+  .lpdf-salvos header{position:sticky;top:0;display:flex;align-items:center;gap:8px;padding:10px 4px;background:#15171c;margin:0 -12px 16px;padding-left:16px;padding-right:16px;z-index:2}
+  .lpdf-salvos header h2{flex:1;margin:0;font-size:16px}
+  .lpdf-salvo{max-width:900px;margin:0 auto 22px;background:#fff;color:#111;border-radius:6px;padding:12px 14px;box-shadow:0 2px 10px rgba(0,0,0,.45)}
+  .lpdf-salvo small{display:block;color:#555;font:12px Arial,sans-serif;margin-bottom:6px}
+  .lpdf-salvo img{display:block;width:100%;height:auto}
   .lpdf-obs{position:absolute;width:15px;height:15px;border-radius:50%;background:#DC1C28;border:2px solid #fff;pointer-events:auto;cursor:pointer;transform:translate(-30%,-60%);box-shadow:0 1px 3px rgba(0,0,0,.4);z-index:3}
   .lpdf-nota{position:absolute;width:24px;height:24px;transform:translate(-50%,-50%);pointer-events:auto;cursor:pointer;border-radius:5px;display:grid;place-items:center;color:#1b1e24;box-shadow:0 1px 4px rgba(0,0,0,.45);z-index:3}
   .lpdf-nota.sel,.lpdf-caixa.sel{outline:2px dashed #DC1C28;outline-offset:2px}
@@ -316,7 +359,7 @@
   .lpdf-slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
   .lpdf-slot{display:flex;align-items:center;gap:6px;padding:8px;border:1px solid #2f333b;border-radius:9px;background:#20242b;flex-wrap:wrap}
   .lpdf-slot b{width:20px;text-align:center;color:#fff}
-  .lpdf-slot select,.lpdf-dlg input[type=number],.lpdf-dlg input[type=search]{height:30px;border-radius:7px;border:1px solid #3a404b;background:#0f1115;color:#fff;padding:0 6px;font-size:12.5px}
+  .lpdf-slot select,.lpdf-dlg select,.lpdf-dlg input[type=number],.lpdf-dlg input[type=search]{height:30px;border-radius:7px;border:1px solid #3a404b;background:#0f1115;color:#fff;padding:0 6px;font-size:12.5px}
   .lpdf-docs{display:flex;flex-direction:column;gap:6px}
   .lpdf-doc{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid #2f333b;border-radius:10px;background:#20242b}
   .lpdf-doc .lpdf-dtit{flex:1;min-width:0}
@@ -394,7 +437,7 @@
       '</div>' +
       '<div class="lpdf-corpo">' +
         '<aside class="lpdf-lado" id="lpdfLado" hidden><div class="lpdf-abas" role="tablist">' +
-          '<button type="button" role="tab" data-aba="marcacoes">Marcações</button><button type="button" role="tab" data-aba="sumario">Sumário</button><button type="button" role="tab" data-aba="marcadores">Marcadores</button><button type="button" role="tab" data-aba="busca">Busca</button>' +
+          '<button type="button" role="tab" data-aba="marcacoes">Marcações</button><button type="button" role="tab" data-aba="revisoes">Revisões</button><button type="button" role="tab" data-aba="salvos">Salvos</button><button type="button" role="tab" data-aba="sumario">Sumário</button><button type="button" role="tab" data-aba="marcadores">Marcadores</button><button type="button" role="tab" data-aba="busca">Busca</button>' +
         '</div><div id="lpdfLadoCorpo" style="display:flex;flex-direction:column;flex:1;min-height:0"></div></aside>' +
         '<div class="lpdf-vista" id="lpdfVista" tabindex="0"><div class="lpdf-paginas" id="lpdfPaginas"></div></div>' +
       '</div>' +
@@ -420,9 +463,11 @@
         '<span style="color:' + s.cor + ';display:inline-flex">' + ico(t.ic) + '</span><span class="lpdf-num">' + esc(tecla) + '</span></button>';
     });
     h += '<button type="button" class="lpdf-b" data-ferr="texto" aria-pressed="' + (L.ferramenta === 'texto') + '" title="Caixa de texto (T)" aria-label="Caixa de texto">' + ico('texto') + '</button>';
-    h += '<button type="button" class="lpdf-b" data-ferr="borracha" aria-pressed="' + (L.ferramenta === 'borracha') + '" title="Borracha (E)" aria-label="Borracha">' + ico('borracha') + '</button>';
+    h += '<button type="button" class="lpdf-b" data-ferr="borracha" aria-pressed="' + (L.ferramenta === 'borracha') + '" title="Borracha (E) — ou clique em cima do grifo" aria-label="Borracha">' + ico('borracha') + '</button>';
+    h += '<button type="button" class="lpdf-b" data-acao="revisar" title="Marcar o trecho selecionado para revisar (R)" aria-label="Marcar para revisar"><span style="color:#F59E0B;display:inline-flex">' + ico('revisar') + '</span></button>';
+    h += '<button type="button" class="lpdf-b" data-ferr="recorte" aria-pressed="' + (L.ferramenta === 'recorte') + '" title="Salvar uma área: clique na tabela/quadro ou arraste (S)" aria-label="Salvar uma área"><span style="color:#6EC1FF;display:inline-flex">' + ico('recorte') + '</span></button>';
     box.innerHTML = h;
-    L.raiz.classList.toggle('desenho', L.ferramenta === 'caneta' || L.ferramenta === 'nota' || L.ferramenta === 'texto');
+    L.raiz.classList.toggle('desenho', L.ferramenta === 'caneta' || L.ferramenta === 'nota' || L.ferramenta === 'texto' || L.ferramenta === 'recorte');
     L.raiz.classList.toggle('borracha', L.ferramenta === 'borracha');
     const d = L.raiz.querySelector('[data-acao="desfazer"]'), r = L.raiz.querySelector('[data-acao="refazer"]');
     if (d) d.disabled = !L.pilhaDesfazer.length; if (r) r.disabled = !L.pilhaRefazer.length;
@@ -431,7 +476,7 @@
   function definirFerramenta(f, slot) {
     L.ferramenta = f || null; L.slotAtivo = slot == null ? null : slot;
     desenharFerramentas();
-    if (f) status(f === 'borracha' ? 'Borracha: clique na marcação para remover' : f === 'texto' ? 'Clique na página para escrever' : f === 'nota' ? 'Clique na página para colocar a nota' : f === 'caneta' ? 'Desenhe sobre a página' : 'Selecione o texto para marcar');
+    if (f) status(f === 'recorte' ? 'Salvar: clique na tabela ou no quadro, ou arraste a área' : f === 'borracha' ? 'Borracha: clique ou arraste sobre as marcações' : f === 'texto' ? 'Clique na página para escrever' : f === 'nota' ? 'Clique na página para colocar a nota' : f === 'caneta' ? 'Desenhe sobre a página' : 'Selecione o texto para marcar');
     else status('');
   }
 
@@ -526,6 +571,7 @@
       return { n: i + 1, el, renderZoom: 0, canvas: null, texto: null, tarefa: null };
     });
     document.getElementById('lpdfZoom').textContent = Math.round(L.zoom * 100) + '%';
+    L.raiz.style.setProperty('--z', L.zoom);
     if (L.obs) L.obs.disconnect();
     L.obs = new IntersectionObserver((ents) => { ents.forEach((en) => { const pg = L.paginas[Number(en.target.dataset.p) - 1]; pg.visivel = en.isIntersecting; }); agendarRender(); }, { root: L.vista, rootMargin: '150% 0px' });
     L.paginas.forEach((pg) => { L.obs.observe(pg.el); desenharAnotacoesPagina(pg.n); });
@@ -568,9 +614,42 @@
       const fim = document.createElement('div'); fim.className = 'endOfContent'; tl.appendChild(fim);
       if (pg.texto) pg.texto.remove();
       pg.el.insertBefore(tl, pg.el.querySelector('.lpdf-capa')); pg.texto = tl;
+      await desenharLinks(pg, page);
       pg.renderZoom = z; pg.renderando = 0;
       if (L.busca && L.busca.termo) marcarAchadosPagina(pg);
     } catch (e) { pg.renderando = 0; if (!/cancel/i.test(String(e && e.message))) console.warn('[Leitor] render', pg.n, e); }
+  }
+  /* links do PDF (questões do TEC, sumário, referências internas): em %, valem para qualquer zoom */
+  async function desenharLinks(pg, page) {
+    if (pg.links) return;
+    pg.links = true;
+    let anots = [];
+    try { anots = await page.getAnnotations({ intent: 'display' }); } catch (e) { anots = []; }
+    const vp1 = L.vps[pg.n - 1];
+    let h = '';
+    anots.forEach((a, i) => {
+      if (a.subtype !== 'Link' || !a.rect) return;
+      const url = a.url || a.unsafeUrl || '';
+      if (!url && !a.dest) return;
+      const x0 = Math.min(a.rect[0], a.rect[2]), x1 = Math.max(a.rect[0], a.rect[2]), y0 = Math.min(a.rect[1], a.rect[3]), y1 = Math.max(a.rect[1], a.rect[3]);
+      const vb = page.view || [0, 0, vp1.width, vp1.height];
+      const W = vb[2] - vb[0], H = vb[3] - vb[1];
+      const st = 'left:' + ((x0 - vb[0]) / W * 100) + '%;top:' + ((vb[3] - y1) / H * 100) + '%;width:' + ((x1 - x0) / W * 100) + '%;height:' + ((y1 - y0) / H * 100) + '%';
+      if (url && /^(https?:|mailto:)/i.test(url)) h += '<a class="lpdf-link" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer" title="' + esc(/tecconcursos/i.test(url) ? 'Resolver no TEC: ' + url : url) + '" style="' + st + '"></a>';
+      else if (a.dest) { (L.destinos = L.destinos || {})[pg.n + ':' + i] = a.dest; h += '<a class="lpdf-link" href="#" data-dest="' + pg.n + ':' + i + '" title="Ir para a seção" style="' + st + '"></a>'; }
+    });
+    if (!h) return;
+    const box = document.createElement('div'); box.className = 'lpdf-links'; box.innerHTML = h;
+    pg.el.insertBefore(box, pg.el.querySelector('.lpdf-capa'));
+  }
+  async function irDestino(chave) {
+    const d0 = L.destinos && L.destinos[chave]; if (!d0 || !L.pdf) return;
+    try {
+      const d = typeof d0 === 'string' ? await L.pdf.getDestination(d0) : d0; if (!d) return;
+      const idx = typeof d[0] === 'number' ? d[0] : await L.pdf.getPageIndex(d[0]);
+      let fr = 0; const vp1 = L.vps[idx]; if (d[1] && d[1].name === 'XYZ' && d[3] != null && vp1) fr = clamp(1 - Number(d[3]) / vp1.height, 0, 1) - 0.02;
+      irParaPagina(idx + 1, Math.max(0, fr));
+    } catch (e) { console.warn('[Leitor] destino', e); }
   }
   function aplicarZoom(novo, modo) {
     if (!L.pdf) return;
@@ -579,6 +658,7 @@
     L.zoom = clamp(novo, 0.3, 5);
     L.paginas.forEach((pg, i) => { const vp = L.vps[i]; pg.el.style.width = Math.floor(vp.width * L.zoom) + 'px'; pg.el.style.height = Math.floor(vp.height * L.zoom) + 'px'; pg.el.querySelectorAll('.lpdf-caixa').forEach((c) => { c.style.fontSize = (Number(c.dataset.fs || 0.018) * vp.width * L.zoom) + 'px'; }); });
     document.getElementById('lpdfZoom').textContent = Math.round(L.zoom * 100) + '%';
+    L.raiz.style.setProperty('--z', L.zoom);
     irParaPagina(pag, fr, true);
     agendarRender(); salvarPosicao();
   }
@@ -681,11 +761,11 @@
   }
 
   /* ------------------------------------------------------------------ anotações: desenho */
-  function svgOndulado(cor) { return "url('data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4"><path d="M0 3 Q2 0 4 3 T8 3" fill="none" stroke="' + cor + '" stroke-width="1.3"/></svg>').replace(/'/g, '%27') + "')"; }
+  function svgOndulado(cor) { return "url('data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 4" preserveAspectRatio="none"><path d="M0 3 Q2 0.6 4 3 T8 3" fill="none" stroke="' + cor + '" stroke-width="1.25"/></svg>').replace(/'/g, '%27') + "')"; }
   function desenharAnotacoesPagina(n) {
     const pg = L.paginas[n - 1]; if (!pg) return;
     const box = pg.el.querySelector('.lpdf-anots'); if (!box) return;
-    pg.el.querySelectorAll('.lpdf-nota,.lpdf-caixa,.lpdf-obs').forEach((x) => x.remove());
+    pg.el.querySelectorAll('.lpdf-nota,.lpdf-caixa,.lpdf-obs,.lpdf-revtag,.lpdf-saltag').forEach((x) => x.remove());
     let h = '', svg = '';
     const vp = L.vps[n - 1];
     anotVivas().filter((a) => a.pag === n).sort((a, b) => (a.criado || 0) - (b.criado || 0)).forEach((a) => {
@@ -695,11 +775,20 @@
           let st = 'left:' + (r[0] * 100) + '%;top:' + (r[1] * 100) + '%;width:' + (r[2] * 100) + '%;height:' + (r[3] * 100) + '%;--c:' + a.cor + ';';
           if (a.tipo === 'grifo') st += 'background:' + a.cor + ';opacity:' + (a.op || 0.45) + ';';
           if (a.tipo === 'ondulado') st += 'background-image:' + svgOndulado(a.cor) + ';';
+          if (TEM_ESP[a.tipo]) st += '--e:' + espDe(a) + ';';
           h += '<div class="lpdf-a ' + a.tipo + sel + '" data-id="' + a.id + '" style="' + st + '"></div>';
         });
+      } else if (a.tipo === 'revisao' && a.rects && a.rects.length) {
+        /* trecho para revisar: barra laranja na margem esquerda do trecho */
+        const y0 = Math.min.apply(null, a.rects.map((r) => r[1])), y1 = Math.max.apply(null, a.rects.map((r) => r[1] + r[3]));
+        const x0 = Math.min.apply(null, a.rects.map((r) => r[0]));
+        h += '<div class="lpdf-rev" style="left:' + Math.max(0.4, Math.min(x0 * 100 - 1.3, 6.5)) + '%;top:' + (y0 * 100) + '%;height:' + ((y1 - y0) * 100) + '%"></div>';
+      } else if (a.tipo === 'recorte' && a.rects && a.rects[0]) {
+        const r = a.rects[0];
+        h += '<div class="lpdf-rec" style="left:' + (r[0] * 100) + '%;top:' + (r[1] * 100) + '%;width:' + (r[2] * 100) + '%;height:' + (r[3] * 100) + '%"></div>';
       } else if (a.tipo === 'caneta') {
         const pts = (a.pts || []).map((p) => (p[0] * vp.width).toFixed(1) + ',' + (p[1] * vp.height).toFixed(1)).join(' ');
-        svg += '<polyline points="' + pts + '" fill="none" stroke="' + a.cor + '" stroke-width="' + (a.esp || 2.2) + '" stroke-linecap="round" stroke-linejoin="round" opacity="' + (a.op || 1) + '"' + (sel ? ' stroke-dasharray="6 3"' : '') + '/>';
+        svg += '<polyline points="' + pts + '" fill="none" stroke="' + a.cor + '" stroke-width="' + espDe(a) + '" stroke-linecap="round" stroke-linejoin="round" opacity="' + (a.op || 1) + '"' + (sel ? ' stroke-dasharray="6 3"' : '') + '/>';
       }
     });
     box.innerHTML = h + (svg ? '<svg class="lpdf-svg" viewBox="0 0 ' + vp.width + ' ' + vp.height + '" preserveAspectRatio="none">' + svg + '</svg>' : '');
@@ -714,6 +803,16 @@
         d.style.left = (a.x * 100) + '%'; d.style.top = (a.y * 100) + '%'; d.dataset.fs = a.fs || 0.018;
         d.style.fontSize = ((a.fs || 0.018) * vp.width * L.zoom) + 'px'; d.style.color = a.cor && a.cor !== '#FFE14D' ? a.cor : '#111';
         d.textContent = a.nota || ''; pg.el.appendChild(d);
+      } else if (a.tipo === 'revisao' && a.rects && a.rects.length) {
+        const x0 = Math.min.apply(null, a.rects.map((r) => r[0])), y0 = Math.min.apply(null, a.rects.map((r) => r[1]));
+        const d = document.createElement('div'); d.className = 'lpdf-revtag' + (L.selId === a.id ? ' sel' : ''); d.dataset.id = a.id; d.textContent = 'REVISAR';
+        d.title = (a.nota ? a.nota + ' · ' : '') + 'Trecho para revisar (clique para opções)';
+        d.style.left = '0.5%'; d.style.top = (y0 * 100) + '%'; pg.el.appendChild(d);
+      } else if (a.tipo === 'recorte' && a.rects && a.rects[0]) {
+        const r = a.rects[0];
+        const d = document.createElement('div'); d.className = 'lpdf-saltag' + (L.selId === a.id ? ' sel' : ''); d.dataset.id = a.id; d.textContent = 'SALVO';
+        d.title = (a.nota ? a.nota + ' · ' : '') + 'Área salva (clique para opções)';
+        d.style.left = (r[0] * 100) + '%'; d.style.top = (r[1] * 100) + '%'; pg.el.appendChild(d);
       } else if (a.nota && a.rects && a.rects.length) {
         const r = a.rects[a.rects.length - 1];
         const d = document.createElement('div'); d.className = 'lpdf-obs'; d.dataset.id = a.id; d.title = a.nota;
@@ -726,10 +825,85 @@
     });
   }
 
+  /* ------------------------------------------------------------------ grifo por palavra inteira (10/12/2026)
+   * A seleção é estendida até o começo da primeira palavra e o fim da última. Atravessa os pedaços
+   * (spans) da camada de texto do pdf.js quando estão colados na mesma linha, e trata o hífen
+   * invisível (U+00AD) como parte da palavra. Letra a letra: Configurações › "Grifar por: letra",
+   * ou segurar Alt ao selecionar. */
+  const LETRA = /[\p{L}\p{N}\u00ad'’]/u;
+  const ehLetra = (c) => !!c && LETRA.test(c);
+  function nosDeTexto(camada) {
+    const w = document.createTreeWalker(camada, NodeFilter.SHOW_TEXT, null); const out = []; let n;
+    while ((n = w.nextNode())) { if (n.parentElement && n.parentElement.closest('.endOfContent')) continue; out.push(n); }
+    return out;
+  }
+  function caixaDoNo(no) { const el = no.parentElement; return el ? el.getBoundingClientRect() : null; }
+  /* dois pedaços continuam a mesma palavra se estão na mesma linha e praticamente encostados */
+  function colados(a, b) {
+    const ra = caixaDoNo(a), rb = caixaDoNo(b); if (!ra || !rb) return false;
+    const alt = Math.max(2, Math.min(ra.height, rb.height));
+    const mesmaLinha = Math.abs((ra.top + ra.bottom) / 2 - (rb.top + rb.bottom) / 2) < alt * 0.5;
+    const gap = rb.left - ra.right;
+    return mesmaLinha && gap < alt * 0.18 && gap > -alt * 0.6;
+  }
+  function pontoEmTexto(cont, off, fim) {
+    if (cont.nodeType === 3) return [cont, off];
+    const camada = cont.closest ? cont.closest('.textLayer') : null; if (!camada) return null;
+    const nos = nosDeTexto(camada); if (!nos.length) return null;
+    const br = document.createRange(); br.setStart(cont, off); br.collapse(true);
+    if (!fim) { for (const n of nos) { if (br.comparePoint(n, n.data.length) === 1) return [n, 0]; } return null; }
+    for (let i = nos.length - 1; i >= 0; i--) { const n = nos[i]; if (br.comparePoint(n, 0) === -1) return [n, n.data.length]; }
+    return null;
+  }
+  function ajustarSelecaoPalavras(porLetra) {
+    if (porLetra || CFG.grifo.modo === 'letra') return;
+    const s = window.getSelection(); if (!s || s.isCollapsed || !s.rangeCount) return;
+    const r = s.getRangeAt(0); if (!L.cont || !L.cont.contains(r.commonAncestorContainer)) return;
+    const ini = pontoEmTexto(r.startContainer, r.startOffset, false), fim = pontoEmTexto(r.endContainer, r.endOffset, true);
+    if (!ini || !fim) return;
+    let [sn, so] = ini, [en, eo] = fim;
+    const camadaI = sn.parentElement.closest('.textLayer'), camadaF = en.parentElement.closest('.textLayer');
+    if (!camadaI || !camadaF) return;
+    const nosI = nosDeTexto(camadaI), nosF = camadaF === camadaI ? nosI : nosDeTexto(camadaF);
+    /* 1) descarta espaços nas pontas */
+    let guarda = 0;
+    while (guarda++ < 400) {
+      if (so < sn.data.length && /\s/.test(sn.data[so])) { so++; continue; }
+      if (so >= sn.data.length) { const i = nosI.indexOf(sn); if (i < 0 || i + 1 >= nosI.length || (sn === en)) break; sn = nosI[i + 1]; so = 0; continue; }
+      break;
+    }
+    guarda = 0;
+    while (guarda++ < 400) {
+      if (eo > 0 && /\s/.test(en.data[eo - 1])) { eo--; continue; }
+      if (eo <= 0) { const i = nosF.indexOf(en); if (i <= 0 || en === sn) break; en = nosF[i - 1]; eo = en.data.length; continue; }
+      break;
+    }
+    /* 2) estende o começo para trás até o início da palavra */
+    guarda = 0;
+    while (guarda++ < 200) {
+      if (so > 0 && ehLetra(sn.data[so - 1])) { so--; continue; }
+      if (so === 0 && ehLetra(sn.data[0])) { const i = nosI.indexOf(sn); const ant = i > 0 ? nosI[i - 1] : null; if (ant && ant.data.length && ehLetra(ant.data[ant.data.length - 1]) && colados(ant, sn)) { sn = ant; so = ant.data.length; continue; } }
+      break;
+    }
+    /* 3) estende o fim para a frente até o fim da palavra */
+    guarda = 0;
+    while (guarda++ < 200) {
+      if (eo < en.data.length && ehLetra(en.data[eo])) { eo++; continue; }
+      if (eo === en.data.length && en.data.length && ehLetra(en.data[en.data.length - 1])) { const i = nosF.indexOf(en); const prox = i >= 0 && i + 1 < nosF.length ? nosF[i + 1] : null; if (prox && prox.data.length && ehLetra(prox.data[0]) && colados(en, prox)) { en = prox; eo = 0; continue; } }
+      break;
+    }
+    try {
+      const nr = document.createRange(); nr.setStart(sn, so); nr.setEnd(en, eo);
+      if (nr.collapsed || !nr.toString().trim()) return;
+      if (nr.compareBoundaryPoints(Range.START_TO_START, r) === 0 && nr.compareBoundaryPoints(Range.END_TO_END, r) === 0) return;
+      s.removeAllRanges(); s.addRange(nr);
+    } catch (e) { /* mantém a seleção original */ }
+  }
+
   /* ------------------------------------------------------------------ seleção de texto → retângulos */
   function selecaoAtual() {
     const s = window.getSelection(); if (!s || s.isCollapsed || !s.rangeCount) return null;
-    const txt = s.toString().replace(/\s+/g, ' ').trim(); if (!txt) return null;
+    const txt = semShy(s.toString()).replace(/\s+/g, ' ').trim(); if (!txt) return null;
     const range = s.getRangeAt(0);
     if (!L.cont.contains(range.commonAncestorContainer)) return null;
     const rects = Array.from(range.getClientRects()).filter((r) => r.width > 1 && r.height > 1);
@@ -758,12 +932,14 @@
     return linhas.map((r) => r.map((v) => Math.round(v * 100000) / 100000));
   }
   function marcarSelecao(slotIdx) {
+    ajustarSelecaoPalavras(L.ultimoAlt);
     const sel = selecaoAtual(); if (!sel) return false;
     const s = estiloSlot(slotIdx);
     const tipo = TIPOS[s.tipo] && TIPOS[s.tipo].texto ? s.tipo : 'grifo';
     const grupo = uid8(); const muds = [];
     sel.partes.forEach((p, i) => {
       const a = { id: grupo + (i ? '-' + i : ''), tipo, cor: s.cor, op: s.op, pag: p.pag, rects: p.rects, texto: sel.texto, criado: agora() };
+      if (TEM_ESP[tipo]) a.esp = Number(s.esp) || ESP_PADRAO[tipo];
       muds.push({ id: a.id, antes: null, depois: a });
     });
     aplicarMudancas(muds);
@@ -774,6 +950,9 @@
   }
 
   /* ------------------------------------------------------------------ hit-test (clique em marcação) */
+  const NAO_CLICA = { revisao: 1, recorte: 1, marcador: 1 };
+  /* clique esquerdo apaga direto estes tipos (notas e caixas de texto abrem, para não perder o que foi escrito) */
+  const APAGA_NO_CLIQUE = { grifo: 1, sublinhado: 1, ondulado: 1, tachado: 1, caneta: 1 };
   function pontoNaPagina(ev) {
     const pg = L.paginas.find((p) => { const b = p.el.getBoundingClientRect(); return ev.clientX >= b.left && ev.clientX <= b.right && ev.clientY >= b.top && ev.clientY <= b.bottom; });
     if (!pg) return null;
@@ -783,7 +962,7 @@
   function anotacaoNoPonto(p) {
     if (!p) return null;
     const vp = L.vps[p.pg.n - 1];
-    const lista = anotVivas().filter((a) => a.pag === p.pg.n).sort((a, b) => (b.criado || 0) - (a.criado || 0));
+    const lista = anotVivas().filter((a) => a.pag === p.pg.n && !NAO_CLICA[a.tipo]).sort((a, b) => (b.criado || 0) - (a.criado || 0));
     for (const a of lista) {
       if (a.rects && a.rects.some((r) => p.x >= r[0] - 0.002 && p.x <= r[0] + r[2] + 0.002 && p.y >= r[1] - 0.004 && p.y <= r[1] + r[3] + 0.004)) return a;
       if (a.tipo === 'caneta' && a.pts) { const tol = 8 / (vp.width * L.zoom); if (a.pts.some((q) => Math.abs(q[0] - p.x) < tol && Math.abs(q[1] - p.y) < tol * vp.width / vp.height)) return a; }
@@ -812,7 +991,9 @@
       const tecla = (CFG.atalhos['slot' + (i + 1)] || [])[0] || '';
       h += '<button type="button" class="lpdf-b" data-pslot="' + i + '" title="' + esc(t.nome + (tecla ? ' (' + tecla + ')' : '')) + '" aria-label="' + esc(t.nome + ' ' + (NOMES_COR[s.cor] || '')) + '"><span style="color:' + s.cor + ';display:inline-flex">' + ico(t.ic, 16) + '</span><span class="lpdf-num">' + esc(tecla) + '</span></button>';
     });
-    h += '<span class="lpdf-sep"></span><button type="button" class="lpdf-b" data-pcopiar="1" title="Copiar (Ctrl+C)">Copiar</button>';
+    h += '<span class="lpdf-sep"></span><button type="button" class="lpdf-b" data-previsar="1" title="Marcar para revisar (R)"><span style="color:#F59E0B;display:inline-flex">' + ico('revisar', 16) + '</span>Revisar</button>';
+    h += '<button type="button" class="lpdf-b" data-psalvar="1" title="Salvar este trecho na aba Salvos (S)"><span style="color:#6EC1FF;display:inline-flex">' + ico('recorte', 16) + '</span>Salvar</button>';
+    h += '<button type="button" class="lpdf-b" data-pcopiar="1" title="Copiar (Ctrl+C)">Copiar</button>';
     pop.innerHTML = h; posicionar(pop, rect.left + rect.width / 2, rect.bottom);
   }
   function esconderPopSel() { const p = document.getElementById('lpdfPopSel'); if (p) p.hidden = true; }
@@ -821,14 +1002,19 @@
     const a = L.est.anotacoes[id]; if (!a || a.del) return;
     const pop = document.getElementById('lpdfPopAn');
     const ehTexto = TIPOS[a.tipo] && TIPOS[a.tipo].texto;
+    const interno = TIPOS[a.tipo] && TIPOS[a.tipo].interno;
     let h = '<div style="display:flex;gap:3px;align-items:center;flex-wrap:wrap;width:100%">';
     if (ehTexto) ['grifo', 'sublinhado', 'ondulado', 'tachado'].forEach((t) => { h += '<button type="button" class="lpdf-b" data-atipo="' + t + '" aria-pressed="' + (a.tipo === t) + '" title="' + TIPOS[t].nome + '">' + ico(TIPOS[t].ic, 16) + '</button>'; });
-    h += '<span class="lpdf-sep"></span>';
-    CORES.concat(['#DC1C28', '#1E6FD9']).filter((c, i, arr) => arr.indexOf(c) === i).forEach((c) => { h += '<button type="button" class="lpdf-sw" data-acor="' + c + '" aria-pressed="' + (norm(a.cor) === norm(c)) + '" style="background:' + c + '" title="' + esc(NOMES_COR[c] || c) + '" aria-label="Cor ' + esc(NOMES_COR[c] || c) + '"></button>'; });
+    if (interno) h += '<span class="lpdf-rot" style="font-weight:700;color:#e9ebef">' + (a.tipo === 'revisao' ? 'Trecho para revisar' : 'Área salva') + '</span>' + (a.tipo === 'recorte' ? '<button type="button" class="lpdf-b" data-lado-ver="1" title="Ver só os salvos">' + ico('olho', 16) + 'Ver salvos</button>' : '');
+    else {
+      h += '<span class="lpdf-sep"></span>';
+      CORES.concat(['#DC1C28', '#1E6FD9']).filter((c, i, arr) => arr.indexOf(c) === i).forEach((c) => { h += '<button type="button" class="lpdf-sw" data-acor="' + c + '" aria-pressed="' + (norm(a.cor) === norm(c)) + '" style="background:' + c + '" title="' + esc(NOMES_COR[c] || c) + '" aria-label="Cor ' + esc(NOMES_COR[c] || c) + '"></button>'; });
+    }
+    if (TEM_ESP[a.tipo]) { h += '<span class="lpdf-sep"></span>'; ESPESSURAS.forEach((x) => { h += '<button type="button" class="lpdf-b" data-aesp="' + x[0] + '" aria-pressed="' + (Math.abs(espDe(a) - x[0]) < 0.01) + '" title="Espessura ' + x[1].toLowerCase() + '">' + x[1] + '</button>'; }); }
     if (a.tipo === 'grifo') h += '<span class="lpdf-sep"></span><button type="button" class="lpdf-b" data-aop="0.28" aria-pressed="' + ((a.op || 0.45) < 0.36) + '" title="Suave">Suave</button><button type="button" class="lpdf-b" data-aop="0.55" aria-pressed="' + ((a.op || 0.45) >= 0.36) + '" title="Forte">Forte</button>';
     if (a.tipo === 'texto') h += '<span class="lpdf-sep"></span><button type="button" class="lpdf-b" data-afs="-1" title="Diminuir letra">A−</button><button type="button" class="lpdf-b" data-afs="1" title="Aumentar letra">A+</button>';
     h += '<span style="flex:1"></span><button type="button" class="lpdf-b" data-aapagar="1" title="Remover (Delete)" aria-label="Remover marcação">' + ico('lixo', 16) + '</button><button type="button" class="lpdf-b" data-afechar="1" title="Fechar" aria-label="Fechar">' + ico('fechar', 16) + '</button></div>';
-    const rot = a.tipo === 'texto' ? 'Texto da caixa' : a.tipo === 'nota' ? 'Nota' : 'Observação (salva automaticamente)';
+    const rot = a.tipo === 'texto' ? 'Texto da caixa' : a.tipo === 'nota' ? 'Nota' : a.tipo === 'recorte' ? 'Título do salvo (ex.: “Tabela de competência”)' : 'Observação (salva automaticamente)';
     h += '<div class="lpdf-rot" style="width:100%;padding-top:4px">' + rot + (a.texto ? ' · <span style="color:#c9cfd9">“' + esc(a.texto.slice(0, 90)) + (a.texto.length > 90 ? '…' : '') + '”</span>' : '') + '</div>';
     h += '<textarea id="lpdfObs" placeholder="Escreva aqui…">' + esc(a.nota || '') + '</textarea>';
     pop.innerHTML = h; pop.dataset.id = id;
@@ -848,6 +1034,10 @@
       case 'selecao': definirFerramenta(null); return true;
       case 'caixaTexto': definirFerramenta(L.ferramenta === 'texto' ? null : 'texto'); return true;
       case 'borracha': definirFerramenta(L.ferramenta === 'borracha' ? null : 'borracha'); return true;
+      case 'revisar': marcarRevisao(); return true;
+      case 'recortar': if (selecaoAtual()) { salvarSelecao(); return true; } definirFerramenta(L.ferramenta === 'recorte' ? null : 'recorte'); return true;
+      case 'abaRevisoes': abrirLateral('revisoes'); return true;
+      case 'abaSalvos': abrirLateral('salvos'); return true;
       case 'desfazer': desfazer(); return true;
       case 'refazer': refazer(); return true;
       case 'apagar': if (L.selId) { removerAnotacao(L.selId); return true; } return false;
@@ -893,6 +1083,205 @@
     definirFerramenta(TIPOS[s.tipo] && TIPOS[s.tipo].texto ? 'texto-marca' : s.tipo, i);
   }
 
+  /* ------------------------------------------------------------------ apagar, revisar e salvar (10/12/2026) */
+  function apagarComAviso(a) {
+    selecionarAnotacao(null);
+    /* o grifo feito numa seleção que atravessou páginas tem pedaços com o mesmo grupo: saem juntos */
+    const grupo = String(a.id).split('-')[0];
+    const pedacos = anotVivas().filter((x) => x.id === a.id || (String(x.id).split('-')[0] === grupo && x.tipo === a.tipo && x.texto === a.texto));
+    aplicarMudancas(pedacos.map((x) => ({ id: x.id, antes: JSON.parse(JSON.stringify(x)), depois: null })));
+    aviso((TIPOS[a.tipo] || {}).nome + ' apagado · Ctrl+Z desfaz');
+    marcarAtividade();
+  }
+  function marcarRevisao() {
+    ajustarSelecaoPalavras(L.ultimoAlt);
+    const sel = selecaoAtual(); if (!sel) { aviso('Selecione o trecho e aperte R (ou “Revisar”)'); return false; }
+    const grupo = uid8();
+    aplicarMudancas(sel.partes.map((p, i) => ({ id: grupo + (i ? '-' + i : ''), antes: null, depois: { id: grupo + (i ? '-' + i : ''), tipo: 'revisao', cor: '#F59E0B', pag: p.pag, rects: p.rects, texto: sel.texto, criado: agora() } })));
+    window.getSelection().removeAllRanges(); esconderPopSel();
+    aviso('Marcado para revisar · aba Revisões (Shift+R)'); marcarAtividade();
+    return true;
+  }
+  /* união dos retângulos com folga: a área inteira (todas as linhas) */
+  function caixaDe(rects, folgaX, folgaY) {
+    const x0 = Math.min.apply(null, rects.map((r) => r[0])), y0 = Math.min.apply(null, rects.map((r) => r[1]));
+    const x1 = Math.max.apply(null, rects.map((r) => r[0] + r[2])), y1 = Math.max.apply(null, rects.map((r) => r[1] + r[3]));
+    const a = clamp(x0 - folgaX, 0, 1), b = clamp(y0 - folgaY, 0, 1);
+    return [a, b, clamp(x1 + folgaX, 0, 1) - a, clamp(y1 + folgaY, 0, 1) - b].map((v) => Math.round(v * 100000) / 100000);
+  }
+  function textoNaArea(pg, r) {
+    if (!pg.texto) return '';
+    const b = pg.el.getBoundingClientRect(); let out = ''; let ant = null;
+    pg.texto.querySelectorAll('span').forEach((sp) => {
+      const q = sp.getBoundingClientRect(); const cx = (q.left + q.width / 2 - b.left) / b.width, cy = (q.top + q.height / 2 - b.top) / b.height;
+      if (!(cx >= r[0] && cx <= r[0] + r[2] && cy >= r[1] && cy <= r[1] + r[3]) || !sp.firstChild) return;
+      out += (ant && colados(ant, sp.firstChild) ? '' : ' ') + sp.textContent; ant = sp.firstChild;
+    });
+    return semShy(out).replace(/\s+/g, ' ').trim();
+  }
+  function criarRecorte(pag, r, texto) {
+    const a = criarAnotacao({ tipo: 'recorte', cor: '#2563a8', pag, rects: [r], texto: (texto || '').slice(0, 400) });
+    aviso('Salvo · aba Salvos (Shift+S) · Ctrl+Z desfaz', 3500);
+    if (!document.getElementById('lpdfLado').hidden && L.abaLateral === 'salvos') desenharLateral();
+    return a;
+  }
+  function salvarSelecao() {
+    ajustarSelecaoPalavras(L.ultimoAlt);
+    const sel = selecaoAtual(); if (!sel) return false;
+    sel.partes.forEach((p) => criarRecorte(p.pag, caixaDe(p.rects, 0.012, 0.006), sel.texto));
+    window.getSelection().removeAllRanges(); esconderPopSel(); marcarAtividade();
+    return true;
+  }
+  /* clique sem arrastar com a ferramenta Salvar: acha o bloco de texto (tabela, quadro, parágrafo) sob o clique */
+  function blocoNoPonto(pg, x, y) {
+    if (!pg.texto) return null;
+    const b = pg.el.getBoundingClientRect(); const caixas = [];
+    pg.texto.querySelectorAll('span').forEach((sp) => {
+      if (!sp.textContent.trim()) return;
+      const q = sp.getBoundingClientRect(); if (q.width < 1 || q.height < 1) return;
+      caixas.push([(q.left - b.left) / b.width, (q.top - b.top) / b.height, (q.right - b.left) / b.width, (q.bottom - b.top) / b.height]);
+    });
+    if (!caixas.length) return null;
+    /* linhas: pedaços com o mesmo centro vertical */
+    caixas.sort((p, q) => (p[1] + p[3]) - (q[1] + q[3]));
+    const linhas = [];
+    caixas.forEach((c) => {
+      const cy = (c[1] + c[3]) / 2, h = c[3] - c[1];
+      const l = linhas.find((m) => Math.abs((m[1] + m[3]) / 2 - cy) < Math.max(h, m[3] - m[1]) * 0.45);
+      if (l) { l[0] = Math.min(l[0], c[0]); l[1] = Math.min(l[1], c[1]); l[2] = Math.max(l[2], c[2]); l[3] = Math.max(l[3], c[3]); } else linhas.push(c.slice());
+    });
+    linhas.sort((p, q) => p[1] - q[1]);
+    let semente = linhas.find((l) => y >= l[1] - 0.004 && y <= l[3] + 0.004);
+    if (!semente) { semente = linhas.slice().sort((p, q) => Math.abs((p[1] + p[3]) / 2 - y) - Math.abs((q[1] + q[3]) / 2 - y))[0]; if (Math.abs((semente[1] + semente[3]) / 2 - y) > 0.03) return null; }
+    const alturas = linhas.map((l) => l[3] - l[1]).sort((p, q) => p - q); const hMed = alturas[Math.floor(alturas.length / 2)] || 0.012;
+    const lim = hMed * 1.05; const blk = semente.slice(); const usadas = new Set([semente]);
+    let mudou = true;
+    while (mudou) {
+      mudou = false;
+      linhas.forEach((l) => {
+        if (usadas.has(l)) return;
+        const sobrepoe = l[0] < blk[2] && l[2] > blk[0];
+        const gap = l[1] >= blk[3] ? l[1] - blk[3] : blk[1] >= l[3] ? blk[1] - l[3] : 0;
+        if (sobrepoe && gap <= lim) { usadas.add(l); blk[0] = Math.min(blk[0], l[0]); blk[1] = Math.min(blk[1], l[1]); blk[2] = Math.max(blk[2], l[2]); blk[3] = Math.max(blk[3], l[3]); mudou = true; }
+      });
+    }
+    return ateMoldura(pg, caixaDe([[blk[0], blk[1], blk[2] - blk[0], blk[3] - blk[1]]], 0.012, 0.007));
+  }
+  /* se o bloco está dentro de um quadro/tabela com borda, estende a área até a borda (procura linhas no desenho da página) */
+  function ateMoldura(pg, r) {
+    const cv = pg.canvas; if (!cv) return r;
+    try {
+      const W = cv.width, H = cv.height, ctx = cv.getContext('2d', { willReadFrequently: true });
+      const px = (f, tot) => clamp(Math.round(f * tot), 0, tot - 1);
+      let x0 = px(r[0], W), y0 = px(r[1], H), x1 = px(r[0] + r[2], W), y1 = px(r[1] + r[3], H);
+      const maxD = Math.round(0.035 * H);
+      const escuro = (d, i) => (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) < 205;
+      const linhaH = (y, a, b) => { if (y < 0 || y >= H || b <= a) return false; const d = ctx.getImageData(a, y, b - a, 1).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (escuro(d, i)) n++; return n / (b - a) > 0.85; };
+      const linhaV = (x, a, b) => { if (x < 0 || x >= W || b <= a) return false; const d = ctx.getImageData(x, a, 1, b - a).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (escuro(d, i)) n++; return n / (b - a) > 0.85; };
+      let topo = null, base = null, esq = null, dir = null;
+      for (let y = y0; y >= Math.max(0, y0 - maxD); y--) if (linhaH(y, x0, x1)) { topo = y; break; }
+      for (let y = y1; y <= Math.min(H - 1, y1 + maxD); y++) if (linhaH(y, x0, x1)) { base = y; break; }
+      if (topo == null || base == null) return r; /* sem moldura em cima e embaixo: fica o bloco de texto */
+      for (let x = x0; x >= Math.max(0, x0 - maxD); x--) if (linhaV(x, topo + 2, base - 2)) { esq = x; break; }
+      for (let x = x1; x <= Math.min(W - 1, x1 + maxD * 4); x++) if (linhaV(x, topo + 2, base - 2)) { dir = x; break; }
+      /* a moldura pode ser mais larga que o texto (tabela com coluna vazia): acompanha a linha de cima até onde ela vai */
+      if (dir == null) { let x = x1; const d = ctx.getImageData(0, topo, W, 1).data; while (x < W - 1 && escuro(d, (x + 1) * 4)) x++; dir = x; }
+      if (esq == null) { let x = x0; const d = ctx.getImageData(0, topo, W, 1).data; while (x > 0 && escuro(d, (x - 1) * 4)) x--; esq = x; }
+      const f = 4; /* folga em pixels */
+      const a = clamp((esq - f) / W, 0, 1), b = clamp((topo - f) / H, 0, 1);
+      return [a, b, clamp((dir + f) / W, 0, 1) - a, clamp((base + f) / H, 0, 1) - b].map((v) => Math.round(v * 100000) / 100000);
+    } catch (e) { return r; }
+  }
+  function iniciarRecorte(e, p) {
+    const d = document.createElement('div'); d.className = 'lpdf-rec vivo'; p.pg.el.appendChild(d);
+    L.recVivo = { id: e.pointerId, pg: p.pg, x0: p.x, y0: p.y, x1: p.x, y1: p.y, el: d };
+    try { e.target.setPointerCapture(e.pointerId); } catch (x) { /* ignora */ }
+    moverRecorte(e);
+  }
+  function moverRecorte(e) {
+    const v = L.recVivo; const b = v.pg.el.getBoundingClientRect();
+    v.x1 = clamp((e.clientX - b.left) / b.width, 0, 1); v.y1 = clamp((e.clientY - b.top) / b.height, 0, 1);
+    const x = Math.min(v.x0, v.x1), y = Math.min(v.y0, v.y1);
+    Object.assign(v.el.style, { left: x * 100 + '%', top: y * 100 + '%', width: Math.abs(v.x1 - v.x0) * 100 + '%', height: Math.abs(v.y1 - v.y0) * 100 + '%' });
+  }
+  function concluirRecorte(e) {
+    const v = L.recVivo; L.recVivo = null; v.el.remove();
+    const b = v.pg.el.getBoundingClientRect();
+    const pequeno = Math.abs(v.x1 - v.x0) * b.width < 12 || Math.abs(v.y1 - v.y0) * b.height < 12;
+    let r = pequeno ? blocoNoPonto(v.pg, v.x0, v.y0) : [Math.min(v.x0, v.x1), Math.min(v.y0, v.y1), Math.abs(v.x1 - v.x0), Math.abs(v.y1 - v.y0)].map((q) => Math.round(q * 100000) / 100000);
+    if (!r) { aviso('Nenhum texto aqui. Arraste para desenhar a área que quer salvar.'); return; }
+    criarRecorte(v.pg.n, r, textoNaArea(v.pg, r));
+    definirFerramenta(null);
+  }
+
+  /* imagem de uma área salva, renderizada direto do PDF (nítida em qualquer tamanho) */
+  async function imagemRecorte(a, largura) {
+    const r = a.rects && a.rects[0]; if (!r || !L.pdf) return '';
+    L.cacheImg = L.cacheImg || {};
+    const chave = a.id + '@' + largura + '@' + r.join(',');
+    if (L.cacheImg[chave]) return L.cacheImg[chave];
+    const page = await L.pdf.getPage(a.pag); const v1 = page.getViewport({ scale: 1 });
+    const esc2 = clamp(largura / Math.max(1, r[2] * v1.width), 0.4, 5);
+    const vp = page.getViewport({ scale: esc2 });
+    const cw = Math.max(1, Math.round(r[2] * vp.width)), ch = Math.max(1, Math.round(r[3] * vp.height));
+    const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+    const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cw, ch);
+    await page.render({ canvasContext: ctx, viewport: vp, transform: [1, 0, 0, 1, -r[0] * vp.width, -r[1] * vp.height] }).promise;
+    const url = cv.toDataURL('image/png'); L.cacheImg[chave] = url; return url;
+  }
+  const salvosOrdenados = () => anotVivas().filter((a) => a.tipo === 'recorte').sort((a, b) => a.pag - b.pag || a.rects[0][1] - b.rects[0][1]);
+  const tituloSalvo = (a) => a.nota || (a.texto ? a.texto.slice(0, 90) + (a.texto.length > 90 ? '…' : '') : 'Área salva');
+  async function verSalvos() {
+    const lista = salvosOrdenados(); if (!lista.length) { aviso('Nada salvo ainda. Aperte S e clique na tabela ou arraste a área.'); return; }
+    let m = document.getElementById('lpdfSalvosVer');
+    if (!m) {
+      m = document.createElement('div'); m.id = 'lpdfSalvosVer'; m.className = 'lpdf-salvos'; L.raiz.appendChild(m);
+      m.addEventListener('click', (e) => {
+        if (e.target.closest('[data-sv-fechar]')) { m.hidden = true; return; }
+        if (e.target.closest('[data-sv-imprimir]')) { imprimirSalvos(); return; }
+        const it = e.target.closest('[data-sv-ir]'); if (it) { const a = L.est.anotacoes[it.dataset.svIr]; m.hidden = true; if (a) irParaPagina(a.pag, Math.max(0, a.rects[0][1] - 0.04)); }
+      });
+    }
+    m.innerHTML = '<header><h2>Salvos · ' + esc(semShy(L.doc && (L.doc.titulo || L.doc.topico || L.doc.nome) || '')) + ' <small style="color:#8b93a3;font-weight:400">(' + lista.length + ')</small></h2><button type="button" class="lpdf-btn" data-sv-imprimir="1">' + ico('imprimir', 16) + 'Imprimir</button><button type="button" class="lpdf-btn pri" data-sv-fechar="1">Voltar ao PDF</button></header>' +
+      lista.map((a) => '<div class="lpdf-salvo" data-sv-ir="' + a.id + '" title="Clique para ir a este ponto do PDF" style="cursor:pointer"><small>Pág. ' + a.pag + ' · ' + esc(tituloSalvo(a)) + '</small><img alt="" data-sv-img="' + a.id + '"></div>').join('');
+    m.hidden = false;
+    for (const a of lista) { const img = m.querySelector('[data-sv-img="' + a.id + '"]'); if (img) img.src = await imagemRecorte(a, 1400); }
+  }
+  async function imprimirSalvos() {
+    const lista = salvosOrdenados(); if (!lista.length) { aviso('Nada salvo ainda'); return; }
+    aviso('Preparando a impressão…', 6000);
+    const imgs = []; for (const a of lista) imgs.push(await imagemRecorte(a, 1600));
+    const tit = semShy((L.doc && (L.doc.titulo || L.doc.topico || L.doc.nome)) || 'Salvos').replace(/\.pdf$/i, '');
+    const html = '<!doctype html><html><head><meta charset="utf-8"><title>Salvos · ' + esc(tit) + '</title><style>@page{size:A4;margin:12mm}body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#111}h1{font-size:15pt;margin:0 0 1mm}.sub{font-size:9pt;color:#555;margin:0 0 6mm}.it{break-inside:avoid;page-break-inside:avoid;margin:0 0 7mm}.it small{display:block;font-size:8.5pt;color:#555;margin:0 0 1.5mm}img{display:block;max-width:100%;max-height:255mm;border:0.3mm solid #bbb}</style></head><body><h1>' + esc(tit) + '</h1><p class="sub">Salvos para revisão · ' + lista.length + ' itens</p>' +
+      lista.map((a, i) => '<div class="it"><small>Pág. ' + a.pag + ' · ' + esc(tituloSalvo(a)) + '</small><img src="' + imgs[i] + '"></div>').join('') + '</body></html>';
+    const ifr = document.createElement('iframe'); ifr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0'; document.body.appendChild(ifr);
+    const d = ifr.contentWindow.document; d.open(); d.write(html); d.close();
+    await Promise.all(Array.from(d.images).map((im) => im.complete ? 0 : new Promise((r) => { im.onload = im.onerror = r; })));
+    ifr.contentWindow.focus(); ifr.contentWindow.print();
+    setTimeout(() => ifr.remove(), 60000);
+  }
+  /* Resumos de revisão achados no texto do PDF (título do quadro no fim de cada capítulo) */
+  async function resumosDoPdf() {
+    if (L.resumos) return L.resumos;
+    const out = [];
+    for (let i = 1; i <= L.pdf.numPages; i++) {
+      let tc; try { tc = await (await L.pdf.getPage(i)).getTextContent(); } catch (e) { continue; }
+      /* junta os pedaços (o título pode vir picado em sílabas) e guarda de que pedaço veio cada letra */
+      let txt = ''; const dono = []; const iniLinha = [0];
+      tc.items.forEach((it, k) => { const t = semShy(it.str || ''); for (let c = 0; c < t.length; c++) dono.push(k); txt += t; if (it.hasEOL) { txt += '\n'; dono.push(k); iniLinha.push(txt.length); } });
+      const tn = norm(txt); const re = /resumo de revis/g; let m;
+      while ((m = re.exec(tn))) {
+        const linha = tn.lastIndexOf('\n', m.index) + 1;
+        if (tn.slice(linha, m.index).trim()) continue; /* só quando abre a linha (é o título do quadro, não uma menção no meio do texto) */
+        const fimLinha = tn.indexOf('\n', m.index); const tit = txt.slice(m.index, fimLinha < 0 ? m.index + 80 : Math.min(fimLinha, m.index + 80));
+        const it = tc.items[dono[m.index]] || {}; const vp1 = L.vps[i - 1];
+        const yTopo = it.transform ? clamp(1 - (it.transform[5] + (it.height || 10)) / vp1.height, 0, 1) : 0;
+        out.push({ pag: i, y: yTopo, titulo: tit.replace(/\s+/g, ' ').trim() });
+      }
+    }
+    L.resumos = out; return out;
+  }
+
   /* ------------------------------------------------------------------ marcadores e navegação entre marcações */
   function alternarMarcador() {
     const n = paginaAtual();
@@ -901,7 +1290,7 @@
     else { criarAnotacao({ tipo: 'marcador', pag: n, cor: '#DC1C28', texto: 'Página ' + n }); aviso('Marcador na página ' + n); }
   }
   function irMarcacao(dir) {
-    const lista = anotVivas().filter((a) => a.tipo !== 'marcador').map((a) => ({ a, y: a.pag + ((a.rects && a.rects[0] && a.rects[0][1]) || a.y || (a.pts && a.pts[0] && a.pts[0][1]) || 0) })).sort((x, y) => x.y - y.y);
+    const lista = anotVivas().filter((a) => !NAO_CLICA[a.tipo]).map((a) => ({ a, y: a.pag + ((a.rects && a.rects[0] && a.rects[0][1]) || a.y || (a.pts && a.pts[0] && a.pts[0][1]) || 0) })).sort((x, y) => x.y - y.y);
     if (!lista.length) { aviso('Nenhuma marcação neste documento'); return; }
     const n = paginaAtual(), atual = n + fracaoPagina(n) + 0.02;
     const alvo = dir > 0 ? (lista.find((x) => x.y > atual + 0.01) || lista[0]) : (lista.slice().reverse().find((x) => x.y < atual - 0.06) || lista[lista.length - 1]);
@@ -931,8 +1320,21 @@
     l.querySelectorAll('[data-aba]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.aba === L.abaLateral)));
     const c = document.getElementById('lpdfLadoCorpo');
     if (L.abaLateral === 'marcacoes') {
-      const lista = anotVivas().filter((a) => a.tipo !== 'marcador').sort((a, b) => a.pag - b.pag || ((a.rects && a.rects[0] && a.rects[0][1]) || a.y || 0) - ((b.rects && b.rects[0] && b.rects[0][1]) || b.y || 0));
+      const lista = anotVivas().filter((a) => !NAO_CLICA[a.tipo]).sort((a, b) => a.pag - b.pag || ((a.rects && a.rects[0] && a.rects[0][1]) || a.y || 0) - ((b.rects && b.rects[0] && b.rects[0][1]) || b.y || 0));
       c.innerHTML = '<div class="lpdf-lista">' + (lista.length ? lista.map((a) => '<button type="button" class="lpdf-item" data-ir="' + a.id + '"><small><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:' + a.cor + ';margin-right:5px"></span>' + esc((TIPOS[a.tipo] || {}).nome || a.tipo) + ' · pág. ' + a.pag + '</small>' + esc((a.texto || (a.tipo === 'caneta' ? 'Desenho' : '')).slice(0, 160)) + (a.nota ? '<i>' + esc(a.nota.slice(0, 200)) + '</i>' : '') + '</button>').join('') : '<div class="lpdf-vazio">Nenhuma marcação ainda.<br>Selecione um trecho e aperte 1 a 9.</div>') + '</div>';
+    } else if (L.abaLateral === 'revisoes') {
+      const minhas = anotVivas().filter((a) => a.tipo === 'revisao').sort((a, b) => a.pag - b.pag || a.rects[0][1] - b.rects[0][1]);
+      const vistos = new Set(); const minhasUnicas = minhas.filter((a) => { const g = String(a.id).split('-')[0]; if (vistos.has(g)) return false; vistos.add(g); return true; });
+      const itemMeu = (a) => '<button type="button" class="lpdf-item" data-ir="' + a.id + '"><span class="lpdf-x" data-lado-x="' + a.id + '" title="Tirar da lista de revisão" aria-label="Tirar da lista de revisão">' + ico('fechar', 13) + '</span><small><span style="color:#F59E0B">■</span> Pág. ' + a.pag + '</small>' + esc((a.texto || '').slice(0, 170)) + (a.nota ? '<i>' + esc(a.nota.slice(0, 200)) + '</i>' : '') + '</button>';
+      c.innerHTML = '<div class="lpdf-lista"><div class="lpdf-grp">Trechos que você marcou</div>' + (minhasUnicas.length ? minhasUnicas.map(itemMeu).join('') : '<div class="lpdf-vazio" style="padding:6px">Selecione um trecho e aperte <b>R</b> (ou “Revisar”).</div>') +
+        '<div class="lpdf-grp">Resumos de revisão do PDF</div><div id="lpdfResumos"><div class="lpdf-vazio">Procurando…</div></div></div>';
+      const rs = await resumosDoPdf(); const box = document.getElementById('lpdfResumos');
+      if (box) box.innerHTML = rs.length ? rs.map((r) => '<button type="button" class="lpdf-item" data-irpy="' + r.pag + '|' + r.y.toFixed(4) + '"><small>Pág. ' + r.pag + '</small>' + esc(r.titulo) + '</button>').join('') : '<div class="lpdf-vazio" style="padding:6px">Este PDF não tem quadros “Resumo de revisão”.</div>';
+    } else if (L.abaLateral === 'salvos') {
+      const lista = salvosOrdenados();
+      c.innerHTML = '<div class="lpdf-acoes"><button type="button" class="lpdf-btn" data-lado-ver="1">' + ico('olho', 16) + 'Ver só os salvos</button><button type="button" class="lpdf-btn" data-lado-imprimir="1">' + ico('imprimir', 16) + 'Imprimir</button></div>' +
+        '<div class="lpdf-lista">' + (lista.length ? lista.map((a) => '<button type="button" class="lpdf-item" data-ir="' + a.id + '"><span class="lpdf-x" data-lado-x="' + a.id + '" title="Remover dos salvos" aria-label="Remover dos salvos">' + ico('lixo', 13) + '</span><small>Pág. ' + a.pag + '</small>' + esc(tituloSalvo(a)) + '<img class="lpdf-thumb" alt="" data-thumb="' + a.id + '"></button>').join('') : '<div class="lpdf-vazio">Nada salvo ainda.<br>Aperte <b>S</b> e clique numa tabela ou quadro (ou arraste a área). Também dá para selecionar um trecho e clicar em “Salvar”.</div>') + '</div>';
+      for (const a of lista) { const img = c.querySelector('[data-thumb="' + a.id + '"]'); if (!img) break; img.src = await imagemRecorte(a, 520); }
     } else if (L.abaLateral === 'marcadores') {
       const lista = anotVivas().filter((a) => a.tipo === 'marcador').sort((a, b) => a.pag - b.pag);
       c.innerHTML = '<div class="lpdf-lista">' + (lista.length ? lista.map((a) => '<button type="button" class="lpdf-item" data-irpag="' + a.pag + '"><small>Marcador</small>Página ' + a.pag + '</button>').join('') : '<div class="lpdf-vazio">Nenhum marcador. Use Ctrl+B na página.</div>') + '</div>';
@@ -962,7 +1364,7 @@
     const box = document.getElementById('lpdfBuscaRes'); if (box) box.innerHTML = '<div class="lpdf-vazio">Buscando…</div>';
     for (let i = 1; i <= L.pdf.numPages; i++) {
       if (!L.textos) L.textos = {};
-      if (L.textos[i] == null) { try { const p = await L.pdf.getPage(i); const tc = await p.getTextContent(); L.textos[i] = tc.items.map((x) => x.str).join(' '); } catch (e) { L.textos[i] = ''; } }
+      if (L.textos[i] == null) { try { const p = await L.pdf.getPage(i); const tc = await p.getTextContent(); L.textos[i] = semShy(tc.items.map((x) => x.str).join(' ')); } catch (e) { L.textos[i] = ''; } }
       const t = L.textos[i], tn = norm(t); let k = tn.indexOf(alvo), c = 0;
       while (k >= 0 && c < 20) { res.push({ pag: i, trecho: t.slice(Math.max(0, k - 40), k + alvo.length + 60) }); c++; k = tn.indexOf(alvo, k + alvo.length); }
       if (L.busca.termo !== termo) return;
@@ -1067,21 +1469,29 @@
 
     /* botões */
     R.addEventListener('click', (e) => {
+      const lk = e.target.closest('[data-dest]'); if (lk) { e.preventDefault(); irDestino(lk.dataset.dest); return; }
       const ac = e.target.closest('[data-acao]'); if (ac && R.contains(ac)) { executar(ac.dataset.acao); return; }
       const sl = e.target.closest('[data-slot]'); if (sl) { usarSlot(Number(sl.dataset.slot)); return; }
-      const fr = e.target.closest('[data-ferr]'); if (fr) { const f = fr.dataset.ferr; executar(f === 'selecao' ? 'selecao' : f === 'texto' ? 'caixaTexto' : 'borracha'); return; }
+      const fr = e.target.closest('[data-ferr]'); if (fr) { const f = fr.dataset.ferr; executar(f === 'selecao' ? 'selecao' : f === 'texto' ? 'caixaTexto' : f === 'recorte' ? 'recortar' : 'borracha'); return; }
+      if (e.target.closest('[data-previsar]')) { marcarRevisao(); return; }
+      if (e.target.closest('[data-psalvar]')) { salvarSelecao(); return; }
+      if (e.target.closest('[data-lado-ver]')) { verSalvos(); return; }
+      if (e.target.closest('[data-lado-imprimir]')) { imprimirSalvos(); return; }
+      const lx = e.target.closest('[data-lado-x]'); if (lx) { e.stopPropagation(); removerAnotacao(lx.dataset.ladoX); aviso('Removido · Ctrl+Z desfaz'); return; }
+      const ry = e.target.closest('[data-irpy]'); if (ry) { const [pg, y] = ry.dataset.irpy.split('|'); irParaPagina(Number(pg), Math.max(0, Number(y) - 0.03)); if (window.innerWidth < 760) document.getElementById('lpdfLado').hidden = true; return; }
       const ps = e.target.closest('[data-pslot]'); if (ps) { marcarSelecao(Number(ps.dataset.pslot)); return; }
       if (e.target.closest('[data-pcopiar]')) { copiarSelecao(); return; }
       const ab = e.target.closest('[data-aba]'); if (ab) { L.abaLateral = ab.dataset.aba; desenharLateral(); return; }
-      const ir = e.target.closest('[data-ir]'); if (ir) { const a = L.est.anotacoes[ir.dataset.ir]; if (a) { irParaPagina(a.pag, Math.max(0, ((a.rects && a.rects[0] && a.rects[0][1]) || a.y || 0) - 0.1)); selecionarAnotacao(a.id); if (window.innerWidth < 760) document.getElementById('lpdfLado').hidden = true; } return; }
+      const ir = e.target.closest('[data-ir]'); if (ir) { const a = L.est.anotacoes[ir.dataset.ir]; if (a) { irParaPagina(a.pag, Math.max(0, ((a.rects && a.rects[0] && a.rects[0][1]) || a.y || 0) - 0.1)); selecionarAnotacao(a.id); if (window.innerWidth < 760) document.getElementById('lpdfLado').hidden = true; else setTimeout(() => abrirPopAnotacao(a.id), 60); } return; }
       const ip = e.target.closest('[data-irpag]'); if (ip) { irParaPagina(Number(ip.dataset.irpag)); if (window.innerWidth < 760) document.getElementById('lpdfLado').hidden = true; return; }
       const sm = e.target.closest('[data-sum]'); if (sm) { irSumario(Number(sm.dataset.sum)); return; }
       /* pop-up da marcação */
       const pop = e.target.closest('#lpdfPopAn');
       if (pop) {
         const id = pop.dataset.id;
-        const t = e.target.closest('[data-atipo]'); if (t) { alterarAnotacao(id, (a) => { a.tipo = t.dataset.atipo; if (a.tipo === 'grifo' && !a.op) a.op = 0.45; }); abrirPopAnotacao(id); return; }
+        const t = e.target.closest('[data-atipo]'); if (t) { alterarAnotacao(id, (a) => { a.tipo = t.dataset.atipo; if (a.tipo === 'grifo' && !a.op) a.op = 0.45; if (TEM_ESP[a.tipo] && !a.esp) a.esp = ESP_PADRAO[a.tipo]; }); abrirPopAnotacao(id); return; }
         const cr = e.target.closest('[data-acor]'); if (cr) { alterarAnotacao(id, (a) => { a.cor = cr.dataset.acor; }); abrirPopAnotacao(id); return; }
+        const ae = e.target.closest('[data-aesp]'); if (ae) { alterarAnotacao(id, (a) => { a.esp = Number(ae.dataset.aesp); }); abrirPopAnotacao(id); return; }
         const op = e.target.closest('[data-aop]'); if (op) { alterarAnotacao(id, (a) => { a.op = Number(op.dataset.aop); }); abrirPopAnotacao(id); return; }
         const fs = e.target.closest('[data-afs]'); if (fs) { alterarAnotacao(id, (a) => { a.fs = clamp((a.fs || 0.018) + Number(fs.dataset.afs) * 0.003, 0.008, 0.06); }); abrirPopAnotacao(id); return; }
         if (e.target.closest('[data-aapagar]')) { removerAnotacao(id); return; }
@@ -1108,10 +1518,15 @@
     /* seleção de texto e cliques nas páginas */
     L.cont.addEventListener('mousedown', (e) => { const tl = e.target.closest('.textLayer'); if (tl) tl.classList.add('selecting'); });
     document.addEventListener('mouseup', () => { if (L.cont) L.cont.querySelectorAll('.textLayer.selecting').forEach((t) => t.classList.remove('selecting')); });
+    L.cont.addEventListener('pointerdown', (e) => { L.downXY = [e.clientX, e.clientY]; L.ultimoAlt = !!e.altKey; }, true);
     L.cont.addEventListener('pointerup', (e) => {
       if (L.ignorarUp) { L.ignorarUp = false; return; }
       if (!L.aberto || e.button !== 0 || L.raiz.classList.contains('desenho') || L.raiz.classList.contains('borracha')) return;
+      if (e.target.closest('.lpdf-link')) return; /* o link abre normalmente */
+      const arrastou = L.downXY && (Math.abs(e.clientX - L.downXY[0]) + Math.abs(e.clientY - L.downXY[1]) > 6);
+      L.ultimoAlt = !!e.altKey;
       setTimeout(() => {
+        ajustarSelecaoPalavras(e.altKey);
         const sel = selecaoAtual();
         if (sel) {
           selecionarAnotacao(null);
@@ -1120,12 +1535,19 @@
         }
         esconderPopSel();
         /* clique simples: seleciona marcação sob o cursor */
-        const alvo = e.target.closest('.lpdf-nota,.lpdf-caixa,.lpdf-obs');
-        if (alvo) { selecionarAnotacao(alvo.dataset.id); abrirPopAnotacao(alvo.dataset.id, alvo.classList.contains('lpdf-caixa') || alvo.classList.contains('lpdf-obs'), e); return; }
+        const alvo = e.target.closest('.lpdf-nota,.lpdf-caixa,.lpdf-obs,.lpdf-revtag,.lpdf-saltag');
+        if (alvo) { selecionarAnotacao(alvo.dataset.id); abrirPopAnotacao(alvo.dataset.id, !alvo.classList.contains('lpdf-nota'), e); return; }
         const a = anotacaoNoPonto(pontoNaPagina(e));
+        if (a && !arrastou && CFG.clique === 'apagar' && APAGA_NO_CLIQUE[a.tipo]) { apagarComAviso(a); return; }
         if (a) { selecionarAnotacao(a.id); abrirPopAnotacao(a.id, false, e); }
         else if (L.selId) selecionarAnotacao(null);
       }, 10);
+    });
+    /* botão direito em cima da marcação: opções (cor, tipo, espessura, observação) */
+    L.cont.addEventListener('contextmenu', (e) => {
+      if (L.raiz.classList.contains('desenho')) return;
+      const a = anotacaoNoPonto(pontoNaPagina(e)); if (!a) return;
+      e.preventDefault(); esconderPopSel(); selecionarAnotacao(a.id); abrirPopAnotacao(a.id, false, e);
     });
     /* toque longo / clique em nota, caixa ou observação (camadas com eventos) */
     L.cont.addEventListener('dblclick', (e) => { const c = e.target.closest('.lpdf-caixa'); if (c) { selecionarAnotacao(c.dataset.id); abrirPopAnotacao(c.dataset.id, true, e); } });
@@ -1136,29 +1558,34 @@
       if (!e.target.classList.contains('lpdf-capa')) return;
       const p = pontoNaPagina(e); if (!p) return;
       e.preventDefault(); marcarAtividade(); L.ignorarUp = true;
-      if (L.ferramenta === 'borracha') { const a = anotacaoNoPonto(p); if (a) removerAnotacao(a.id); return; }
+      if (L.ferramenta === 'borracha') { const a = anotacaoNoPonto(p); if (a) removerAnotacao(a.id); L.apagando = e.pointerId; try { e.target.setPointerCapture(e.pointerId); } catch (x) { /* ignora */ } return; }
+      if (L.ferramenta === 'recorte') { iniciarRecorte(e, p); return; }
       if (L.ferramenta === 'nota') { const s = estiloSlot(L.slotAtivo != null ? L.slotAtivo : 7); const a = criarAnotacao({ tipo: 'nota', pag: p.pg.n, x: p.x, y: p.y, cor: s.cor, nota: '' }); definirFerramenta(null); selecionarAnotacao(a.id); abrirPopAnotacao(a.id, true, e); return; }
       if (L.ferramenta === 'texto') { const a = criarAnotacao({ tipo: 'texto', pag: p.pg.n, x: p.x, y: p.y, cor: '#111111', fs: 0.018, nota: 'Texto' }); definirFerramenta(null); selecionarAnotacao(a.id); abrirPopAnotacao(a.id, true, e); setTimeout(() => { const t = document.getElementById('lpdfObs'); if (t) t.select(); }, 40); return; }
       if (L.ferramenta === 'caneta') {
         const s = estiloSlot(L.slotAtivo != null ? L.slotAtivo : 8);
-        traco = { pg: p.pg, b: p.b, pts: [[p.x, p.y]], cor: s.cor, op: s.op, id: e.pointerId };
+        traco = { pg: p.pg, b: p.b, pts: [[p.x, p.y]], cor: s.cor, op: s.op, esp: Number(s.esp) || ESP_PADRAO.caneta, id: e.pointerId };
         e.target.setPointerCapture(e.pointerId);
         const vp = L.vps[p.pg.n - 1];
         const box = p.pg.el.querySelector('.lpdf-anots');
         traco.svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); traco.svg.setAttribute('class', 'lpdf-svg'); traco.svg.setAttribute('viewBox', '0 0 ' + vp.width + ' ' + vp.height); traco.svg.setAttribute('preserveAspectRatio', 'none');
-        traco.pl = document.createElementNS('http://www.w3.org/2000/svg', 'polyline'); traco.pl.setAttribute('fill', 'none'); traco.pl.setAttribute('stroke', s.cor); traco.pl.setAttribute('stroke-width', '2.2'); traco.pl.setAttribute('stroke-linecap', 'round'); traco.pl.setAttribute('stroke-linejoin', 'round');
+        traco.pl = document.createElementNS('http://www.w3.org/2000/svg', 'polyline'); traco.pl.setAttribute('fill', 'none'); traco.pl.setAttribute('stroke', s.cor); traco.pl.setAttribute('stroke-width', String(traco.esp)); traco.pl.setAttribute('stroke-linecap', 'round'); traco.pl.setAttribute('stroke-linejoin', 'round');
         traco.svg.appendChild(traco.pl); box.appendChild(traco.svg); traco.vp = vp;
       }
     });
     L.cont.addEventListener('pointermove', (e) => {
+      if (L.apagando === e.pointerId && L.ferramenta === 'borracha') { const a = anotacaoNoPonto(pontoNaPagina(e)); if (a) removerAnotacao(a.id); return; }
+      if (L.recVivo && L.recVivo.id === e.pointerId) { moverRecorte(e); return; }
       if (!traco || e.pointerId !== traco.id) return;
       const b = traco.pg.el.getBoundingClientRect(); const x = clamp((e.clientX - b.left) / b.width, 0, 1), y = clamp((e.clientY - b.top) / b.height, 0, 1);
       const u = traco.pts[traco.pts.length - 1]; if (Math.abs(u[0] - x) + Math.abs(u[1] - y) < 0.0015) return;
       traco.pts.push([x, y]); traco.pl.setAttribute('points', traco.pts.map((q) => (q[0] * traco.vp.width).toFixed(1) + ',' + (q[1] * traco.vp.height).toFixed(1)).join(' '));
     });
-    const fimTraco = () => {
+    const fimTraco = (e) => {
+      if (L.apagando != null) { L.apagando = null; return; }
+      if (L.recVivo && e && L.recVivo.id === e.pointerId) { concluirRecorte(e); return; }
       if (!traco) return; const t = traco; traco = null; t.svg.remove();
-      if (t.pts.length > 1) criarAnotacao({ tipo: 'caneta', pag: t.pg.n, pts: t.pts.map((q) => [Math.round(q[0] * 10000) / 10000, Math.round(q[1] * 10000) / 10000]), cor: t.cor, op: t.op, esp: 2.2 });
+      if (t.pts.length > 1) criarAnotacao({ tipo: 'caneta', pag: t.pg.n, pts: t.pts.map((q) => [Math.round(q[0] * 10000) / 10000, Math.round(q[1] * 10000) / 10000]), cor: t.cor, op: t.op, esp: t.esp });
     };
     L.cont.addEventListener('pointerup', fimTraco); L.cont.addEventListener('pointercancel', fimTraco);
     /* arrastar caixa de texto */
@@ -1178,6 +1605,8 @@
       const emCampo = e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable);
       if (e.key === 'Escape') {
         e.stopPropagation(); e.preventDefault();
+        const sv = document.getElementById('lpdfSalvosVer'); if (sv && !sv.hidden) { sv.hidden = true; return; }
+        if (L.recVivo) { L.recVivo.el.remove(); L.recVivo = null; }
         if (emCampo) { if (e.target.id === 'lpdfObs') selecionarAnotacao(null); e.target.blur(); L.vista.focus(); return; }
         const pa = document.getElementById('lpdfPopAn'), ps = document.getElementById('lpdfPopSel');
         if (!pa.hidden || L.selId) { selecionarAnotacao(null); return; }
@@ -1212,7 +1641,8 @@
     clearTimeout(tNuvem);
     const n = await nuvemLer(est.docId); await nuvemGravar(mesclarEstado(est, n));
     try { if (L.pdf) L.pdf.destroy(); } catch (e) { /* ignora */ }
-    L.pdf = null; L.est = null; L.textos = null; L.busca = null;
+    L.pdf = null; L.est = null; L.textos = null; L.busca = null; L.resumos = null; L.cacheImg = null; L.destinos = null;
+    const sv = document.getElementById('lpdfSalvosVer'); if (sv) sv.hidden = true;
     try { window.dispatchEvent(new CustomEvent('leitor-pdf-fechado', { detail: { docId: est.docId } })); } catch (e) { /* ignora */ }
   }
   function capturarPosicao() {
@@ -1249,7 +1679,9 @@
         if (e.target.closest('[data-cfg-padrao]')) { if (confirm('Voltar todos os atalhos e marcações ao padrão?')) { CFG.atalhos = JSON.parse(JSON.stringify(ATALHOS_PADRAO)); CFG.slots = JSON.parse(JSON.stringify(SLOTS_PADRAO)); salvarCfg(); desenharConfig(); desenharFerramentas(); } return; }
       });
       m.addEventListener('change', (e) => {
-        const s = e.target.closest('[data-slotcfg]'); if (s) { const [i, campo] = s.dataset.slotcfg.split('|'); CFG.slots[i][campo] = campo === 'op' ? Number(e.target.value) : e.target.value; salvarCfg(); desenharFerramentas(); return; }
+        const s = e.target.closest('[data-slotcfg]'); if (s) { const [i, campo] = s.dataset.slotcfg.split('|'); CFG.slots[i][campo] = (campo === 'op' || campo === 'esp') ? Number(e.target.value) : e.target.value; if (campo === 'tipo' && TEM_ESP[e.target.value] && !CFG.slots[i].esp) CFG.slots[i].esp = ESP_PADRAO[e.target.value]; salvarCfg(); desenharFerramentas(); desenharConfig(); return; }
+        if (e.target.id === 'lpdfGrifoModo') { CFG.grifo.modo = e.target.value === 'letra' ? 'letra' : 'palavra'; salvarCfg(); return; }
+        if (e.target.id === 'lpdfClique') { CFG.clique = e.target.value === 'opcoes' ? 'opcoes' : 'apagar'; salvarCfg(); return; }
         if (e.target.id === 'lpdfOcioso') { CFG.timer.ocioso = clamp(Number(e.target.value) || 90, 15, 1800); salvarCfg(); }
         if (e.target.id === 'lpdfCronoVis') { CFG.timer.visivel = e.target.checked; salvarCfg(); desenharCrono(); }
       });
@@ -1276,11 +1708,17 @@
     let h = '<div class="lpdf-dlg" role="dialog" aria-modal="true" aria-labelledby="lpdfCfgT"><header><h2 id="lpdfCfgT">Atalhos e marcações do leitor</h2><button type="button" class="lpdf-btn" data-cfg-padrao="1">Restaurar padrão</button><button type="button" class="lpdf-btn pri" data-cfg-fechar="1">Concluir</button></header>';
     h += '<div class="lpdf-sec"><h3>Marcações das teclas numéricas</h3><div class="lpdf-slots">';
     CFG.slots.forEach((s, i) => {
-      h += '<div class="lpdf-slot"><b>' + (i + 1) + '</b><select data-slotcfg="' + i + '|tipo" aria-label="Tipo da marcação ' + (i + 1) + '">' + Object.keys(TIPOS).filter((t) => t !== 'texto').map((t) => '<option value="' + t + '"' + (s.tipo === t ? ' selected' : '') + '>' + TIPOS[t].nome + '</option>').join('') + '</select>' +
+      h += '<div class="lpdf-slot"><b>' + (i + 1) + '</b><select data-slotcfg="' + i + '|tipo" aria-label="Tipo da marcação ' + (i + 1) + '">' + Object.keys(TIPOS).filter((t) => t !== 'texto' && !TIPOS[t].interno).map((t) => '<option value="' + t + '"' + (s.tipo === t ? ' selected' : '') + '>' + TIPOS[t].nome + '</option>').join('') + '</select>' +
         '<input type="color" data-slotcfg="' + i + '|cor" value="' + esc(s.cor) + '" aria-label="Cor da marcação ' + (i + 1) + '" style="width:34px;height:30px;border:0;background:none;padding:0">' +
+        (TEM_ESP[s.tipo] ? '<select data-slotcfg="' + i + '|esp" aria-label="Espessura da marcação ' + (i + 1) + '">' + ESPESSURAS.map((x) => '<option value="' + x[0] + '"' + (Math.abs((Number(s.esp) || ESP_PADRAO[s.tipo]) - x[0]) < 0.01 ? ' selected' : '') + '>' + x[1] + '</option>').join('') + '</select>' : '') +
         (s.tipo === 'grifo' ? '<select data-slotcfg="' + i + '|op" aria-label="Intensidade"><option value="0.28"' + (s.op < 0.36 ? ' selected' : '') + '>Suave</option><option value="0.45"' + (s.op >= 0.36 && s.op < 0.5 ? ' selected' : '') + '>Média</option><option value="0.6"' + (s.op >= 0.5 ? ' selected' : '') + '>Forte</option></select>' : '') + '</div>';
     });
-    h += '</div><p style="font-size:12.5px;color:#9aa2b1;line-height:1.5;margin:10px 0 0">Com texto selecionado, a tecla aplica a marcação na hora. Sem seleção, ativa a ferramenta (cada trecho que você selecionar já sai marcado; aperte a mesma tecla, 0 ou Esc para sair). Com uma marcação clicada, a tecla troca o tipo e a cor dela.</p></div>';
+    h += '</div><p style="font-size:12.5px;color:#9aa2b1;line-height:1.5;margin:10px 0 0">Com texto selecionado, a tecla aplica a marcação na hora. Sem seleção, ativa a ferramenta (cada trecho que você selecionar já sai marcado; aperte a mesma tecla, 0 ou Esc para sair). Com uma marcação aberta pelo botão direito, a tecla troca o tipo e a cor dela.</p></div>';
+    h += '<div class="lpdf-sec"><h3>Grifo e cliques</h3>' +
+      '<label style="font-size:13px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">Grifar por <select id="lpdfGrifoModo"><option value="palavra"' + (CFG.grifo.modo !== 'letra' ? ' selected' : '') + '>palavra inteira (padrão)</option><option value="letra"' + (CFG.grifo.modo === 'letra' ? ' selected' : '') + '>letra (exato onde soltar o mouse)</option></select></label>' +
+      '<p style="font-size:12.5px;color:#9aa2b1;margin:6px 0 10px">Com “palavra inteira”, basta pegar parte da palavra que ela entra toda. Segure <b>Alt</b> enquanto seleciona para grifar só as letras daquela vez.</p>' +
+      '<label style="font-size:13px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">Clique esquerdo em cima de um grifo, sublinhado ou traço <select id="lpdfClique"><option value="apagar"' + (CFG.clique !== 'opcoes' ? ' selected' : '') + '>apaga na hora (borracha)</option><option value="opcoes"' + (CFG.clique === 'opcoes' ? ' selected' : '') + '>abre as opções</option></select></label>' +
+      '<p style="font-size:12.5px;color:#9aa2b1;margin:6px 0 0">Errou? <b>Ctrl+Z</b> desfaz. Para mudar cor, tipo, espessura ou escrever observação, use o <b>botão direito</b> em cima da marcação (no celular, toque nela pela aba Marcações).</p></div>';
     h += '<div class="lpdf-sec"><h3>Cronômetro</h3><label style="font-size:13px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">Pausar sozinho após <input type="number" id="lpdfOcioso" min="15" max="1800" step="5" value="' + (CFG.timer.ocioso || 90) + '" style="width:80px"> segundos sem interação</label><label style="font-size:13px;display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="lpdfCronoVis"' + (CFG.timer.visivel ? ' checked' : '') + '> Mostrar o cronômetro flutuante (arraste para mudar de lugar)</label></div>';
     h += '<div class="lpdf-sec"><h3>Teclas de atalho</h3><p style="font-size:12.5px;color:#9aa2b1;margin:0 0 8px">Clique em “+ tecla” e pressione a combinação desejada (Esc cancela). Uma tecla só pode ter uma função: se já estiver em uso, ela é transferida.</p><table class="lpdf-tab"><tbody>';
     ACOES.forEach((a) => {
