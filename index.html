@@ -12319,6 +12319,16 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
       if (faltam.length) return 'Verso bate-pronto incompleto: falta ' + faltam.join(', ') + '.';
       const ordem = FC_ROTULOS_BATE_PRONTO.map(nrm).filter((r) => achados.indexOf(r) >= 0);
       if (achados.join('|') !== ordem.join('|')) return 'Verso bate-pronto fora da ordem (Resposta | Bizu | Cuidado | Aprofundamento | Atenção à prova | Fundamento | PDF Base | PDF Aprimorado | Termos Jurídicos).';
+      /* (2026-12-10) A matriz é obrigatória: a Atenção à prova precisa mostrar como a banca cobra, com links do TEC. */
+      const segAt = v.split(' | ').find((seg) => /^\s*Aten[cç][aã]o\s+(à|a|em)\s+prova\s*:/i.test(seg)) || '';
+      const at = segAt.replace(/^\s*[^:]+:\s*/, '').replace(/\\n/g, '\n');
+      const linhasAt = at.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      if (!linhasAt.length) return 'Sem a matriz: a Atenção à prova está vazia.';
+      if (!/^PESO\s*::/i.test(linhasAt[0])) return 'Sem a matriz: a Atenção à prova precisa começar pela linha "PESO :: N questões · bancas".';
+      const tab = linhasAt.filter((l) => /^(ERRADO|CERTO)\s*::/i.test(l));
+      if (!tab.some((l) => /^ERRADO\s*::/i.test(l))) return 'Sem a matriz: falta pelo menos uma linha ERRADO na Atenção à prova.';
+      const semLink = tab.filter((l) => { const r = l.split(/\s*::\s*/); return r.length < 4 || !/Q?\d{5,}/.test(r[3]) || !/\b(19|20)\d{2}\b/.test(r[3]); });
+      if (semLink.length) return 'Sem a matriz: toda linha ERRADO/CERTO precisa terminar com "Banca Ano Q1234567" (o código vira o link do TEC).';
       return '';
     }
     function rotuloFormatoImportFC_(item) {
@@ -29802,6 +29812,9 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
   .fmx-ent { margin: 0 0 22px; padding: 16px 18px; border: 1px solid #ECE6D6; border-radius: 10px; background: #FFFFFF; }
   .fmx-ent p { font-size: calc(17px * var(--l2-zoom, 1)); line-height: 1.7; }
   .fmx-ent p + p { margin-top: 8px; }
+  .fmx-det-bp .fmx-ent { margin-bottom: 0; }
+  .fmx-sem-matriz { display: flex; flex-direction: column; gap: 6px; margin: 0 0 14px; padding: 14px 16px; border: 1px solid #F1B4B4; border-left: 4px solid #B3121C; border-radius: 8px; background: #FFF5F5; color: #3A1A1A; font-size: calc(15px * var(--l2-zoom, 1)); line-height: 1.5; }
+  .fmx-sem-matriz b { color: #B3121C; }
   .fmx-peso { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0 0 12px !important; font-size: calc(15px * var(--l2-zoom, 1)); color: #333333; }
   .fmx-peso strong { color: #1F1F1F; }
   .fmx-anos { width: 100%; font-size: 13px; color: #6B6B6B; }
@@ -30079,9 +30092,19 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
     const abas = [];
     if (v.aulao) abas.push(['l', 'Aulão', aulao(v.aulao)]);
     if (v.atencao) abas.push(['a', 'Atenção à prova', atencao(v.atencao)]);
-    /* (2026-12-09) formato Bate-pronto (CRAVA → ENTENDE → RODAPÉ): a tecla 4 mostra a historinha e, logo abaixo, a Atenção à prova */
-    const detNovo = v.entende && !v.aulao ? '<section class="fmx-ent"><h3 class="fmx-lbl">Aprofundamento</h3>' + linhas(v.entende).map((x, i) => U(x, '', 'neg', 'entende:' + i)).join('') + '</section>' +
-      (v.atencao ? '<section class="fmx-at"><h3 class="fmx-lbl">Atenção à prova</h3>' + atencao(v.atencao) + '</section>' : '') : '';
+    /* (2026-12-10) formato Bate-pronto: a tecla 4 abre DUAS ABAS, nesta ordem:
+       1ª Aprofundamento (aprofundamento contextualizado) · 2ª Atenção à prova (a matriz: Cobrança, tabela por ano com
+       os links do TEC, Pegadinha). As setas ← → passam de uma aba para a outra.
+       Se o cartão chegou sem a Atenção à prova, a 2ª aba continua lá e avisa que falta a matriz. */
+    const semMatriz = '<div class="fmx-sem-matriz"><b>Este cartão está sem a matriz de cobrança.</b>' +
+      '<span>Falta a Atenção à prova: quantas questões cobraram o ponto, as afirmações da banca por ano e os links das questões no TEC. Refaça o cartão no projeto de criação e importe de novo.</span></div>';
+    const detNovo = v.entende && !v.aulao ? '<div class="fc4-det fmx-det-bp"><div class="fc4-tabs" role="tablist">' +
+      '<button type="button" role="tab" data-aba="p" class="fc4-tab on" onclick="fc4Aba_(this,\'p\')">Aprofundamento</button>' +
+      '<button type="button" role="tab" data-aba="a" class="fc4-tab" onclick="fc4Aba_(this,\'a\')">Atenção à prova</button></div>' +
+      '<div class="fc4-pane on" data-p="p"><section class="fmx-ent">' + linhas(v.entende).map((x, i) => U(x, '', 'neg', 'entende:' + i)).join('') + '</section></div>' +
+      '<div class="fc4-pane" data-p="a"><section class="fmx-at">' +
+      (!v.atencao ? semMatriz : (/Q?\d{5,}/.test(v.atencao) ? '' : semMatriz.replace('Falta a Atenção à prova:', 'A Atenção à prova veio sem os códigos das questões, então não há links para o TEC. Faltam:')) + atencao(v.atencao)) +
+      '</section></div></div>' : '';
     const det = detNovo ? detNovo : abas.length ? '<div class="fc4-det"><div class="fc4-tabs" role="tablist">' + abas.map((a, i) => '<button type="button" role="tab" data-aba="' + a[0] + '" class="fc4-tab' + (i ? '' : ' on') + '" onclick="fc4Aba_(this,\'' + a[0] + '\')">' + a[1] + '</button>').join('') + '</div>' +
       abas.map((a, i) => '<div class="fc4-pane' + (i ? '' : ' on') + '" data-p="' + a[0] + '">' + a[2] + '</div>').join('') + '</div>' : '<p>Sem detalhamento.</p>';
     const barra = '<div class="fmx-barra">' +
@@ -31058,7 +31081,7 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
 <script src="folha/painel.js" defer></script>
 <!-- CENTRAL DO DIA (08/12/2026): entrada da Folha em Branco (Matéria do dia, Revisões, Acompanhamento) -->
 <script src="folha/central.js" defer></script>
-<!-- LIMITE DE TEMPO POR CARTÃO (09/12/2026): 45 s por cartão; contagem de 15 s a partir dos 30 s; no fim, vai para Repetir -->
-<script src="cartoes/limite.js" defer></script>
+<!-- LIMITE DE TEMPO POR CARTÃO (09/12/2026; alerta obrigatório 10/12/2026): 45 s por cartão; alerta −15 s aos 30 s, fixo no relógio do cabeçalho; no fim, vai para Repetir -->
+<script src="cartoes/limite.js?v=20261210" defer></script>
 </body>
 </html>
