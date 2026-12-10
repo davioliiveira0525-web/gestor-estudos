@@ -9397,8 +9397,16 @@
        A fila do dia = todos os do conjunto ainda não feitos hoje (feito = avaliado sem "Errei"), sem depender da data de revisão. */
     /* (2026-12-07) Pergunta matriz: tag "mod-matriz"; fica fora da Decoreba diária. */
     function fcEhMatrizCard_(c) { return !!c && /(^|[,\s])mod-matriz(?=[,\s]|$)/i.test(String(c.tags || '')); }
+    /* (2026-12-09) Modelo BATE-PRONTO: todo cartão do formato novo (BP-E, BP-M e LISTA) entra na Decoreba diária.
+       Reconhecido pela tag bate-pronto / frente-decoreba ou pelo campo "Entende:" no verso.
+       Só a Pergunta matriz antiga (mod-matriz sem esses sinais) continua fora. */
+    function fcEhBatePronto_(c) {
+      if (!c) return false;
+      return /(^|[,\s])(bate-pronto|frente-bate-pronto|frente-decoreba)(?=[,\s]|$)/i.test(String(c.tags || '')) || /(^|\|)\s*Entende\s*:/i.test(String(c.verso || ''));
+    }
+    window.fcEhBatePronto_ = fcEhBatePronto_;
     function fcEhDecoreba_(c) {
-      return !!c && !fcEhMatrizCard_(c) && (c.tipo === 'DECOREBA' || /(^|,)\s*decoreba-diaria\s*(?=,|$)/i.test(String(c.tags || '')));
+      return !!c && (!fcEhMatrizCard_(c) || fcEhBatePronto_(c)) && (c.tipo === 'DECOREBA' || /(^|,)\s*decoreba-diaria\s*(?=,|$)/i.test(String(c.tags || '')));
     }
     function decorebaFeitosHoje_() {
       const hojeYMD = ESTADO ? ESTADO.hojeYMD : formatarDataYMD_(new Date());
@@ -12197,6 +12205,8 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
         else if (!verso) erroValidacao = 'Verso/Explicação do cartão está vazio.';
         else if (!idMateria || !idTopico) erroValidacao = 'Matéria ou Tópico não selecionado.';
         if (!erroValidacao && ['CADERNO_ERROS', 'DECOREBA'].indexOf(tipoDetectado) < 0) erroValidacao = 'Tipo "' + tipoDetectado + '" foi excluído (PDF_BASE retirado em 2026-12-07): use CADERNO_ERROS ou DECOREBA.';
+        if (!erroValidacao && partes.length > 6 && !ehTokenDeTipoReconhecido_(partes[0])) erroValidacao = 'Há ";" a mais dentro do texto (' + partes.length + ' colunas; o certo são 6).';
+        if (!erroValidacao) erroValidacao = validarFormatoNovoImportFC_(tipoDetectado, verso, tags);
 
         FC_PREVIA_LOTE_ITENS.push({
           idxPrevia: FC_PREVIA_LOTE_ITENS.length,
@@ -12281,11 +12291,39 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
               <input type="text" value="${esc(item.verso)}" oninput="atualizarItemPreviaImportacao(${idx}, 'verso', this.value)" placeholder="Verso do cartão..." class="w-full rounded border px-2 py-1 text-[11px]">
             </td>
             <td class="py-2.5 px-2.5 text-center whitespace-nowrap">
-              ${temErro ? `<span class="px-2 py-0.5 rounded bg-rose-600 text-white font-bold text-[10px]">${esc(item.erroValidacao)}</span>` : `<span class="px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800 font-bold text-[10px]">OK • Validado</span>`}
+              ${temErro ? `<span class="px-2 py-0.5 rounded bg-rose-600 text-white font-bold text-[10px]">${esc(item.erroValidacao)}</span>` : `<span class="px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800 font-bold text-[10px]">OK • ${esc(rotuloFormatoImportFC_(item) || 'Validado')}</span>`}
             </td>
           </tr>
         `;
       }).join('');
+    }
+
+    /* (2026-12-09) Verso BATE-PRONTO (CRAVA → ENTENDE → RODAPÉ), 8 campos na ordem:
+       Resposta | Bizu | Entende | Atenção à prova | Fundamento | PDF Base | PDF Aprimorado | Termos Jurídicos.
+       O banco só aceita DECOREBA com a tag mod-matriz ou visual-matriz (restrição flashcards_formato_novo_chk). */
+    const FC_ROTULOS_BATE_PRONTO = ['Resposta', 'Bizu', 'Entende', 'Atenção à prova', 'Fundamento', 'PDF Base', 'PDF Aprimorado', 'Termos Jurídicos'];
+    function validarFormatoNovoImportFC_(tipo, verso, tags) {
+      if (tipo !== 'DECOREBA') return '';
+      const t = String(tags || '');
+      const mod = /(^|[,\s])mod-matriz(?=[,\s]|$)/i.test(t), vis = /(^|[,\s])visual-matriz(?=[,\s]|$)/i.test(t);
+      if (!mod && !vis) return 'Decoreba sem a tag mod-matriz ou visual-matriz (o banco recusa).';
+      if (mod && vis) return 'Use só uma das tags: mod-matriz ou visual-matriz.';
+      const v = String(verso || '');
+      if (!/(^|\|)\s*Entende\s*:/i.test(v)) return '';
+      const nrm = (x) => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+      const achados = v.split(' | ').map((seg) => { const m = seg.match(/^\s*([A-Za-zÀ-ú ]{3,30}?)\s*:/); return m ? nrm(m[1]) : ''; }).filter((r) => FC_ROTULOS_BATE_PRONTO.some((x) => nrm(x) === r));
+      const faltam = FC_ROTULOS_BATE_PRONTO.filter((r) => achados.indexOf(nrm(r)) < 0);
+      if (faltam.length) return 'Verso bate-pronto incompleto: falta ' + faltam.join(', ') + '.';
+      const ordem = FC_ROTULOS_BATE_PRONTO.map(nrm).filter((r) => achados.indexOf(r) >= 0);
+      if (achados.join('|') !== ordem.join('|')) return 'Verso bate-pronto fora da ordem (Resposta | Bizu | Entende | Atenção à prova | Fundamento | PDF Base | PDF Aprimorado | Termos Jurídicos).';
+      return '';
+    }
+    function rotuloFormatoImportFC_(item) {
+      if (item.tipo !== 'DECOREBA') return '';
+      const t = String(item.tags || '');
+      if (!/(^|\|)\s*Entende\s*:/i.test(String(item.verso || ''))) return /mod-matriz/i.test(t) ? 'Pergunta matriz (antigo)' : 'Decoreba (7 campos)';
+      if (/(^|[,\s])frente-decoreba(?=[,\s]|$)/i.test(t)) return 'Decoreba · lista';
+      return /mod-matriz/i.test(t) ? 'Bate-pronto · entendimento' : 'Bate-pronto · memória';
     }
 
     function atualizarItemPreviaImportacao(idx, campo, valor) {
@@ -12295,7 +12333,7 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
 
       if (!item.frente || !item.frente.trim()) item.erroValidacao = 'Frente vazia';
       else if (!item.verso || !item.verso.trim()) item.erroValidacao = 'Verso vazio';
-      else item.erroValidacao = '';
+      else item.erroValidacao = validarFormatoNovoImportFC_(item.tipo, item.verso, item.tags);
 
       if (campo !== 'frente' && campo !== 'verso') {
         renderizarTabelaPreviaImportacao_();
@@ -17619,9 +17657,11 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
         explicacao: campos.explicacao, fundamento: campos.fundamento, frase: campos.frase, exemplo: campos.exemplo,
         bizu: campos.bizu, atencao: campos.atencao, termos: campos.termos,
         resumo: campos.resumo, analise: campos.analise, pdf: campos.pdf,
-        tags: tagsUsuario
+        tags: tagsUsuario,
+        /* (2026-12-09) formato novo (bate-pronto / pergunta matriz / decoreba visual-matriz): o verso é editado inteiro, sem remontar */
+        matriz: !!(window.fcEhMatriz_ && window.fcEhMatriz_(c)), versoBruto: String(c.verso || '')
       };
-      it.orig = JSON.stringify({ t: it.tipo, f: it.frente, g: it.gabarito, e: it.explicacao, u: it.fundamento, p: it.frase, x: it.exemplo, a: it.tags, l: it.alternativas });
+      it.orig = JSON.stringify({ t: it.tipo, f: it.frente, g: it.gabarito, e: it.explicacao, u: it.fundamento, p: it.frase, x: it.exemplo, a: it.tags, l: it.alternativas, v: it.versoBruto });
       return it;
     });
     ED.pagina = 0;
@@ -17632,8 +17672,9 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
   window.abrirEditorCartoes = abrirEditorCartoes;
 
   function edAlterado(it) {
-    return JSON.stringify({ t: it.tipo, f: it.frente, g: it.gabarito, e: it.explicacao, u: it.fundamento, p: it.frase, x: it.exemplo, a: it.tags, l: it.alternativas }) !== it.orig;
+    return JSON.stringify({ t: it.tipo, f: it.frente, g: it.gabarito, e: it.explicacao, u: it.fundamento, p: it.frase, x: it.exemplo, a: it.tags, l: it.alternativas, v: it.versoBruto }) !== it.orig;
   }
+  const edVerso = (it) => (it.matriz ? String(it.versoBruto || '').trim() : montarVerso(it.tipo, it));
 
   function edBlocoHTML(it, idx) {
     const ce = ehCE(it.tipo);
@@ -17650,9 +17691,10 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
       '</div></div>' +
       campo('frente', it.tipo === 'OMISSAO' ? 'Frente (afirmação com lacunas _____ — máx. ' + limitePalavras() + ' palavras)' : it.tipo === 'SELECAO' ? 'Frente (pergunta curta)' : 'Frente (afirmação com uma única ideia)', 2) +
       (fcEhInterativo_(it.tipo) ? '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' + campo('alternativas', (it.tipo === 'SELECAO' ? 'Opções' : 'Alternativas') + ' (separe com " / ")', 2) + campo('gabarito', it.tipo === 'OMISSAO' ? 'Gabarito (na ordem das lacunas, separe com " / ")' : 'Gabarito (todas as corretas, separe com " / ")', 2) + '</div>' : '') +
+      (it.matriz ? campo('versoBruto', 'Verso (Resposta | Bizu | Entende | Atenção à prova | Fundamento | PDF Base | PDF Aprimorado | Termos Jurídicos)', 8) + campo('tags', 'Tags', 0) :
       campo('explicacao', 'Explicação', 3) +
       '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' + campo('fundamento', 'Fundamento / dispositivo', 0) + campo('frase', 'Frase corrigida / conceito-chave', 0) + '</div>' +
-      '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' + campo('exemplo', 'Exemplo prático', 0) + campo('tags', 'Tags', 0) + '</div>' +
+      '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' + campo('exemplo', 'Exemplo prático', 0) + campo('tags', 'Tags', 0) + '</div>') +
       '<div data-ed-q="' + idx + '" class="flex flex-wrap gap-1"></div>' +
       '<div data-ed-prev="' + idx + '" class="p-2 rounded-lg bg-slate-900 border border-slate-800 text-xs space-y-1"></div>' +
       '</div>';
@@ -17666,11 +17708,15 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
       prev.innerHTML = '<div class="text-[10px] font-extrabold uppercase text-indigo-400">Pré-visualização</div>' +
         '<div class="font-bold text-white">' + formatarTextoCloze_(it.frente || '—', true) + '</div>' +
         (ehCE(it.tipo) ? '<div class="text-[11px] font-extrabold ' + (it.gabarito === 'ERRADO' ? 'text-rose-400' : 'text-emerald-400') + '">Gabarito: ' + (it.gabarito === 'ERRADO' ? 'ERRADO' : 'CERTO') + '</div>' : '') +
-        formatarTextoDidaticoEmAula_(it.explicacao) +
-        (it.frase ? '<div class="text-[11px] text-emerald-300">' + formatarTextoDidaticoEmAula_(it.frase) + '</div>' : '');
+        (it.matriz ? '' : formatarTextoDidaticoEmAula_(it.explicacao)) +
+        (it.frase && !it.matriz ? '<div class="text-[11px] text-emerald-300">' + formatarTextoDidaticoEmAula_(it.frase) + '</div>' : '');
     }
     const q = document.querySelector('[data-ed-q="' + idx + '"]');
-    if (q) {
+    if (q && it.matriz) {
+      const err = (typeof validarFormatoNovoImportFC_ === 'function') ? validarFormatoNovoImportFC_(it.tipo, it.versoBruto, it.tags) : '';
+      q.innerHTML = err ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-950 text-rose-300 border border-rose-800">' + esc(err) + '</span>'
+        : '<span class="px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800 text-[10px] font-bold">✓ Formato novo</span>';
+    } else if (q) {
       const a = analisarCartaoCompleto({ tipo: it.tipo, frente: it.frente, verso: montarVerso(it.tipo, it), tags: it.tags });
       const chips = [];
       if (ehCE(it.tipo) || fcEhInterativo_(it.tipo)) chips.push('<span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700 text-[10px] font-bold">' + a.palavras + ' / ' + limitePalavras() + ' palavras</span>');
@@ -17779,7 +17825,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
   async function edSalvarTodos() {
     const alterados = ED.itens.filter(edAlterado);
     if (alterados.length === 0) { aviso('Nenhuma alteração para salvar.'); return; }
-    const invalidos = alterados.filter((it) => !String(it.frente).trim() || !String(it.explicacao).trim());
+    const invalidos = alterados.filter((it) => !String(it.frente).trim() || !String(it.matriz ? it.versoBruto : it.explicacao).trim());
     if (invalidos.length) { aviso('Há ' + invalidos.length + ' cartão(ões) com Frente ou Explicação vazia.', true); return; }
     const conflitos = alterados.filter((it) => ehCE(it.tipo) && analisarCartaoCompleto({ tipo: it.tipo, frente: it.frente, verso: montarVerso(it.tipo, it), tags: it.tags }).problemas.some((p) => p.codigo === 'GABARITO_X_EXPLICACAO'));
     if (conflitos.length && !confirm(conflitos.length + ' cartão(ões) ainda têm o gabarito contradizendo a explicação. Salvar mesmo assim?')) return;
@@ -17792,7 +17838,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
     for (const it of alterados) {
       const tags = [it.seqTag, String(it.tags || '').trim()].filter(Boolean).join(', ');
       const { error } = await supabaseClient.from('flashcards').update({
-        tipo: it.tipo, frente: (window.fcGrifoUnico ? window.fcGrifoUnico(String(it.frente).trim(), true) : String(it.frente).trim()), verso: (window.fcGrifoUnico ? window.fcGrifoUnico(montarVerso(it.tipo, it), true) : montarVerso(it.tipo, it)), tags
+        tipo: it.tipo, frente: (window.fcGrifoUnico ? window.fcGrifoUnico(String(it.frente).trim(), true) : String(it.frente).trim()), verso: (window.fcGrifoUnico ? window.fcGrifoUnico(edVerso(it), true) : edVerso(it)), tags
       }).eq('id', it.id);
       if (error) falhas++; else ok++;
     }
@@ -24090,8 +24136,13 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
 
 Os cartões são criados no projeto "Criação de Cartões" (skill cartoes-pergunta-matriz) e gravados direto no banco.
 Só existem estes formatos:
-• Pergunta matriz — tipo DECOREBA com a tag mod-matriz: pergunta de regra, com uma resposta só.
-• Decoreba — tipo DECOREBA com a tag visual-matriz: prazos, listas e números (verso: Resposta, Bizu, Atenção à prova).
+• Bate-pronto (desde 09/12/2026) — tipo DECOREBA, uma pergunta e uma resposta de 1 a 3 palavras.
+  BP-E (entendimento): tag mod-matriz · BP-M (memória): tag visual-matriz · Lista de até 3 itens: tags visual-matriz, frente-decoreba.
+  Todos entram na Decoreba diária.
+• Verso em 8 campos, nesta ordem (CRAVA → ENTENDE → RODAPÉ):
+  Resposta | Bizu | Entende | Atenção à prova | Fundamento | PDF Base | PDF Aprimorado | Termos Jurídicos
+  Atenção à prova: PESO :: n questões · bancas  /  ERRADO :: afirmação :: o certo :: Banca Ano Q123  /  PEGADINHA :: o que a banca fez
+• Linha do TXT: MATÉRIA;TÓPICO;DECOREBA;FRENTE;VERSO;TAGS (quebra de linha = \\n escrito).
 • Caderno de Erros — tipo CADERNO_ERROS.
 
 O formato antigo (Certo/Errado do PDF Base, Seleção, Associação, Omissão e Lei Seca) foi excluído.
@@ -29734,6 +29785,27 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
   .fmx-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 24px; }
   .fmx-box { border: 1px solid #ECE6D6; border-radius: 10px; padding: 16px 18px; background: #FFFFFF; font-size: calc(16px * var(--l2-zoom, 1)); }
   .fmx-box p + p { margin-top: 6px; }
+  .fmx-v .fmx-b { font-weight: 700; }
+  .fmx-ent { margin: 0 0 22px; padding: 16px 18px; border: 1px solid #ECE6D6; border-radius: 10px; background: #FFFFFF; }
+  .fmx-ent p { font-size: calc(17px * var(--l2-zoom, 1)); line-height: 1.7; }
+  .fmx-ent p + p { margin-top: 8px; }
+  .fmx-peso { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0 0 12px !important; font-size: calc(15px * var(--l2-zoom, 1)); color: #333333; }
+  .fmx-peso > b { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #FFFFFF; background: #1F1F1F; border-radius: 4px; padding: 2px 7px; }
+  .fmx-peg { margin-top: 14px; padding: 12px 16px; border-left: 3px solid #B3121C; background: #FFF7F5; border-radius: 0 8px 8px 0; }
+  .fmx-peg h4 { margin: 0 0 6px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #B3121C; }
+  .fmx-peg p { font-size: calc(15.5px * var(--l2-zoom, 1)); line-height: 1.55; }
+  .fmx-peg p + p { margin-top: 6px; }
+  #fcCardShell .fmx-peg h4 { color: #B3121C !important; }
+  /* (2026-12-09) celular: a tabela da Atenção vira lista (uma afirmação por bloco), sem rolagem lateral */
+  @media (max-width: 760px) {
+    .fmx-tab-wrap { overflow: visible; }
+    .fmx-tab, .fmx-tab tbody, .fmx-tab tr, .fmx-tab td { display: block; width: auto !important; min-width: 0 !important; }
+    .fmx-tab colgroup, .fmx-tab thead { display: none; }
+    #fcCardShell .fmx-tab { border: 0 !important; }
+    #fcCardShell .fmx-tab tr { border: 1px solid #E5E7EB; border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; background: #FFFFFF; }
+    #fcCardShell .fmx-tab td, #fcCardShell .fmx-tab tr:nth-child(even) td { border: 0 !important; padding: 3px 0 !important; background: transparent !important; }
+    .fmx-tab .q { margin-top: 4px; }
+  }
   .fmx-rodape { margin-top: 22px !important; padding-top: 12px; border-top: 1px solid #EEE8DA; font-size: 13px; line-height: 1.6; color: #6B6B6B; }
   .fmx-rodape b { color: #4A4A4A; }
   .fmx-v .fc4-tabs { display: flex; gap: 28px; background: none !important; padding: 0 !important; margin: 0 0 18px !important; border-radius: 0 !important; border-bottom: 1px solid #EEE8DA; }
@@ -29817,7 +29889,7 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
   function MK(t, modo) {
     let h = escH(t);
     h = h.replace(/__([^_][\s\S]*?)__/g, (m, x) => '<span class="' + (modo === 'erro' ? 'fmx-err' : 'fmx-u') + '">' + x + '</span>');
-    h = h.replace(/\*\*([\s\S]+?)\*\*/g, (m, x) => modo === 'certo' ? '<b class="fmx-ok">' + x + '</b>' : '<span class="fmx-u">' + x + '</span>');
+    h = h.replace(/\*\*([\s\S]+?)\*\*/g, (m, x) => modo === 'certo' ? '<b class="fmx-ok">' + x + '</b>' : modo === 'neg' ? '<b class="fmx-b">' + x + '</b>' : '<span class="fmx-u">' + x + '</span>');
     h = h.replace(/==([\s\S]+?)==/g, '<span class="fmx-u">$1</span>');
     h = h.replace(/⟦g:([a-z]+):(\d{1,3})⟧([\s\S]*?)⟦\/g⟧/g, (m, cor, int, x) => '<mark class="fmx-g" data-cor="' + cor + '" data-int="' + int + '" style="background:' + fundoGrifo(cor, int) + '">' + x + '</mark>');
     return h.replace(/⟦\/?g[^⟧]*⟧/g, '');
@@ -29838,7 +29910,7 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
   window.fcEhMatriz_ = ehMatriz;
 
   const ROT = [
-    ['resposta', /^(resposta|resumo)$/], ['bizu', /^bizu$/], ['exemplo', /^(exemplo breve|exemplo)$/],
+    ['resposta', /^(resposta|resumo)$/], ['bizu', /^bizu$/], ['entende', /^entende$/], ['exemplo', /^(exemplo breve|exemplo)$/],
     ['atencao', /^(atencao a prova|atencao em prova|atencao)$/], ['aulao', /^aulao$/], ['fundamento', /^fundamento$/],
     ['pdfBase', /^pdf base$/], ['pdfAprimorado', /^pdf aprimorado$/], ['termos', /^(termos juridicos|termos)$/]
   ];
@@ -29877,9 +29949,19 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
       return '<div>' + (m[1] ? '<span>' + escH(m[1]) + '</span>' : '') + '<a href="https://www.tecconcursos.com.br/questoes/' + m[2] + '" target="_blank" rel="noopener">Q' + m[2] + '</a></div>';
     }).join('');
   }
+  /* (2026-12-09) Bate-pronto: além das linhas ERRADO/CERTO, a Atenção traz "PESO :: n questões · bancas" (1ª linha)
+     e "PEGADINHA :: o que a banca fez" (no fim). Essas duas não entram na tabela. */
+  const RE_PESO = /^peso$/i, RE_PEG = /^pegadinhas?$/i;
   function atencao(txt) {
-    const L = linhas(txt).map((l, i) => ({ r: l.split(/\s*::\s*/), i })).filter((x) => x.r.length >= 2);
-    if (!L.length) return U(txt || 'Sem itens.');
+    const todas = linhas(txt).map((l, i) => ({ r: l.split(/\s*::\s*/), i })).filter((x) => x.r.length >= 2);
+    if (!todas.length) return U(txt || 'Sem itens.');
+    const cab = (x) => x.r[0].trim();
+    const peso = todas.filter((x) => RE_PESO.test(cab(x)));
+    const pegs = todas.filter((x) => RE_PEG.test(cab(x)));
+    const L = todas.filter((x) => !RE_PESO.test(cab(x)) && !RE_PEG.test(cab(x)));
+    const hPeso = peso.map(({ r, i }) => '<p class="fmx-peso"><b>Peso</b><span data-fmx="atencao:' + i + ':1">' + MK(r.slice(1).join(' · ')) + '</span></p>').join('');
+    const hPeg = pegs.length ? '<section class="fmx-peg"><h4>Pegadinha</h4>' + pegs.map(({ r, i }) => '<p data-fmx="atencao:' + i + ':1">' + MK(r.slice(1).join(' · ')) + '</p>').join('') + '</section>' : '';
+    if (!L.length) return hPeso + hPeg;
     const corpo = L.map(({ r, i }) => {
       const c = /^c/i.test(r[0]);
       return '<tr><td class="g ' + (c ? 'c' : 'e') + '">' + (c ? 'CERTO' : 'ERRADO') + '</td>' +
@@ -29887,9 +29969,9 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
         '<td class="o"><b>' + (c ? 'Por quê:' : 'O certo é:') + '</b> <span data-fmx="atencao:' + i + ':2">' + MK(r[2] || '', 'certo') + '</span></td>' +
         '<td class="q">' + cobranca(r[3]) + '</td></tr>';
     }).join('');
-    return '<p class="fmx-leg"><span><span class="fmx-err">Sublinhado</span> = trecho errado</span><span><b class="fmx-ok">Azul em negrito</b> = o certo</span></p>' +
+    return hPeso + '<p class="fmx-leg"><span><span class="fmx-err">Sublinhado</span> = trecho errado</span><span><b class="fmx-ok">Azul em negrito</b> = o certo</span></p>' +
       '<div class="fmx-tab-wrap"><table class="fmx-tab"><colgroup><col style="width:96px"><col style="width:35%"><col><col style="width:190px"></colgroup>' +
-      '<thead><tr><th scope="col">Gabarito</th><th scope="col">Afirmação</th><th scope="col">O certo é</th><th scope="col">Banca e questão</th></tr></thead><tbody>' + corpo + '</tbody></table></div>';
+      '<thead><tr><th scope="col">Gabarito</th><th scope="col">Afirmação</th><th scope="col">O certo é</th><th scope="col">Banca e questão</th></tr></thead><tbody>' + corpo + '</tbody></table></div>' + hPeg;
   }
   const RE_ETAPA = /^(\d+\s*[\)\.]\s*)([^:]{2,80}):\s*([\s\S]*)$/;
   function aulao(txt) {
@@ -29935,7 +30017,10 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
     const abas = [];
     if (v.aulao) abas.push(['l', 'Aulão', aulao(v.aulao)]);
     if (v.atencao) abas.push(['a', 'Atenção à prova', atencao(v.atencao)]);
-    const det = abas.length ? '<div class="fc4-det"><div class="fc4-tabs" role="tablist">' + abas.map((a, i) => '<button type="button" role="tab" data-aba="' + a[0] + '" class="fc4-tab' + (i ? '' : ' on') + '" onclick="fc4Aba_(this,\'' + a[0] + '\')">' + a[1] + '</button>').join('') + '</div>' +
+    /* (2026-12-09) formato Bate-pronto (CRAVA → ENTENDE → RODAPÉ): a tecla 4 mostra a historinha e, logo abaixo, a Atenção à prova */
+    const detNovo = v.entende && !v.aulao ? '<section class="fmx-ent"><h3 class="fmx-lbl">Entende</h3>' + linhas(v.entende).map((x, i) => U(x, '', 'neg', 'entende:' + i)).join('') + '</section>' +
+      (v.atencao ? '<section class="fmx-at"><h3 class="fmx-lbl">Atenção à prova</h3>' + atencao(v.atencao) + '</section>' : '') : '';
+    const det = detNovo ? detNovo : abas.length ? '<div class="fc4-det"><div class="fc4-tabs" role="tablist">' + abas.map((a, i) => '<button type="button" role="tab" data-aba="' + a[0] + '" class="fc4-tab' + (i ? '' : ' on') + '" onclick="fc4Aba_(this,\'' + a[0] + '\')">' + a[1] + '</button>').join('') + '</div>' +
       abas.map((a, i) => '<div class="fc4-pane' + (i ? '' : ' on') + '" data-p="' + a[0] + '">' + a[2] + '</div>').join('') + '</div>' : '<p>Sem detalhamento.</p>';
     const barra = '<div class="fmx-barra">' +
       '<button type="button" id="fcFaceBtn1" onclick="alternarVersoCompletoFC(false)" class="fc-face-btn fmx-modo fc-face-btn-on" title="Resposta rápida">' + RAIO + '<span>Rápido</span></button>' +
@@ -29957,7 +30042,7 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
       if (!dentro) return;
       if (tag === 'MARK' && n.classList.contains('fmx-g')) out += '⟦g:' + (n.dataset.cor || 'amarelo') + ':' + (n.dataset.int || '45') + '⟧' + dentro + '⟦/g⟧';
       else if (n.classList && (n.classList.contains('fmx-u') || n.classList.contains('fmx-err'))) out += '__' + dentro + '__';
-      else if (tag === 'B' && n.classList.contains('fmx-ok')) out += '**' + dentro + '**';
+      else if (tag === 'B' && (n.classList.contains('fmx-ok') || n.classList.contains('fmx-b'))) out += '**' + dentro + '**';
       else out += dentro;
     });
     return out;
@@ -30175,7 +30260,8 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
       const r = orig(...a);
       const c = sessao() && sessao().cardAtual;
       marcar(ehMatriz(c));
-      if (ehPerguntaMatriz(c)) { const b = document.getElementById('fcCardBadgeTipo'); if (b) b.textContent = NOME.toUpperCase(); }
+      if (ehMatriz(c)) { const b = document.getElementById('fcCardBadgeTipo'); const t = String(c.tags || '');
+        if (b) b.textContent = /(^|[,\s])bate-pronto(?=[,\s]|$)/i.test(t) ? 'BATE-PRONTO' : ehPerguntaMatriz(c) ? NOME.toUpperCase() : 'DECOREBA'; }
       return r;
     });
     envolver('revelarVersoCardAtualFC', (orig, ...a) => {
