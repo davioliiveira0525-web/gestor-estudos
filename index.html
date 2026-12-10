@@ -23571,6 +23571,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
  *  • Ctrl+Z (ou ⌘+Z): volta ao cartão anterior, na frente, desfazendo tudo o que a última resposta
  *    registrou (fila, bloco, contadores, histórico, decoreba do dia e agendamento no banco).
  *    Pode ser apertado várias vezes seguidas (até 15 respostas), enquanto o estudo estiver em andamento.
+ *    (10/12) Mesmo com o cartão seguinte já virado, o Ctrl+Z volta direto ao cartão anterior (não só desvira o atual).
  *  • + / − : mesmo que C / E nos cartões de Certo ou Errado (só na frente do cartão).
  *  • Enter : vira os cartões de memorização (decoreba / lei seca), como o Espaço.
  * ========================================================================== */
@@ -23597,7 +23598,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
       'GR_LUMEN_HIST_IDS_' + d, 'GR_DEC_STATS_' + d, 'GR_DEC_FEITOS_' + d];
   }
   function clonar(v) {
-    if (typeof structuredClone === 'function') return structuredClone(v);
+    if (typeof structuredClone === 'function') { try { return structuredClone(v); } catch (e) { /* cai para a cópia por JSON */ } }
     return JSON.parse(JSON.stringify(v));
   }
   const playerVisivel = () => { const p = $('fcSessaoPlayer'); return Boolean(p && !p.classList.contains('hidden')); };
@@ -23681,13 +23682,20 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
   async function desfazer() {
     if (desfazendo) return;
     const S = sessao();
-    const foto = pilha[pilha.length - 1];
+    let foto = pilha[pilha.length - 1];
     if (!S || !foto || foto.sid !== S.__undoSessao) {
       limparPilha();
       avisar('Nada para desfazer.');
       return;
     }
     pilha.pop();
+    /* (10/12) Se o cartão da tela já foi virado (ou julgado) mas ainda não respondido, essa foto é só do cartão atual:
+       o Ctrl+Z pula ela e volta de verdade ao CARTÃO ANTERIOR, na frente (antes só desvirava o cartão atual). */
+    const supaExtra = [];
+    if (foto.marca === marcaApresentacao(S) && pilha.length && pilha[pilha.length - 1].sid === foto.sid) {
+      supaExtra.push(...foto.supa);
+      foto = pilha.pop();
+    }
     desfazendo = true;
     try {
       prorrogarJanela();
@@ -23735,7 +23743,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
       }
 
       /* 5) banco: devolve o agendamento anterior do cartão (quando tinha sido marcado como Dominado) */
-      for (const x of foto.supa) {
+      for (const x of foto.supa.concat(supaExtra)) {
         try {
           const prev = await x.prev;
           if (prev && typeof supabaseClient !== 'undefined' && supabaseClient) {
