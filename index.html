@@ -9398,11 +9398,11 @@
     /* (2026-12-07) Pergunta matriz: tag "mod-matriz"; fica fora da Decoreba diária. */
     function fcEhMatrizCard_(c) { return !!c && /(^|[,\s])mod-matriz(?=[,\s]|$)/i.test(String(c.tags || '')); }
     /* (2026-12-09) Modelo BATE-PRONTO: todo cartão do formato novo (BP-E, BP-M e LISTA) entra na Decoreba diária.
-       Reconhecido pela tag bate-pronto / frente-decoreba ou pelo campo "Entende:" no verso.
+       Reconhecido pela tag bate-pronto / frente-decoreba ou pelo campo "Aprofundamento:" (antes "Entende:") no verso.
        Só a Pergunta matriz antiga (mod-matriz sem esses sinais) continua fora. */
     function fcEhBatePronto_(c) {
       if (!c) return false;
-      return /(^|[,\s])(bate-pronto|frente-bate-pronto|frente-decoreba)(?=[,\s]|$)/i.test(String(c.tags || '')) || /(^|\|)\s*Entende\s*:/i.test(String(c.verso || ''));
+      return /(^|[,\s])(bate-pronto|frente-bate-pronto|frente-decoreba)(?=[,\s]|$)/i.test(String(c.tags || '')) || /(^|\|)\s*(Aprofundamento|Entende)\s*:/i.test(String(c.verso || ''));
     }
     window.fcEhBatePronto_ = fcEhBatePronto_;
     function fcEhDecoreba_(c) {
@@ -12299,9 +12299,10 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
     }
 
     /* (2026-12-09) Verso BATE-PRONTO (CRAVA → ENTENDE → RODAPÉ), 8 campos na ordem:
-       Resposta | Bizu | Entende | Atenção à prova | Fundamento | PDF Base | PDF Aprimorado | Termos Jurídicos.
+       Resposta | Bizu | Aprofundamento | Atenção à prova | Fundamento | PDF Base | PDF Aprimorado | Termos Jurídicos.
+       ("Entende:" é o nome antigo do Aprofundamento e continua aceito.)
        O banco só aceita DECOREBA com a tag mod-matriz ou visual-matriz (restrição flashcards_formato_novo_chk). */
-    const FC_ROTULOS_BATE_PRONTO = ['Resposta', 'Bizu', 'Entende', 'Atenção à prova', 'Fundamento', 'PDF Base', 'PDF Aprimorado', 'Termos Jurídicos'];
+    const FC_ROTULOS_BATE_PRONTO = ['Resposta', 'Bizu', 'Aprofundamento', 'Atenção à prova', 'Fundamento', 'PDF Base', 'PDF Aprimorado', 'Termos Jurídicos'];
     function validarFormatoNovoImportFC_(tipo, verso, tags) {
       if (tipo !== 'DECOREBA') return '';
       const t = String(tags || '');
@@ -12309,19 +12310,19 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
       if (!mod && !vis) return 'Decoreba sem a tag mod-matriz ou visual-matriz (o banco recusa).';
       if (mod && vis) return 'Use só uma das tags: mod-matriz ou visual-matriz.';
       const v = String(verso || '');
-      if (!/(^|\|)\s*Entende\s*:/i.test(v)) return '';
+      if (!/(^|\|)\s*(Aprofundamento|Entende)\s*:/i.test(v)) return '';
       const nrm = (x) => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
-      const achados = v.split(' | ').map((seg) => { const m = seg.match(/^\s*([A-Za-zÀ-ú ]{3,30}?)\s*:/); return m ? nrm(m[1]) : ''; }).filter((r) => FC_ROTULOS_BATE_PRONTO.some((x) => nrm(x) === r));
+      const achados = v.split(' | ').map((seg) => { const m = seg.match(/^\s*([A-Za-zÀ-ú ]{3,30}?)\s*:/); return m ? (nrm(m[1]) === 'entende' ? 'aprofundamento' : nrm(m[1])) : ''; }).filter((r) => FC_ROTULOS_BATE_PRONTO.some((x) => nrm(x) === r));
       const faltam = FC_ROTULOS_BATE_PRONTO.filter((r) => achados.indexOf(nrm(r)) < 0);
       if (faltam.length) return 'Verso bate-pronto incompleto: falta ' + faltam.join(', ') + '.';
       const ordem = FC_ROTULOS_BATE_PRONTO.map(nrm).filter((r) => achados.indexOf(r) >= 0);
-      if (achados.join('|') !== ordem.join('|')) return 'Verso bate-pronto fora da ordem (Resposta | Bizu | Entende | Atenção à prova | Fundamento | PDF Base | PDF Aprimorado | Termos Jurídicos).';
+      if (achados.join('|') !== ordem.join('|')) return 'Verso bate-pronto fora da ordem (Resposta | Bizu | Aprofundamento | Atenção à prova | Fundamento | PDF Base | PDF Aprimorado | Termos Jurídicos).';
       return '';
     }
     function rotuloFormatoImportFC_(item) {
       if (item.tipo !== 'DECOREBA') return '';
       const t = String(item.tags || '');
-      if (!/(^|\|)\s*Entende\s*:/i.test(String(item.verso || ''))) return /mod-matriz/i.test(t) ? 'Pergunta matriz (antigo)' : 'Decoreba (7 campos)';
+      if (!/(^|\|)\s*(Aprofundamento|Entende)\s*:/i.test(String(item.verso || ''))) return /mod-matriz/i.test(t) ? 'Pergunta matriz (antigo)' : 'Decoreba (7 campos)';
       if (/(^|[,\s])frente-decoreba(?=[,\s]|$)/i.test(t)) return 'Decoreba · lista';
       return /mod-matriz/i.test(t) ? 'Bate-pronto · entendimento' : 'Bate-pronto · memória';
     }
@@ -17691,7 +17692,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
       '</div></div>' +
       campo('frente', it.tipo === 'OMISSAO' ? 'Frente (afirmação com lacunas _____ — máx. ' + limitePalavras() + ' palavras)' : it.tipo === 'SELECAO' ? 'Frente (pergunta curta)' : 'Frente (afirmação com uma única ideia)', 2) +
       (fcEhInterativo_(it.tipo) ? '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' + campo('alternativas', (it.tipo === 'SELECAO' ? 'Opções' : 'Alternativas') + ' (separe com " / ")', 2) + campo('gabarito', it.tipo === 'OMISSAO' ? 'Gabarito (na ordem das lacunas, separe com " / ")' : 'Gabarito (todas as corretas, separe com " / ")', 2) + '</div>' : '') +
-      (it.matriz ? campo('versoBruto', 'Verso (Resposta | Bizu | Entende | Atenção à prova | Fundamento | PDF Base | PDF Aprimorado | Termos Jurídicos)', 8) + campo('tags', 'Tags', 0) :
+      (it.matriz ? campo('versoBruto', 'Verso (Resposta | Bizu | Aprofundamento | Atenção à prova | Fundamento | PDF Base | PDF Aprimorado | Termos Jurídicos)', 8) + campo('tags', 'Tags', 0) :
       campo('explicacao', 'Explicação', 3) +
       '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' + campo('fundamento', 'Fundamento / dispositivo', 0) + campo('frase', 'Frase corrigida / conceito-chave', 0) + '</div>' +
       '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' + campo('exemplo', 'Exemplo prático', 0) + campo('tags', 'Tags', 0) + '</div>') +
@@ -24140,8 +24141,9 @@ Só existem estes formatos:
   BP-E (entendimento): tag mod-matriz · BP-M (memória): tag visual-matriz · Lista de até 3 itens: tags visual-matriz, frente-decoreba.
   Todos entram na Decoreba diária.
 • Verso em 8 campos, nesta ordem (CRAVA → ENTENDE → RODAPÉ):
-  Resposta | Bizu | Entende | Atenção à prova | Fundamento | PDF Base | PDF Aprimorado | Termos Jurídicos
-  Atenção à prova: PESO :: n questões · bancas  /  ERRADO :: afirmação :: o certo :: Banca Ano Q123  /  PEGADINHA :: o que a banca fez
+  Resposta | Bizu | Aprofundamento | Atenção à prova | Fundamento | PDF Base | PDF Aprimorado | Termos Jurídicos
+  Bizu em letra normal (caixa alta só em siglas e mnemônicos de iniciais).
+  Atenção à prova (o site agrupa por ano): PESO :: n questões · bancas  /  ERRADO :: afirmação :: o certo :: Banca Ano Q123  /  PEGADINHA :: o que a banca fez
 • Linha do TXT: MATÉRIA;TÓPICO;DECOREBA;FRENTE;VERSO;TAGS (quebra de linha = \\n escrito).
 • Caderno de Erros — tipo CADERNO_ERROS.
 
@@ -29790,6 +29792,9 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
   .fmx-ent p { font-size: calc(17px * var(--l2-zoom, 1)); line-height: 1.7; }
   .fmx-ent p + p { margin-top: 8px; }
   .fmx-peso { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0 0 12px !important; font-size: calc(15px * var(--l2-zoom, 1)); color: #333333; }
+  .fmx-peso strong { color: #1F1F1F; }
+  .fmx-anos { width: 100%; font-size: 13px; color: #6B6B6B; }
+  .fmx-tab tr.fmx-ano th { background: #FBF8F0 !important; color: #1F1F1F !important; font-size: 13px; letter-spacing: .04em; text-transform: none; padding: 8px 12px; border-top: 2px solid #1F1F1F; }
   .fmx-peso > b { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #FFFFFF; background: #1F1F1F; border-radius: 4px; padding: 2px 7px; }
   .fmx-peg { margin-top: 14px; padding: 12px 16px; border-left: 3px solid #B3121C; background: #FFF7F5; border-radius: 0 8px 8px 0; }
   .fmx-peg h4 { margin: 0 0 6px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #B3121C; }
@@ -29802,7 +29807,9 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
     .fmx-tab, .fmx-tab tbody, .fmx-tab tr, .fmx-tab td { display: block; width: auto !important; min-width: 0 !important; }
     .fmx-tab colgroup, .fmx-tab thead { display: none; }
     #fcCardShell .fmx-tab { border: 0 !important; }
-    #fcCardShell .fmx-tab tr { border: 1px solid #E5E7EB; border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; background: #FFFFFF; }
+    #fcCardShell .fmx-tab tr.fmx-ano { border: 0; border-radius: 0; padding: 0; margin: 14px 0 6px; background: transparent; }
+    #fcCardShell .fmx-tab tr.fmx-ano th { display: block; padding: 6px 0 !important; border-top: 2px solid #1F1F1F; background: transparent !important; }
+    #fcCardShell .fmx-tab tr:not(.fmx-ano) { border: 1px solid #E5E7EB; border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; background: #FFFFFF; }
     #fcCardShell .fmx-tab td, #fcCardShell .fmx-tab tr:nth-child(even) td { border: 0 !important; padding: 3px 0 !important; background: transparent !important; }
     .fmx-tab .q { margin-top: 4px; }
   }
@@ -29910,7 +29917,7 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
   window.fcEhMatriz_ = ehMatriz;
 
   const ROT = [
-    ['resposta', /^(resposta|resumo)$/], ['bizu', /^bizu$/], ['entende', /^entende$/], ['exemplo', /^(exemplo breve|exemplo)$/],
+    ['resposta', /^(resposta|resumo)$/], ['bizu', /^bizu$/], ['entende', /^(aprofundamento|entende)$/], ['exemplo', /^(exemplo breve|exemplo)$/],
     ['atencao', /^(atencao a prova|atencao em prova|atencao)$/], ['aulao', /^aulao$/], ['fundamento', /^fundamento$/],
     ['pdfBase', /^pdf base$/], ['pdfAprimorado', /^pdf aprimorado$/], ['termos', /^(termos juridicos|termos)$/]
   ];
@@ -29950,27 +29957,64 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
     }).join('');
   }
   /* (2026-12-09) Bate-pronto: além das linhas ERRADO/CERTO, a Atenção traz "PESO :: n questões · bancas" (1ª linha)
-     e "PEGADINHA :: o que a banca fez" (no fim). Essas duas não entram na tabela. */
+     e "PEGADINHA :: o que a banca fez" (no fim). Essas duas não entram na tabela.
+     A tabela é organizada por ANO (mais recente primeiro): cada afirmação aparece no ano de cada questão que a cobrou. */
   const RE_PESO = /^peso$/i, RE_PEG = /^pegadinhas?$/i;
+  function citacoes(txt) {
+    return String(txt || '').split(/\s*[;,|]\s*/).filter(Boolean).map((s) => {
+      const q = (s.match(/Q?(\d{5,})\s*$/) || [])[1] || '';
+      const ano = (s.match(/\b(19|20)\d{2}\b/) || [])[0] || '';
+      return { s, q, ano };
+    });
+  }
+  function resumoCobranca(pesoTxt, cits) {
+    const codigos = new Set(cits.filter((c) => c.q).map((c) => c.q));
+    const m = String(pesoTxt || '').match(/(\d+)\s*quest/i);
+    const n = m ? Number(m[1]) : codigos.size;
+    const bancas = (String(pesoTxt || '').split(/\s*·\s*/)[1] || '').trim();
+    const porAno = {};
+    cits.forEach((c) => { if (c.q && c.ano) (porAno[c.ano] = porAno[c.ano] || new Set()).add(c.q); });
+    const anos = Object.keys(porAno).sort((a, b) => b - a);
+    if (!n && !anos.length) return '';
+    return '<div class="fmx-peso"><b>Cobrança</b><span>Este ponto caiu em <strong>' + n + (n === 1 ? ' questão' : ' questões') + '</strong> do caderno do tópico' +
+      (bancas ? ', das bancas ' + escH(bancas.replace(/,\s*([^,]+)$/, ' e $1')) : '') + '. Abaixo, as afirmações separadas por ano.</span></div>';
+  }
   function atencao(txt) {
     const todas = linhas(txt).map((l, i) => ({ r: l.split(/\s*::\s*/), i })).filter((x) => x.r.length >= 2);
     if (!todas.length) return U(txt || 'Sem itens.');
     const cab = (x) => x.r[0].trim();
-    const peso = todas.filter((x) => RE_PESO.test(cab(x)));
+    const peso = todas.find((x) => RE_PESO.test(cab(x)));
     const pegs = todas.filter((x) => RE_PEG.test(cab(x)));
     const L = todas.filter((x) => !RE_PESO.test(cab(x)) && !RE_PEG.test(cab(x)));
-    const hPeso = peso.map(({ r, i }) => '<p class="fmx-peso"><b>Peso</b><span data-fmx="atencao:' + i + ':1">' + MK(r.slice(1).join(' · ')) + '</span></p>').join('');
+    const todasCits = [].concat.apply([], L.map((x) => citacoes(x.r[3])));
+    const hPeso = (peso || L.length) ? resumoCobranca(peso ? peso.r.slice(1).join(' · ') : '', todasCits) : '';
     const hPeg = pegs.length ? '<section class="fmx-peg"><h4>Pegadinha</h4>' + pegs.map(({ r, i }) => '<p data-fmx="atencao:' + i + ':1">' + MK(r.slice(1).join(' · ')) + '</p>').join('') + '</section>' : '';
     if (!L.length) return hPeso + hPeg;
-    const corpo = L.map(({ r, i }) => {
+    const linhaTab = ({ r, i }, cits) => {
       const c = /^c/i.test(r[0]);
+      const q = cits.map((x) => x.q ? '<div><span>' + escH(x.s.replace(/\s*Q?\d{5,}\s*$/, '').replace(/\s*\b(19|20)\d{2}\b\s*/, ' ').trim()) + '</span><a href="https://www.tecconcursos.com.br/questoes/' + x.q + '" target="_blank" rel="noopener">Q' + x.q + '</a></div>' : '<div><span>' + escH(x.s) + '</span></div>').join('');
       return '<tr><td class="g ' + (c ? 'c' : 'e') + '">' + (c ? 'CERTO' : 'ERRADO') + '</td>' +
         '<td class="a" data-fmx="atencao:' + i + ':1">' + MK(r[1], c ? '' : 'erro') + '</td>' +
         '<td class="o"><b>' + (c ? 'Por quê:' : 'O certo é:') + '</b> <span data-fmx="atencao:' + i + ':2">' + MK(r[2] || '', 'certo') + '</span></td>' +
-        '<td class="q">' + cobranca(r[3]) + '</td></tr>';
+        '<td class="q">' + q + '</td></tr>';
+    };
+    /* agrupa por ano */
+    const grupos = {};
+    L.forEach((x) => {
+      const cits = citacoes(x.r[3]);
+      const porAno = {};
+      cits.forEach((c) => { (porAno[c.ano || 'sem'] = porAno[c.ano || 'sem'] || []).push(c); });
+      if (!cits.length) porAno.sem = [];
+      Object.keys(porAno).forEach((a) => { (grupos[a] = grupos[a] || []).push({ x, cits: porAno[a] }); });
+    });
+    const anos = Object.keys(grupos).sort((a, b) => (a === 'sem') - (b === 'sem') || b - a);
+    const corpo = anos.map((a) => {
+      const qs = new Set([].concat.apply([], grupos[a].map((g) => g.cits.filter((c) => c.q).map((c) => c.q))));
+      const tit = a === 'sem' ? 'Sem ano informado' : a + (qs.size ? ' · ' + qs.size + (qs.size === 1 ? ' questão' : ' questões') : '');
+      return '<tr class="fmx-ano"><th colspan="4" scope="colgroup">' + tit + '</th></tr>' + grupos[a].map((g) => linhaTab(g.x, g.cits)).join('');
     }).join('');
     return hPeso + '<p class="fmx-leg"><span><span class="fmx-err">Sublinhado</span> = trecho errado</span><span><b class="fmx-ok">Azul em negrito</b> = o certo</span></p>' +
-      '<div class="fmx-tab-wrap"><table class="fmx-tab"><colgroup><col style="width:96px"><col style="width:35%"><col><col style="width:190px"></colgroup>' +
+      '<div class="fmx-tab-wrap"><table class="fmx-tab"><colgroup><col style="width:96px"><col style="width:35%"><col><col style="width:170px"></colgroup>' +
       '<thead><tr><th scope="col">Gabarito</th><th scope="col">Afirmação</th><th scope="col">O certo é</th><th scope="col">Banca e questão</th></tr></thead><tbody>' + corpo + '</tbody></table></div>' + hPeg;
   }
   const RE_ETAPA = /^(\d+\s*[\)\.]\s*)([^:]{2,80}):\s*([\s\S]*)$/;
@@ -30018,7 +30062,7 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
     if (v.aulao) abas.push(['l', 'Aulão', aulao(v.aulao)]);
     if (v.atencao) abas.push(['a', 'Atenção à prova', atencao(v.atencao)]);
     /* (2026-12-09) formato Bate-pronto (CRAVA → ENTENDE → RODAPÉ): a tecla 4 mostra a historinha e, logo abaixo, a Atenção à prova */
-    const detNovo = v.entende && !v.aulao ? '<section class="fmx-ent"><h3 class="fmx-lbl">Entende</h3>' + linhas(v.entende).map((x, i) => U(x, '', 'neg', 'entende:' + i)).join('') + '</section>' +
+    const detNovo = v.entende && !v.aulao ? '<section class="fmx-ent"><h3 class="fmx-lbl">Aprofundamento</h3>' + linhas(v.entende).map((x, i) => U(x, '', 'neg', 'entende:' + i)).join('') + '</section>' +
       (v.atencao ? '<section class="fmx-at"><h3 class="fmx-lbl">Atenção à prova</h3>' + atencao(v.atencao) + '</section>' : '') : '';
     const det = detNovo ? detNovo : abas.length ? '<div class="fc4-det"><div class="fc4-tabs" role="tablist">' + abas.map((a, i) => '<button type="button" role="tab" data-aba="' + a[0] + '" class="fc4-tab' + (i ? '' : ' on') + '" onclick="fc4Aba_(this,\'' + a[0] + '\')">' + a[1] + '</button>').join('') + '</div>' +
       abas.map((a, i) => '<div class="fc4-pane' + (i ? '' : ' on') + '" data-p="' + a[0] + '">' + a[2] + '</div>').join('') + '</div>' : '<p>Sem detalhamento.</p>';
