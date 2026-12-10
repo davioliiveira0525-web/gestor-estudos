@@ -26133,8 +26133,9 @@ O banco recusa qualquer cartão fora deste padrão.`;
     set('l2sSessao', txt('fcTimerSessao') || '00:00');
     const car = txt('fcTimerCardAtual') || '0s'; set('l2sCar', car);
     const segCar = (() => { const mm = car.match(/(\d+):(\d+)/); return mm ? +mm[1] * 60 + +mm[2] : parseInt(car, 10) || 0; })();
-    $('l2sRef').style.width = Math.min(100, Math.round(segCar * 100 / 60)) + '%';
-    $('l2sCarBox').classList.toggle('passou', segCar >= 60);
+    const limRef = (typeof window.FC_LIMITE_REF === 'function') ? window.FC_LIMITE_REF() : { ref: 60, alerta: 60 };
+    $('l2sRef').style.width = Math.min(100, Math.round(segCar * 100 / limRef.ref)) + '%';
+    $('l2sCarBox').classList.toggle('passou', segCar >= limRef.alerta);
     set('l2sMed', (txt('fcTempoMedioCard') || '—'));
   }
   setInterval(() => tentar(atualizarSessao), 250);
@@ -31057,5 +31058,7 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
 <script src="folha/painel.js" defer></script>
 <!-- CENTRAL DO DIA (08/12/2026): entrada da Folha em Branco (Matéria do dia, Revisões, Acompanhamento) -->
 <script src="folha/central.js" defer></script>
+<!-- LIMITE DE TEMPO POR CARTÃO (09/12/2026): 45 s por cartão; contagem de 15 s a partir dos 30 s; no fim, vai para Repetir -->
+<script src="cartoes/limite.js" defer></script>
 </body>
 </html>
