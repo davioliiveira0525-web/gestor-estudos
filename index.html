@@ -19513,8 +19513,18 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
     futuros.sort((a, b) => a.data.localeCompare(b.data));
     const proximos = futuros.length ? futuros.filter((f) => f.data === futuros[0].data) : [];
     const hojeSel = hojeLista[0] || null;
+    /* (10/12, pedido do Cruz) leituras de HOJE já concluídas (inclusive de meta que fechou hoje):
+     * depois de ler tudo, o cronograma, a tela Hoje e as Apostilas mostram a leitura como feita,
+     * em vez de "Nenhuma leitura programada para hoje". */
+    const hojeFeitas = [];
+    (CRON_METAS || []).forEach((m) => (m.detalhesPartes || []).forEach((pt, p) => {
+      if (!(m.subtopicos || []).some((st) => celulaBloqueia(st, m.totalPartes, p))) return;
+      const inf = infoSlot(m, p);
+      if (!inf.todas) return;
+      if ((pt.dataPlanejada || '') === hoje || String(inf.ult || '').slice(0, 10) === hoje) hojeFeitas.push({ m, p });
+    }));
     return {
-      pendencias, hojeLista, hoje: hojeSel, previstasHojeConcluidas, proximos,
+      pendencias, hojeLista, hoje: hojeSel, previstasHojeConcluidas, proximos, hojeFeitas,
       meta: hojeSel ? hojeSel.m : (pendencias[0] ? pendencias[0].m : null)
     };
   }
@@ -24795,8 +24805,10 @@ O banco recusa qualquer cartão fora deste padrão.`;
   }
   function planoLeitura() {
     const plano = tentar(() => window.fcxPlanoDeHoje && window.fcxPlanoDeHoje());
-    if (!plano || !plano.hoje) return { plano, itens: [] };
-    const { m, p } = plano.hoje;
+    const sel = plano ? (plano.hoje || (plano.hojeFeitas && plano.hojeFeitas[0]) || null) : null;
+    if (!sel) return { plano, itens: [] };
+    const { m, p } = sel;
+    const concluida = !plano.hoje;
     const exig = window.fcxCelulaExigida;
     const itens = [];
     (m.subtopicos || []).forEach((st, i) => {
@@ -24804,7 +24816,7 @@ O banco recusa qualquer cartão fora deste padrão.`;
       const f = faixaPaginas(st, m.totalPartes, p) || { de: 0, ate: 0, q: 0 };
       itens.push({ st, i, nome: String(st.nome || '').replace(/\s+/g, ' '), lei: st.categoria === 'LEI_SECA', ...f, feito: !!(st.partesStatus && st.partesStatus[p] && st.partesStatus[p].concluida) });
     });
-    return { plano, m, p, itens };
+    return { plano, m, p, itens, concluida };
   }
 
   /* ================= NAVEGAÇÃO ================= */
@@ -24926,7 +24938,8 @@ O banco recusa qualquer cartão fora deste padrão.`;
         '<button type="button" class="l2-btn-link" style="border:0;background:none;color:#F5222D;font-size:13px;font-weight:600;cursor:pointer" onclick="irParaAreaPrincipal(\'organizacao\');irParaSubAbaOrganizacao(\'cronograma\')">Abrir no cronograma →</button></div>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap"><span class="l2-chip" style="background:#F5222D;color:#0B0D13;font-size:14px">META ' + esc(m.numeroMeta) + '</span>' +
         '<span class="l2-chip" style="background:#1A1E2B;color:#EEF1F7;font-size:14px">PARTE ' + (L.p + 1) + ' de ' + esc(m.totalPartes) + '</span>' +
-        (pagHoje ? '<span class="l2-chip" style="background:#1A1E2B;color:#EEF1F7;font-size:14px;font-weight:600">' + pagHoje + ' páginas</span>' : '') + '</div>' +
+        (pagHoje ? '<span class="l2-chip" style="background:#1A1E2B;color:#EEF1F7;font-size:14px;font-weight:600">' + pagHoje + ' páginas</span>' : '') +
+        (L.concluida ? '<span class="l2-pill ok" style="width:auto;padding:6px 12px">✓ Leitura de hoje concluída</span>' : '') + '</div>' +
         '<b style="font-size:22px;letter-spacing:-.01em">' + esc(m.materia) + '</b>' +
         (m.topico ? '<span style="font-size:14px;color:#C9CEDB;line-height:1.45;margin-top:-8px">' + esc(m.topico) + '</span>' : '') +
         (L.itens.length ? '<div style="display:flex;flex-direction:column;border-radius:12px;background:#121521">' + L.itens.map((x, k) =>
@@ -25534,8 +25547,10 @@ O banco recusa qualquer cartão fora deste padrão.`;
     const novo = area && area.classList.contains('l2-modo-novo');
     const P = plano();
     const todas = metas();
-    const m = P && P.hoje ? P.hoje.m : (P && P.meta) || null;
-    const p = P && P.hoje ? P.hoje.p : (m ? Math.max(0, (m.detalhesPartes || []).findIndex((pt, j) => !parteFeita(m, j))) : 0);
+    /* (10/12) leitura de hoje já concluída continua aparecendo (como feita), em vez de "nenhuma leitura" */
+    const hojeSel = P ? (P.hoje || (P.hojeFeitas && P.hojeFeitas[0]) || null) : null;
+    const m = hojeSel ? hojeSel.m : (P && P.meta) || null;
+    const p = hojeSel ? hojeSel.p : (m ?Math.max(0, (m.detalhesPartes || []).findIndex((pt, j) => !parteFeita(m, j))) : 0);
     const sel = $('cronInputDiasPorMeta');
     const cad = sel ? sel.value : '3';
     const opcoesCad = [['1', '1 dia'], ['1.5', '1,5 dia'], ['2', '2 dias'], ['3', '3 dias (padrão)'], ['4', '4 dias']];

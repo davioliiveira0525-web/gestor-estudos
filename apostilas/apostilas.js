@@ -296,7 +296,7 @@ html.dark .ap-status.ok { background: #EEF1F7; color: #0B0D13; }
   const apPorChave = (k) => apostilas().find((a) => a.chave === k) || null;
   function semanaAtual() {
     const P = tentar(() => window.fcxPlanoDeHoje && window.fcxPlanoDeHoje());
-    const m = P && P.hoje ? P.hoje.m : null;
+    const m = P && P.hoje ? P.hoje.m : (P && P.hojeFeitas && P.hojeFeitas[0] ? P.hojeFeitas[0].m : null);
     if (m) return Number(m.numeroSemana) || 1;
     const nx = metas().find((x) => x.status !== 'Concluído');
     return nx ? Number(nx.numeroSemana) || 1 : 50;
@@ -634,7 +634,8 @@ html.dark .ap-status.ok { background: #EEF1F7; color: #0B0D13; }
   const mapear = (pag) => pag;
   function leiturasDeHoje() {
     const P = tentar(() => window.fcxPlanoDeHoje && window.fcxPlanoDeHoje());
-    const lista = P ? (P.hojeLista && P.hojeLista.length ? P.hojeLista : (P.hoje ? [P.hoje] : [])) : [];
+    /* (10/12) depois de concluída, a leitura de hoje continua aqui (como feita) */
+    const lista = P ? (P.hojeLista && P.hojeLista.length ? P.hojeLista : (P.hoje ? [P.hoje] : (P.hojeFeitas || []))) : [];
     const out = [];
     lista.forEach(({ m, p }) => (m.subtopicos || []).forEach((st, i) => {
       if (!exigida(st, m.totalPartes, p)) return;
@@ -977,11 +978,13 @@ html.dark .ap-status.ok { background: #EEF1F7; color: #0B0D13; }
     return { ini, fim, meta, lidas, faltam, pct: meta ? lidas * 100 / meta : 0, media, eta, faixas, estimado: !pomos.length, esperado, sit, fimPlano, mapeado: ate && ate !== fim };
   }
 
-  function painelHoje(ap, st, de, ate) {
+  function painelHoje(ap, st, de, ate, feita) {
     const v = vinculoDe(ap);
     if (!v) return '';
     const pr = prog(v.docId, pagsReserva(ap, v));
     const x = numerosHoje(st, de, ate, pr);
+    /* (10/12) marcada como lida no cronograma = leitura de hoje concluída, mesmo que o leitor não tenha registrado tudo */
+    if (feita && x.sit.cl !== 'ok') x.sit = { cl: 'ok', txt: 'Leitura de hoje concluída' };
     const agoraMin = new Date().getHours() * 60 + new Date().getMinutes();
     const tile = (r, val, sub, extra) => '<div class="ap-pl-t"><span>' + r + '</span><b>' + val + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + (extra || '') + '</div>';
     const rot = pr.max ? 'Continuar · pág. ' + (pr.atual || pr.max) : 'Começar leitura';
@@ -1019,7 +1022,7 @@ html.dark .ap-status.ok { background: #EEF1F7; color: #0B0D13; }
       if (lei) return '';
       return '<div class="ap-cron"><span class="ap-cron-txt">' + (C.analiseEm ? 'PDF desta apostila não encontrado na pasta Dedicação Delta.' : 'Conecte a pasta Dedicação Delta na aba Apostilas para ler daqui.') + '</span><button type="button" class="ap-btn sm" data-ap-vincular="' + esc(ap.chave) + '">' + ico('link', 14) + 'Vincular PDF</button></div>';
     }
-    return painelHoje(ap, st, de, ate);
+    return painelHoje(ap, st, de, ate, feitaCel(st, p));
   }
   /* (09/12) o resumo solto do topo saiu: tudo está no painel da apostila */
   function htmlResumoCron() { atualizarDocs(false); return ''; }
@@ -1173,11 +1176,11 @@ html.dark .ap-status.ok { background: #EEF1F7; color: #0B0D13; }
     h += '<section class="ap-card"><h2>Leitura de hoje</h2><p class="ap-sub">Clique em continuar: o leitor abre na página em que você parou e salva sozinho a última página ao sair.</p>';
     agendarSincronizacao();
     h += itens.length ? itens.filter((it) => !(it.ap.lei && !vinculoDe(it.ap))).map((it) => (it.faixa && vinculoDe(it.ap)
-      ? '<div class="ap-leit-hoje"><div class="ap-leit-top"><b>' + esc(it.ap.nome) + '</b><small>' + esc(it.ap.materia) + (it.feita ? ' · marcada como lida no cronograma' : '') + '</small></div>' + painelHoje(it.ap, it.st, it.faixa.de, it.faixa.ate) + '</div>'
-      : linhaLeitura(it.ap, it.feita ? '<div class="ap-meta ok">Marcada como lida no cronograma</div>' : '', it.faixa, Number(it.st.paginas || 0)))).join('') || '<div class="ap-vazio">Hoje só tem lei seca programada.</div>' : '<div class="ap-vazio">Nenhuma leitura programada para hoje no cronograma.</div>';
+      ? '<div class="ap-leit-hoje"><div class="ap-leit-top"><b>' + esc(it.ap.nome) + (it.feita ? ' ✓' : '') + '</b><small>' + esc(it.ap.materia) + (it.feita ? ' · leitura de hoje feita' : '') + '</small></div>' + painelHoje(it.ap, it.st, it.faixa.de, it.faixa.ate, it.feita) + '</div>'
+      : linhaLeitura(it.ap, it.feita ? '<div class="ap-meta ok">Leitura de hoje concluída</div>' : '', it.faixa, Number(it.st.paginas || 0)))).join('') || '<div class="ap-vazio">Hoje só tem lei seca programada.</div>' : '<div class="ap-vazio">Nenhuma leitura programada para hoje no cronograma.</div>';
     h += '</section>';
-    const recentes = apostilas().filter((a) => !a.lei).map((ap) => { const v = vinculoDe(ap); if (!v) return null; const pr = prog(v.docId, pagsReserva(ap, v)); return pr.status === 'Em andamento' && !itens.some((it) => it.ap.chave === ap.chave) ? { ap, pr } : null; }).filter(Boolean).sort((a, b) => b.pr.ultima - a.pr.ultima).slice(0, 5);
-    if (recentes.length) h += '<section class="ap-card"><h2>Continue de onde parou</h2><p class="ap-sub">Outras apostilas em andamento, da leitura mais recente para a mais antiga.</p>' + recentes.map(({ ap }) => linhaLeitura(ap)).join('') + '</section>';
+    /* (10/12, pedido do Cruz) "Continue de onde parou" saiu da Visão geral: misturava outras apostilas com a de hoje.
+     * As apostilas em andamento continuam na aba "Todas as apostilas". */
     const n = tentar(contarPendencias) || { arquivos: 0, materiais: 0 };
     h += '<section class="ap-card" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><div style="flex:1;min-width:240px"><h2>Pendências</h2><p class="ap-sub" style="margin:0">' + n.arquivos + ' de arquivos na pasta · ' + n.materiais + ' tópicos com material pendente (Apostila, Bizuário, Matriz, Cartões)</p></div><button type="button" class="ap-btn" data-aba="pend">Ver pendências</button><button type="button" class="ap-btn" data-aba="pasta">Ver a pasta</button></section>';
     return h;
