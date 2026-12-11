@@ -24969,6 +24969,8 @@ O banco recusa qualquer cartão fora deste padrão.`;
     const pontos = (hcD ? hcD.r : 0) + (qdD ? qdD.q * 2 : 0);
     return pontos <= 0 ? 0 : pontos < 30 ? 1 : pontos < 90 ? 2 : 3;
   }
+  /* (11/12/2026) o celular novo (celular/celular.js) usa a mesma frequência do PC */
+  window.L2Freq = { sequencia: () => sequencia(), nivelDia: (a, b) => nivelDia(a, b), questoesPorDia: () => questoesPorDia() };
   function renderHoje() {
     const el = $('l2-area-hoje'); if (!el) return;
     const L = planoLeitura();
@@ -31171,7 +31173,7 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
 <script src="leitor/leitor.js" defer></script>
 <!-- APOSTILAS (07/12/2026): central de apostilas, leitura com retomada automática, tempo de leitura,
      pendências de materiais e análise contínua da pasta Dedicação Delta — módulo em apostilas/apostilas.js -->
-<script src="apostilas/apostilas.js" defer></script>
+<script src="apostilas/apostilas.js?v=20261211" defer></script>
 <!-- FOLHA EM BRANCO + BIZUÁRIO EM PONTOS (08/12/2026): módulo em folha/folha.js (tabelas folhas e bizuario_pontos) -->
 <script src="folha/rascunhos.js" defer></script>
 <script src="folha/folha.js" defer></script>
@@ -31181,5 +31183,7 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
 <script src="folha/central.js" defer></script>
 <!-- LIMITE DE TEMPO POR CARTÃO (09/12/2026; alerta obrigatório 10/12/2026): 45 s por cartão; alerta −15 s aos 30 s, fixo no relógio do cabeçalho; no fim, vai para Repetir -->
 <script src="cartoes/limite.js?v=20261210b" defer></script>
+<!-- CELULAR NOVO (11/12/2026): abas Matérias · Questões · PDFs · Revisões · Cartões, cada uma com painel próprio; só no celular -->
+<script src="celular/celular.js?v=20261211" defer></script>
 </body>
 </html>

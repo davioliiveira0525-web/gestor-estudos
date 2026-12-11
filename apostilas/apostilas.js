@@ -1396,7 +1396,17 @@ html.dark .ap-status.ok { background: #EEF1F7; color: #0B0D13; }
     htmlLinhaCron: (m, p, st, i, de, ate) => tentar(() => htmlLinhaCron(m, p, st, i, de, ate)) || '',
     htmlResumoCron: (m, p, sts) => tentar(() => htmlResumoCron(m, p, sts)) || '',
     lerApostila, analisar, atualizarSelo, abrirSeletor,
-    _dados: () => C, _docs: () => DOCS, _apostilas: apostilas, _pendencias: pendencias, _prog: prog, _vinculo: vinculoDe
+    _dados: () => C, _docs: () => DOCS, _apostilas: apostilas, _pendencias: pendencias, _prog: prog, _vinculo: vinculoDe,
+    /* (11/12/2026) usados pelo celular novo (celular/celular.js): mesmas contas do PC */
+    _reserva: (ap, v) => pagsReserva(ap, v),
+    _atualizar: () => atualizarDocs(false),
+    _hoje: () => leiturasDeHoje().filter((it) => it.st.categoria !== 'LEI_SECA').map((it) => {
+      const v = vinculoDe(it.ap);
+      const pr = v ? prog(v.docId, pagsReserva(it.ap, v)) : null;
+      const x = pr ? tentar(() => numerosHoje(it.st, it.faixa && it.faixa.de, it.faixa && it.faixa.ate, pr)) : null;
+      if (x && it.feita && x.sit.cl !== 'ok') x.sit = { cl: 'ok', txt: 'Leitura de hoje concluída' };
+      return { chave: it.ap.chave, nome: it.ap.nome, materia: it.ap.materia, m: it.m, p: it.p, st: it.st, faixa: it.faixa, feita: it.feita, vinculado: !!v, pr, x };
+    })
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 })();
