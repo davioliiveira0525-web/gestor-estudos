@@ -9410,6 +9410,46 @@
     function fcEhDecoreba_(c) {
       return !!c && (!fcEhMatrizCard_(c) || fcEhBatePronto_(c)) && (c.tipo === 'DECOREBA' || /(^|,)\s*decoreba-diaria\s*(?=,|$)/i.test(String(c.tags || '')));
     }
+    /* (2026-12-10) AQUECIMENTO × DECOREBA — duas lógicas independentes.
+       Aquecimento do dia = tópicos da matéria de hoje (meta em andamento) + tópicos das baterias de questões de hoje.
+       Os cartões desses tópicos pertencem SÓ ao aquecimento: não entram, não contam e não se repetem na Decoreba,
+       nem com "Sem limite". Uma vez no aquecimento do dia, o tópico fica fora da Decoreba até a virada do dia. */
+    function fcTopicosAquecimentoHoje_() {
+      const hojeYMD = ESTADO ? ESTADO.hojeYMD : formatarDataYMD_(new Date());
+      const chave = 'GR_AQ_TOPICOS_' + hojeYMD;
+      let salvos = [];
+      try { salvos = JSON.parse(localStorage.getItem(chave) || '[]') || []; } catch (e) { salvos = []; }
+      const ids = new Set(salvos.map(String));
+      const antes = ids.size;
+      try { ((ESTADO && ESTADO.painel && ESTADO.painel.atividadesHoje) || []).forEach((a) => { if (a && a.idTopico) ids.add(String(a.idTopico)); }); } catch (e) { /* ignora */ }
+      try {
+        const per = typeof window.fcxPeriodoAtual === 'function' ? window.fcxPeriodoAtual() : null;
+        if (per && per.inicio <= hojeYMD && hojeYMD <= per.fim && per.meta && per.meta.status !== 'Concluído') {
+          per.topicos.forEach((x) => { if (x.topico && x.topico.id) ids.add(String(x.topico.id)); });
+        }
+      } catch (e) { /* ignora */ }
+      if (ids.size !== antes) {
+        try {
+          localStorage.setItem(chave, JSON.stringify(Array.from(ids)));
+          Object.keys(localStorage).forEach((k) => { const m = k.match(/^GR_AQ_TOPICOS_(\d{4}-\d{2}-\d{2})$/); if (m && m[1] < hojeYMD) localStorage.removeItem(k); });
+        } catch (e) { /* ignora */ }
+      }
+      return ids;
+    }
+    /* Decoreba do dia: cartões de decoreba FORA dos tópicos do aquecimento de hoje */
+    function fcEhDecorebaDoDia_(c, topicosAq) {
+      if (!fcEhDecoreba_(c)) return false;
+      const aq = topicosAq || fcTopicosAquecimentoHoje_();
+      return !(c.idTopico && aq.has(String(c.idTopico)));
+    }
+    function fcDecorebaElegiveisHoje_() {
+      const aq = fcTopicosAquecimentoHoje_();
+      return (typeof FC_DECK !== 'undefined' ? FC_DECK : []).filter((c) => fcEhDecorebaDoDia_(c, aq));
+    }
+    window.fcTopicosAquecimentoHoje_ = fcTopicosAquecimentoHoje_;
+    window.fcEhDecorebaDoDia_ = fcEhDecorebaDoDia_;
+    window.fcDecorebaElegiveisHoje_ = fcDecorebaElegiveisHoje_;
+
     function decorebaFeitosHoje_() {
       const hojeYMD = ESTADO ? ESTADO.hojeYMD : formatarDataYMD_(new Date());
       try { return new Set(JSON.parse(localStorage.getItem('GR_DEC_FEITOS_' + hojeYMD) || '[]')); } catch (e) { return new Set(); }
@@ -9423,7 +9463,7 @@
 
     function obterFilaInteligenteDecorebaHoje_() {
       const hojeYMD = ESTADO ? ESTADO.hojeYMD : formatarDataYMD_(new Date());
-      const todosDecoreba = FC_DECK.filter(fcEhDecoreba_);
+      const todosDecoreba = fcDecorebaElegiveisHoje_(); /* (2026-12-10) sem os cartões do aquecimento de hoje */
       const feitosHoje = decorebaFeitosHoje_();
       const vencidosOuHoje = todosDecoreba.filter(c => !feitosHoje.has(c.id));
 
@@ -11010,7 +11050,7 @@
 
       registrarTelemetriaIndividualCartao_(c, acertouJulgamento, segsNoCard, avaliacao);
 
-      if (fcEhDecoreba_(c)) {
+      if (fcEhDecorebaDoDia_(c)) { /* (2026-12-10) resposta no aquecimento não conta para a Decoreba */
         registrarResultadoDiarioDecoreba_(acertouJulgamento, segsNoCard);
         if (!/^(ERREI|NAO_ENTENDI)$/.test(avaliacao)) marcarDecorebaFeitaHoje_(c.id);
       }
@@ -22400,14 +22440,28 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
   /* ---------------- DECOREBA DE HOJE: mesmo ciclo + divisão livre em blocos ---------------- */
   const ctxDec = () => 'DEC__' + hoje();
   const qtdBlocosDec = () => Math.max(1, Math.min(50, Number(localStorage.getItem(K_DEC_QTD) || 1) || 1));
-  function prioridadeDec(a, b) {
-    const ha = hist(a.id), hb = hist(b.id);
-    return (hb.d - ha.d) || (hb.r - ha.r) || ((b.totalErros || 0) - (a.totalErros || 0)) ||
-      ((ha.v ? 1 : 0) - (hb.v ? 1 : 0)) || ((ha.ts || 0) - (hb.ts || 0)) || (a.ordemCriacao - b.ordemCriacao);
+  /* (2026-12-10) PRIORIDADE DA DECOREBA pelo histórico do cartão:
+     cada ERRO soma 2, cada DIFICULDADE soma 1, cada ACERTO tira 1.
+     Quanto mais erros, mais cedo e mais vezes o cartão entra no conjunto do dia;
+     quanto mais acertos, mais ele desce para o fim da fila. Cartão novo fica com 0 (depois dos errados, antes dos já acertados). */
+  function historicoDec(c) {
+    const h = hist(c.id);
+    const erros = Math.max(Number(c.totalErros || 0), Number(h.r || 0));
+    const dif = Number(h.d || 0);
+    const acertosBrutos = Math.max(Number(c.totalAcertos || 0), Math.max(0, Number(h.v || 0) - Number(h.r || 0) - dif));
+    const acertos = Math.max(0, acertosBrutos - dif); /* "tive dificuldade" não vale como acerto limpo */
+    return { erros, dif, acertos, score: erros * 2 + dif - acertos, ultimoErro: h.u === 'ERREI' || /^ERREI/i.test(String(c.ultimaAvaliacao || '')), vistas: Number(h.v || 0) || Number(c.totalRevisoes || 0), ts: Number(h.ts || 0) };
   }
-  /* o conjunto do dia é fixado na 1ª montagem: mudar blocos não muda quais cartões são de hoje */
+  function prioridadeDec(a, b) {
+    const ha = historicoDec(a), hb = historicoDec(b);
+    return (hb.score - ha.score) || ((hb.ultimoErro ? 1 : 0) - (ha.ultimoErro ? 1 : 0)) || (hb.erros - ha.erros) ||
+      (ha.acertos - hb.acertos) || (ha.ts - hb.ts) || ((a.ordemCriacao || 0) - (b.ordemCriacao || 0));
+  }
+  window.fcDecHistoricoCartao_ = historicoDec;
+  /* o conjunto do dia é fixado na 1ª montagem: mudar blocos não muda quais cartões são de hoje.
+     (2026-12-10) Só entram cartões FORA do aquecimento de hoje; se um tópico entra no aquecimento depois, os cartões dele saem. */
   function membrosDecHoje() {
-    const todos = (typeof FC_DECK !== 'undefined' ? FC_DECK : []).filter(fcEhDecoreba_);
+    const todos = (typeof fcDecorebaElegiveisHoje_ === 'function') ? fcDecorebaElegiveisHoje_() : (typeof FC_DECK !== 'undefined' ? FC_DECK : []).filter(fcEhDecoreba_);
     if (!todos.length) return [];
     const porId = new Map(todos.map((c) => [c.id, c]));
     const C = ctxObj(ctxDec());
@@ -26027,7 +26081,8 @@ O banco recusa qualquer cartão fora deste padrão.`;
     else {
       /* 1. Decoreba — motor diário */
       const info = tentar(() => obterFilaInteligenteDecorebaHoje_()) || { filaHoje: [], todosDecoreba: [] };
-      const feitosDec = tentar(() => decorebaFeitosHoje_().size) || 0;
+      /* (2026-12-10) só conta o que é da Decoreba de hoje (respostas no aquecimento ficam fora) */
+      const feitosDec = tentar(() => { const f = decorebaFeitosHoje_(); return info.todosDecoreba.filter((c) => f.has(c.id) || f.has(String(c.id))).length; }) || 0;
       const totDec = Math.min(info.todosDecoreba.length, feitosDec + info.filaHoje.length);
       let lim = 999; try { lim = DEC_LIMITE_DIARIO; } catch (e) { /* ignora */ }
       const ops = [[10, '10'], [20, '20'], [30, '30'], [50, '50'], [80, '80'], [999, 'Sem limite']];
@@ -26035,7 +26090,7 @@ O banco recusa qualquer cartão fora deste padrão.`;
       const acDec = '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--lu-txt2)">Limite por dia <select id="l2kLimite" style="height:40px;border-radius:10px;padding:0 10px;font-size:14px">' +
         ops.map(([v, r]) => '<option value="' + v + '"' + (v === lim ? ' selected' : '') + '>' + r + '</option>').join('') + '</select></label>' +
         '<button type="button" class="l2-btn l2-btn-pri" id="l2kDec"' + (info.todosDecoreba.length ? '' : ' disabled') + '>' + (info.filaHoje.length ? 'Estudar ' + plural(info.filaHoje.length, 'cartão', 'cartões') : 'Revisão extra') + '</button></div>';
-      h += secao(1, 'Decoreba', 'sorteio do dia, pesando erros, acertos e domínio', info.filaHoje.length > 0, null, info.todosDecoreba.length, feitosDec, totDec || feitosDec, '', acDec);
+      h += secao(1, 'Decoreba', 'mais erros, mais cedo · sem os cartões do aquecimento', info.filaHoje.length > 0, null, info.todosDecoreba.length, feitosDec, totDec || feitosDec, '', acDec);
 
       /* 2. Matéria de hoje */
       const md = materiaDeHoje();
