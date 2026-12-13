@@ -2,12 +2,15 @@
  * FOLHA EM BRANCO · CENTRAL DO DIA (08/12/2026 · lógica revista)
  * Hierarquia: 1) Questões (fonte única de tópicos, revisões e percentuais)
  *             2) Folha em Branco (executa as revisões teóricas e mostra lacunas)
- *             3) IA (roteiro e correção)  4) Acompanhamento (dados das Questões)
+ *             3) Exportação para IA externa + nota lançada à mão (13/12/2026)
+ *             4) Acompanhamento: SÓ as notas das Folhas em Branco (folha_avaliacoes)
  * - Revisões do dia = as revisões programadas para hoje na parte de Questões
  *   (ESTADO.painel.atividadesHoje); atrasadas são reorganizadas lá.
  * - Leitura do dia = meta do cronograma; a folha da Parte N é feita no dia
  *   seguinte, antes da leitura nova. Lei seca não gera painel.
- * - Percentuais SÓ das questões. A folha em branco não entra na nota.
+ * - (13/12/2026) O acompanhamento da Folha em Branco é independente das
+ *   questões: dias revisados, sequência, total, média, último e evolução
+ *   vêm das notas registradas depois da análise na IA externa.
  * - Revisão livre: qualquer tópico, sem mexer no cronograma.
  * ===================================================================== */
 (function () {
@@ -35,6 +38,7 @@
     livre: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
     papel: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>',
     fechar: '<path d="M6 6l12 12M18 6L6 18"/>',
+    prompt: '<path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/>',
     atualizar: '<path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 5v6h-6"/>'
   };
   const ico = (n, s) => '<svg width="' + (s || 18) + '" height="' + (s || 18) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICO[n] + '</svg>';
@@ -149,7 +153,6 @@
     const revDia = ativ.filter((a) => a.dataPlanejada === hoje && !vistos[a.idTopico] && (vistos[a.idTopico] = 1));
     const atrasadas = ativ.filter((a) => a.situacao === 'Atrasada' && a.dataPlanejada !== hoje);
     const revQ = (E.revisoes || []).filter((r) => porId[r.idTopico]);
-    const sessoes = (E.sessoes || []).filter((s) => porId[s.idTopico]);
     const proxDe = {}; itens.filter((i) => i.dataPlanejada >= hoje && i.situacao !== 'Realizada').sort((a, b) => a.dataPlanejada.localeCompare(b.dataPlanejada)).forEach((i) => { if (!proxDe[i.idTopico]) proxDe[i.idTopico] = i.dataPlanejada; });
     /* painéis da folha em branco (só os do painel de ideias; a folha em papel antiga fica fora das contas) */
     let paineis = [];
@@ -158,7 +161,9 @@
       try { const { data } = await c.from('paineis').select('id,id_topico,data_painel,status,origem,parte,total_partes,id_meta').eq('excluido', false).gte('data_painel', diasAtras(120)).order('data_painel', { ascending: false }); paineis = data || []; } catch (e) { paineis = []; }
     }
     const corrigidos = paineis.filter((p) => p.status === 'corrigido');
-    S.dados = { hoje, topicos, porId, itens, ativ, revDia, atrasadas, revQ, sessoes, proxDe, paineis, corrigidos, links: linksTec(), leitura: lerLeitura(topicos, corrigidos, hoje) };
+    let avaliacoes = [];
+    try { if (window.FolhaAvaliacao) avaliacoes = await window.FolhaAvaliacao.listar(true); } catch (e) { avaliacoes = []; }
+    S.dados = { hoje, topicos, porId, itens, ativ, revDia, atrasadas, revQ, proxDe, paineis, corrigidos, avaliacoes, links: linksTec(), leitura: lerLeitura(topicos, corrigidos, hoje) };
   }
   /* meta do cronograma: parte de hoje e folhas pendentes das partes já lidas (feitas no dia seguinte) */
   function lerLeitura(topicos, corrigidos, hoje) {
@@ -208,9 +213,9 @@
       nav('central', 'central', 'Central do dia') + nav('materia', 'materia', 'Leitura do dia') + nav('pendentes', 'revisoes', 'Revisões', d ? pend.length : null) +
       '<div class="gc-sub"><button type="button" class="gc-nav' + (S.vista === 'pendentes' ? ' on' : '') + '" data-gc="vista" data-v="pendentes"><span class="gc-dot" style="background:#F5222D"></span>Pendentes<span class="ct">' + (d ? pend.length : '') + '</span></button>' +
       '<button type="button" class="gc-nav' + (S.vista === 'concluidos' ? ' on' : '') + '" data-gc="vista" data-v="concluidos"><span class="gc-dot" style="background:#3D7BFF"></span>Concluídos<span class="ct">' + (d ? conc.length : '') + '</span></button></div>' +
-      nav('acompanhamento', 'acomp', 'Acompanhamento') + nav('livre', 'livre', 'Revisão livre') + '</nav>' +
+      nav('acompanhamento', 'acomp', 'Acompanhamento', d ? (d.avaliacoes || []).length : null) + nav('livre', 'livre', 'Revisão livre') + '</nav>' +
       (fila ? '<div class="gc-fila"><span class="gc-eb" style="padding:0 10px">Fila de hoje</span>' + fila + '</div>' : '') +
-      '<div style="margin-top:auto;display:flex;flex-direction:column;gap:4px"><button type="button" class="gc-nav" data-gc="atualizar">' + ico('atualizar') + 'Atualizar com as Questões</button><button type="button" class="gc-nav" data-gc="papel">' + ico('papel') + 'Folha em papel (antiga)</button></div>';
+      '<div style="margin-top:auto;display:flex;flex-direction:column;gap:4px"><button type="button" class="gc-nav" data-gc="prompt">' + ico('prompt') + 'Prompt de análise</button><button type="button" class="gc-nav" data-gc="atualizar">' + ico('atualizar') + 'Atualizar</button><button type="button" class="gc-nav" data-gc="papel">' + ico('papel') + 'Folha em papel (antiga)</button></div>';
   }
   function barra(v) { const n = v == null ? 0 : Math.max(0, Math.min(100, v)); return '<div class="gc-bar"><i style="width:' + n + '%;background:' + (v == null ? 'transparent' : v >= 80 ? '#2E9E62' : '#F5222D') + '"></i></div>'; }
   function linhaRevisao(a, primeira) {
@@ -258,84 +263,101 @@
     return Object.values(m).map((x) => ({ materia: x.materia, pct: x.res ? Math.round((x.ac / x.res) * 100) : null, res: x.res, topicos: x.topicos.sort((a, b) => (a.pct == null) - (b.pct == null) || (a.pct || 0) - (b.pct || 0)) }))
       .sort((a, b) => (a.pct == null) - (b.pct == null) || (a.pct || 0) - (b.pct || 0));
   }
-  function sessoesPorDia() {
-    const d = S.dados; const dia = {};
-    d.sessoes.forEach((s) => { const k = String(s.dataSessao || '').slice(0, 10); if (!k) return; if (!dia[k]) dia[k] = { r: 0, a: 0 }; dia[k].r += Number(s.resolvidas || 0); dia[k].a += Number(s.acertos || 0); });
+  /* ------------------------------------------------------------------ acompanhamento da Folha em Branco (13/12/2026)
+   * Independente das Questões: usa SÓ as revisões com o percentual lançado à mão
+   * depois da análise na IA externa (tabela folha_avaliacoes, folha/avaliacao.js). */
+  const FA = () => window.FolhaAvaliacao || null;
+  const avs = () => (S.dados && S.dados.avaliacoes) || [];
+  const media = (arr) => (arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null);
+  const pct = (v) => (FA() ? FA().fmtPct(v) : (v == null ? '—' : Math.round(v) + '%'));
+  function revsPorDia() {
+    const dia = {};
+    avs().forEach((l) => { const k = String(l.data_revisao).slice(0, 10); (dia[k] = dia[k] || []).push(l); });
     return dia;
   }
   function blocoQuatroSemanas() {
-    const d = S.dados; const dia = sessoesPorDia(); let h = '';
+    const d = S.dados; const dia = revsPorDia(); let h = '';
     const ini = new Date(); ini.setDate(ini.getDate() - 27);
     for (let i = 0; i < 28; i++) {
       const dd = new Date(ini); dd.setDate(ini.getDate() + i); const k = iso(dd);
-      const v = dia[k] && dia[k].r ? Math.round((dia[k].a / dia[k].r) * 100) : null;
+      const l = dia[k] || []; const v = media(l.map((x) => Number(x.percentual)));
       const cor = v == null ? '#1B1F2B' : v >= 80 ? '#2E9E62' : '#DC1C28';
-      h += '<span title="' + dataBR(k) + (v == null ? ' · sem questões' : ' · ' + dia[k].r + ' questões, ' + v + '%') + '" style="background:' + cor + (k === d.hoje ? ';box-shadow:0 0 0 2px #0C0F17,0 0 0 3.5px #FF5C63' : '') + '"></span>';
+      h += '<span title="' + dataBR(k) + (v == null ? ' · sem revisão registrada' : ' · ' + l.length + ' revis' + (l.length === 1 ? 'ão' : 'ões') + ', média ' + pct(v)) + '" style="background:' + cor + (k === d.hoje ? ';box-shadow:0 0 0 2px #0C0F17,0 0 0 3.5px #FF5C63' : '') + '"></span>';
     }
-    let seq = 0; for (let i = (dia[d.hoje] ? 0 : 1); i < 200; i++) { if (dia[diasAtras(i)]) seq++; else break; }
-    return '<div style="display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:6px;background:rgba(255,255,255,.035)"><span class="gc-eb">Últimas 4 semanas · questões</span><div class="gc-hm" role="img" aria-label="Dias com questões nas últimas 4 semanas">' + h + '</div>' +
-      '<span style="font-size:12.5px;color:#C9CEDA"><b class="ok">' + seq + '</b> dia' + (seq === 1 ? '' : 's') + ' seguido' + (seq === 1 ? '' : 's') + ' · <b class="' + (d.atrasadas.length ? 'er' : 'ok') + '">' + d.atrasadas.length + '</b> revis' + (d.atrasadas.length === 1 ? 'ão atrasada' : 'ões atrasadas') + '</span><small style="color:#8C93A5;font-size:11px">verde: dia com 80%+ de acertos · vermelho: abaixo</small></div>';
+    const ind = FA() ? FA().indicadores(avs()) : { consecutivos: 0, recorde: 0 };
+    return '<div style="display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:6px;background:rgba(255,255,255,.035)"><span class="gc-eb">Últimas 4 semanas · revisões</span><div class="gc-hm" role="img" aria-label="Dias com revisão registrada nas últimas 4 semanas">' + h + '</div>' +
+      '<span style="font-size:12.5px;color:#C9CEDA"><b class="' + (ind.consecutivos ? 'ok' : '') + '">' + ind.consecutivos + '</b> dia' + (ind.consecutivos === 1 ? '' : 's') + ' seguido' + (ind.consecutivos === 1 ? '' : 's') + ' · recorde <b>' + ind.recorde + '</b></span><small style="color:#8C93A5;font-size:11px">verde: média do dia 80%+ · vermelho: abaixo</small></div>';
   }
-  function resumoAcomp() {
-    const d = S.dados; const mats = porMateria().filter((m) => m.pct != null);
-    const sem = diasAtras(6);
-    const feitasSemana = d.revQ.filter((r) => r.status === 'Concluída' && r.dataConclusao && r.dataConclusao >= sem && r.dataConclusao <= d.hoje).length;
-    const mes = d.hoje.slice(0, 7);
-    const progMes = d.itens.filter((i) => i.situacao !== 'Realizada' && String(i.dataPlanejada || '').slice(0, 7) === mes && i.dataPlanejada >= d.hoje).length;
-    return { mats, feitasSemana, progMes, acima: mats.filter((m) => m.pct >= 80), abaixo: mats.filter((m) => m.pct < 80) };
-  }
+  function semFA() { return '<section class="gc-cd"><div class="gc-vazio">O módulo de avaliação ainda está carregando. Clique em "Atualizar" na barra lateral.</div></section>'; }
   function cardAcompResumo() {
-    const r = resumoAcomp();
-    return '<section class="gc-cd"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><h2 class="gc-h2">Acompanhamento</h2><span style="font-size:12px;color:#8C93A5">percentuais só das questões · verde: 80% ou mais</span></div>' +
-      '<div style="display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:22px"><div style="display:flex;flex-direction:column;gap:14px">' +
-      '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px"><div class="gc-kp"><span class="gc-eb">Revisões na semana</span><b>' + r.feitasSemana + '</b><small>feitas nas Questões</small></div><div class="gc-kp"><span class="gc-eb">Programadas</span><b>' + r.progMes + '</b><small>até o fim do mês</small></div><div class="gc-kp"><span class="gc-eb">Matérias 80%+</span><b class="ok">' + r.acima.length + '<span style="font-size:15px;color:#8C93A5"> / ' + r.mats.length + '</span></b><small>' + r.abaixo.length + ' abaixo de 80%</small></div></div>' +
-      '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px;row-gap:10px">' +
-      (r.mats.length ? r.mats.map((m) => '<div style="display:flex;flex-direction:column;gap:5px"><div style="display:flex;justify-content:space-between;gap:8px;font-size:13px"><span>' + esc(m.materia) + '</span><b class="' + corPct(m.pct) + '">' + m.pct + '%</b></div>' + barra(m.pct) + '</div>').join('') : '<div class="gc-vazio">Sem questões registradas ainda.</div>') +
-      '</div><div><button type="button" class="gc-bt sm" data-gc="vista" data-v="acompanhamento">Ver por matéria e o mês</button></div></div>' + blocoQuatroSemanas() + '</div></section>';
+    if (!FA()) return semFA();
+    const ind = FA().indicadores(avs());
+    return '<section class="gc-cd"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><h2 class="gc-h2">Acompanhamento</h2><span style="font-size:12px;color:#8C93A5">só as notas lançadas nas Folhas em Branco · verde: 80% ou mais</span></div>' +
+      FA().htmlKpis(ind) +
+      '<div style="display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:22px;align-items:start"><div><span class="gc-eb">Evolução do aproveitamento · média por dia</span>' + FA().grafico(FA().serieGeral(avs()), { largura: 640, altura: 230 }) + '</div>' + blocoQuatroSemanas() + '</div>' +
+      '<div><button type="button" class="gc-bt sm" data-gc="vista" data-v="acompanhamento">Ver por assunto</button></div></section>';
   }
   function calendario() {
     const d = S.dados; const [Y, M] = d.hoje.split('-').map(Number);
     const ini = new Date(Y, M - 1, 1); const dias = new Date(Y, M, 0).getDate();
     const offset = (ini.getDay() + 6) % 7;
-    const prog = {}, feitas = {};
-    d.itens.forEach((i) => { const k = String(i.dataPlanejada || ''); if (k.slice(0, 7) === d.hoje.slice(0, 7) && i.situacao !== 'Realizada') (prog[k] = prog[k] || []).push(i); });
-    d.revQ.forEach((r) => { if (r.status === 'Concluída' && String(r.dataConclusao || '').slice(0, 7) === d.hoje.slice(0, 7)) (feitas[r.dataConclusao] = feitas[r.dataConclusao] || []).push(r); });
+    const dia = revsPorDia();
     let h = ['SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB', 'DOM'].map((x) => '<div class="dw">' + x + '</div>').join('');
     for (let i = 0; i < offset; i++) h += '<button type="button" class="fora" tabindex="-1" aria-hidden="true"></button>';
     for (let dd = 1; dd <= dias; dd++) {
       const k = Y + '-' + String(M).padStart(2, '0') + '-' + String(dd).padStart(2, '0');
-      const np = (prog[k] || []).length, nf = (feitas[k] || []).length;
-      h += '<button type="button" data-gc="dia" data-d="' + k + '" class="' + (k === d.hoje ? 'hoje ' : '') + (S.diaSel === k ? 'sel' : '') + '" aria-label="' + dd + ' de ' + MESES[M - 1] + ': ' + np + ' programadas, ' + nf + ' feitas"><b>' + dd + '</b>' + (np ? '<span style="color:' + (k < d.hoje ? '#FF5C63' : '#BFD0FF') + '">' + np + ' prog.</span>' : '') + (nf ? '<span style="color:#7FD6A4">' + nf + ' feita' + (nf > 1 ? 's' : '') + '</span>' : '') + '</button>';
+      const l = dia[k] || []; const v = media(l.map((x) => Number(x.percentual)));
+      h += '<button type="button" data-gc="dia" data-d="' + k + '" class="' + (k === d.hoje ? 'hoje ' : '') + (S.diaSel === k ? 'sel' : '') + '" aria-label="' + dd + ' de ' + MESES[M - 1] + ': ' + l.length + ' revisões"><b>' + dd + '</b>' + (l.length ? '<span style="color:#BFD0FF">' + l.length + ' rev.</span><span class="' + corPct(v) + '">' + pct(v) + '</span>' : '') + '</button>';
     }
     let det = '';
     if (S.diaSel) {
-      const lp = prog[S.diaSel] || [], lf = feitas[S.diaSel] || [];
+      const l = dia[S.diaSel] || [];
       det = '<div style="margin-top:10px;padding:12px;border-radius:6px;background:rgba(255,255,255,.035)"><b style="font-size:13.5px">' + dataBR(S.diaSel) + '</b>' +
-        (lp.length ? '<div style="margin-top:6px;font-size:12.5px;color:#C9CEDA">Programadas: ' + lp.map((i) => esc(i.topico)).join(' · ') + '</div>' : '') +
-        (lf.length ? '<div style="margin-top:6px;font-size:12.5px;color:#7FD6A4">Feitas: ' + lf.map((r) => esc((d.porId[r.idTopico] || {}).topico || r.topico || '')).join(' · ') + '</div>' : '') +
-        (!lp.length && !lf.length ? '<div style="margin-top:6px;font-size:12.5px;color:#8C93A5">Nada neste dia.</div>' : '') + '</div>';
+        (l.length ? l.map((r) => '<div style="margin-top:6px;font-size:12.5px;color:#C9CEDA;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button type="button" class="gc-bt sm" data-gc="hist" data-id="' + esc(r.id_topico) + '">' + esc(r.topico) + '</button>' + esc(FA() ? FA().ordinal(r.numero_revisao) : r.numero_revisao) + ' revisão · <b class="' + corPct(Number(r.percentual)) + '">' + pct(Number(r.percentual)) + '</b></div>').join('') : '<div style="margin-top:6px;font-size:12.5px;color:#8C93A5">Nenhuma revisão registrada neste dia.</div>') + '</div>';
     }
-    return '<section class="gc-cd"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><h2 class="gc-h2">Revisões de ' + MESES[M - 1] + '</h2><span style="font-size:12px;color:#8C93A5">programação da parte de Questões · clique num dia</span></div><div class="gc-cal">' + h + '</div>' + det + '</section>';
+    return '<section class="gc-cd"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><h2 class="gc-h2">Revisões de ' + MESES[M - 1] + '</h2><span style="font-size:12px;color:#8C93A5">revisões registradas e média do dia · clique num dia</span></div><div class="gc-cal">' + h + '</div>' + det + '</section>';
   }
   function telaAcompanhamento() {
-    const d = S.dados; const r = resumoAcomp(); const mats = porMateria();
-    const abaixoTop = d.topicos.filter((t) => t.pct != null && t.pct < 80);
-    const distrib = {}; abaixoTop.forEach((t) => { (distrib[t.materia] = distrib[t.materia] || []).push(t); });
-    const maxD = Math.max(1, ...Object.values(distrib).map((x) => x.length));
-    let h = '<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px">' +
-      '<div class="gc-kp"><span class="gc-eb">Revisões na semana</span><b>' + r.feitasSemana + '</b><small>feitas nas Questões</small></div>' +
-      '<div class="gc-kp"><span class="gc-eb">Programadas no mês</span><b>' + r.progMes + '</b><small>de hoje até o fim do mês</small></div>' +
-      '<div class="gc-kp"><span class="gc-eb">Acima de 80%</span><b class="ok">' + r.acima.length + '</b><small>matérias</small></div>' +
-      '<div class="gc-kp"><span class="gc-eb">Abaixo de 80%</span><b class="er">' + r.abaixo.length + '</b><small>matérias</small></div></div>';
-    h += '<div class="gc-g2" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><section class="gc-cd"><h2 class="gc-h2">Matérias acima e abaixo de 80%</h2><div><span class="gc-eb">Acima</span><div class="gc-chips" style="margin-top:6px">' + (r.acima.map((m) => '<span class="gc-chip ok">' + esc(m.materia) + ' · ' + m.pct + '%</span>').join('') || '<small style="color:#8C93A5">nenhuma</small>') + '</div></div><div><span class="gc-eb">Abaixo</span><div class="gc-chips" style="margin-top:6px">' + (r.abaixo.map((m) => '<span class="gc-chip er">' + esc(m.materia) + ' · ' + m.pct + '%</span>').join('') || '<small style="color:#8C93A5">nenhuma</small>') + '</div></div></section>' +
-      '<section class="gc-cd"><h2 class="gc-h2">Tópicos que precisam de revisão</h2><small style="color:#8C93A5;font-size:12px">abaixo de 80% nas questões, por matéria</small>' +
-      (Object.keys(distrib).length ? Object.keys(distrib).sort((a, b) => distrib[b].length - distrib[a].length).map((k) => '<div style="display:grid;grid-template-columns:minmax(0,1fr) 140px 26px;gap:10px;align-items:center;font-size:13px"><span>' + esc(k) + '</span><div class="gc-bar"><i style="width:' + Math.round((distrib[k].length / maxD) * 100) + '%;background:#F5222D"></i></div><b class="er" style="text-align:right">' + distrib[k].length + '</b></div>').join('') : '<div class="gc-vazio">Nenhum tópico abaixo de 80%.</div>') + '</section></div>';
-    h += '<section class="gc-cd"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><h2 class="gc-h2">Por matéria</h2><span style="font-size:12px;color:#8C93A5">clique numa matéria para ver os tópicos</span></div>' +
-      mats.map((m) => '<details class="gc-mat"><summary><div class="nm"><b>' + esc(m.materia) + '</b><small>' + m.topicos.length + ' tópico' + (m.topicos.length === 1 ? '' : 's') + ' · ' + m.res + ' questões</small></div><div class="bw">' + barra(m.pct) + '</div><div class="pc ' + corPct(m.pct) + '">' + (m.pct == null ? '—' : m.pct + '%') + '</div></summary><div class="gc-sublist">' +
-        '<div class="gc-st" style="border-top:0"><span class="gc-eb">Tópico</span><span class="gc-eb">Acertos</span><span class="gc-eb h">Questões</span><span class="gc-eb h">Próxima</span><span></span></div>' +
-        m.topicos.map((t) => '<div class="gc-st"><span>' + esc(t.topico) + '</span><b class="' + corPct(t.pct) + '">' + (t.pct == null ? '—' : t.pct + '%') + '</b><small class="h">' + t.resolvidas + ' feitas' + (t.banco ? ' de ' + t.banco : '') + '</small><small class="h">' + (d.proxDe[t.id] ? dataBR(d.proxDe[t.id]) : '—') + '</small><button type="button" class="gc-bt sm" data-gc="livre" data-id="' + esc(t.id) + '">Painel</button></div>').join('') + '</div></details>').join('') + '</section>';
+    if (!FA()) return semFA();
+    const lista = avs(); const ind = FA().indicadores(lista);
+    let h = FA().htmlKpis(ind);
+    h += '<section class="gc-cd"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><h2 class="gc-h2">Evolução do aproveitamento</h2><span style="font-size:12px;color:#8C93A5">média das notas de cada dia · linha tracejada: 80%</span></div>' + FA().grafico(FA().serieGeral(lista)) + '</section>';
+    if (!lista.length) return h + '<section class="gc-cd"><div class="gc-vazio">Nenhuma revisão registrada ainda. No painel da Folha em Branco: <b>Exportar para IA</b> → analise na IA que preferir → <b>Registrar %</b>.</div></section>';
+    const ts = FA().porTopico(lista);
+    const atencao = ts.filter((t) => t.ultimo < 80).sort((a, b) => a.ultimo - b.ultimo);
+    const evoluindo = ts.filter((t) => t.evolucao != null && t.evolucao > 0).sort((a, b) => b.evolucao - a.evolucao);
+    const chip = (t, txt, cls) => '<button type="button" class="gc-chip ' + cls + '" data-gc="hist" data-id="' + esc(t.id) + '" style="border:0;color:inherit;cursor:pointer">' + esc(t.topico) + ' · ' + txt + '</button>';
+    h += '<div class="gc-g2" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><section class="gc-cd"><h2 class="gc-h2">Precisam de atenção</h2><small style="color:#8C93A5;font-size:12px">última revisão abaixo de 80%</small><div class="gc-chips">' + (atencao.map((t) => chip(t, pct(t.ultimo), 'er')).join('') || '<small style="color:#8C93A5">nenhum assunto</small>') + '</div></section>' +
+      '<section class="gc-cd"><h2 class="gc-h2">Evoluindo</h2><small style="color:#8C93A5;font-size:12px">última revisão acima da 1ª</small><div class="gc-chips">' + (evoluindo.map((t) => chip(t, FA().fmtPP(t.evolucao), 'ok')).join('') || '<small style="color:#8C93A5">precisa de 2 revisões no mesmo assunto</small>') + '</div></section></div>';
+    const mats = {}; ts.forEach((t) => { const k = t.materia || 'Sem matéria'; (mats[k] = mats[k] || []).push(t); });
+    const grupos = Object.keys(mats).map((k) => { const v = mats[k].reduce((a, t) => a.concat(t.revs.map((r) => Number(r.percentual))), []); return { materia: k, topicos: mats[k].sort((a, b) => a.ultimo - b.ultimo), media: media(v), n: v.length }; }).sort((a, b) => a.media - b.media);
+    const COL = 'grid-template-columns:minmax(0,1fr) 72px 80px 80px 96px auto';
+    h += '<section class="gc-cd"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><h2 class="gc-h2">Por assunto</h2><span style="font-size:12px;color:#8C93A5">clique numa matéria para ver os assuntos · Histórico abre as revisões e o gráfico</span></div>' +
+      grupos.map((g) => '<details class="gc-mat"' + (grupos.length <= 2 ? ' open' : '') + '><summary><div class="nm"><b>' + esc(g.materia) + '</b><small>' + g.topicos.length + ' assunto' + (g.topicos.length === 1 ? '' : 's') + ' · ' + g.n + ' revis' + (g.n === 1 ? 'ão' : 'ões') + '</small></div><div class="bw">' + barra(g.media) + '</div><div class="pc ' + corPct(g.media) + '">' + pct(g.media) + '</div></summary><div class="gc-sublist">' +
+        '<div class="gc-st" style="border-top:0;' + COL + '"><span class="gc-eb">Assunto</span><span class="gc-eb">Revisões</span><span class="gc-eb">Média</span><span class="gc-eb h">Último</span><span class="gc-eb h">Evolução</span><span></span></div>' +
+        g.topicos.map((t) => '<div class="gc-st" style="' + COL + '"><span>' + esc(t.topico) + '<small style="display:block">última em ' + dataBR(t.ultimaData) + '</small></span><b>' + t.total + '</b><b class="' + corPct(t.media) + '">' + pct(t.media) + '</b><b class="h ' + corPct(t.ultimo) + '">' + pct(t.ultimo) + '</b><b class="h ' + (t.evolucao == null ? '' : t.evolucao >= 0 ? 'ok' : 'er') + '" style="font-size:12.5px">' + (t.evolucao == null ? '—' : FA().fmtPP(t.evolucao)) + '</b><button type="button" class="gc-bt sm" data-gc="hist" data-id="' + esc(t.id) + '">Histórico</button></div>').join('') + '</div></details>').join('') + '</section>';
     h += calendario();
     h += '<section class="gc-cd" style="max-width:420px">' + blocoQuatroSemanas() + '</section>';
+    return h;
+  }
+  /* histórico individual de um assunto */
+  function infoTopico(id) {
+    const d = S.dados; const t = d.porId[id]; const revs = FA() ? FA().doTopico(avs(), id) : [];
+    const u = revs.at(-1) || {};
+    return { id, materia: (t && t.materia) || u.materia || '', topico: (t && t.topico) || u.topico || id, revs, ativo: !!t };
+  }
+  function telaHistorico() {
+    if (!FA()) return semFA();
+    const T = infoTopico(S.topicoHist); const revs = T.revs;
+    const ind = FA().indicadores(revs, true);
+    let h = '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="gc-bt" data-gc="vista" data-v="acompanhamento">← Acompanhamento</button><button type="button" class="gc-bt pri" data-gc="registrar" data-id="' + esc(T.id) + '">Registrar revisão</button>' + (T.ativo ? '<button type="button" class="gc-bt" data-gc="livre" data-id="' + esc(T.id) + '">Abrir o painel</button>' : '') + '</div>';
+    h += FA().htmlKpis(ind, true);
+    h += '<section class="gc-cd"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><h2 class="gc-h2">Evolução por revisão</h2><span style="font-size:12px;color:#8C93A5">cada ponto é uma revisão · linha tracejada: 80%</span></div>' + FA().grafico(FA().serieTopico(revs), { rotulo: 'Evolução de ' + T.topico }) + '</section>';
+    const COL = 'grid-template-columns:90px 90px 110px 100px minmax(0,1fr) auto';
+    h += '<section class="gc-cd"><h2 class="gc-h2">Histórico de revisões</h2>' + (revs.length
+      ? '<div class="gc-st" style="border-top:0;' + COL + '"><span class="gc-eb">Data</span><span class="gc-eb">Revisão</span><span class="gc-eb">Aproveitamento</span><span class="gc-eb h">vs. anterior</span><span class="gc-eb h">Observação</span><span></span></div>' +
+        revs.map((r, i) => { const v = Number(r.percentual); const dif = i ? v - Number(revs[i - 1].percentual) : null; return '<div class="gc-st" style="' + COL + '"><span>' + dataBR(r.data_revisao) + '</span><span>' + esc(FA().ordinal(r.numero_revisao)) + '</span><b class="' + corPct(v) + '" style="font-size:16px">' + pct(v) + '</b><b class="h ' + (dif == null ? '' : dif >= 0 ? 'ok' : 'er') + '" style="font-size:12.5px">' + (dif == null ? '—' : FA().fmtPP(dif)) + '</b><small class="h">' + esc(r.observacao || '') + '</small><button type="button" class="gc-bt sm" data-gc="editar" data-av="' + esc(r.id) + '">Editar</button></div>'; }).join('')
+      : '<div class="gc-vazio">Nenhuma revisão registrada para este assunto. Faça a folha, exporte para a IA e lance a nota em <b>Registrar revisão</b>.</div>') + '</section>';
     return h;
   }
   function telaLivre() {
@@ -365,7 +387,8 @@
         (d.atrasadas.length ? '<section class="gc-cd"><h2 class="gc-h2">Atrasadas na parte de Questões</h2>' + d.atrasadas.map((a, i) => '<div class="gc-rv' + (i === 0 ? ' pri' : '') + '"><div class="esp"><b>' + esc(a.topico) + '</b><small>' + esc(a.materia) + ' · prevista para ' + dataBR(a.dataPlanejada) + '</small></div><button type="button" class="gc-bt sm" data-gc="revisao" data-id="' + esc(a.idTopico) + '">Painel</button></div>').join('') + '<div><button type="button" class="gc-bt" data-gc="questoes">Reorganizar em Questões</button></div></section>' : '');
     } else if (S.vista === 'concluidos') {
       h = cabecalho('Revisões', 'Concluídos') + '<section class="gc-cd">' + (d.corrigidos.length ? d.corrigidos.map((p, i) => linhaConcluido(p, i === 0, true)).join('') : '<div class="gc-vazio">Nenhuma folha concluída ainda.</div>') + '</section>';
-    } else if (S.vista === 'acompanhamento') h = cabecalho('Dados da parte de Questões', 'Acompanhamento') + telaAcompanhamento();
+    } else if (S.vista === 'acompanhamento') h = cabecalho('Notas das Folhas em Branco', 'Acompanhamento') + telaAcompanhamento();
+    else if (S.vista === 'historico' && S.topicoHist) { const T = infoTopico(S.topicoHist); h = cabecalho(T.materia || 'Histórico', T.topico) + telaHistorico(); }
     else if (S.vista === 'livre') h = cabecalho('Fora da programação', 'Revisão livre') + telaLivre();
     m.innerHTML = h;
   }
@@ -398,6 +421,10 @@
     else if (a === 'cronograma') { fechar(); try { if (typeof window.lumenIrArea === 'function') window.lumenIrArea('organizacao'); } catch (er) { /* ignora */ } }
     else if (a === 'questoes') { fechar(); try { if (typeof window.lumenIrArea === 'function') window.lumenIrArea('questoes'); } catch (er) { /* ignora */ } }
     else if (a === 'atualizar') recarregar();
+    else if (a === 'hist') { S.topicoHist = b.dataset.id; S.vista = 'historico'; desenhar(); const m = $('gcMain'); if (m) m.scrollTop = 0; }
+    else if (a === 'prompt') { if (FA()) FA().editarPrompt(); }
+    else if (a === 'registrar') { const T = infoTopico(b.dataset.id); if (FA()) FA().registrar({ idTopico: T.id, materia: T.materia, topico: T.topico, aoSalvar: () => recarregar() }); }
+    else if (a === 'editar') { const r = avs().find((x) => x.id === b.dataset.av); if (r && FA()) FA().registrar({ edicao: r, aoSalvar: () => recarregar() }); }
   }
   async function recarregar() {
     if (!RAIZ) return;
@@ -417,5 +444,6 @@
     montar(); desenhar(); tentarCarregar();
   }
 
+  window.addEventListener('folha-avaliacoes', () => { if (RAIZ && S.dados && FA()) FA().listar().then((l) => { S.dados.avaliacoes = l; desenhar(); }); });
   window.FolhaCentral = { abrir, fechar, recarregar, _estado: () => S };
 })();

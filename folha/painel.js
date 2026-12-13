@@ -2,12 +2,12 @@
  * PAINEL DE IDEIAS (08/12/2026) — folha em branco em formato de mapa livre
  *  - Ideias (conceito, exemplo, característica, consequência, requisito,
  *    exceção, nota) ligadas por traços com rótulo, num painel infinito
- *  - Fala → texto pelo Gemini (transcrição limpa, sem corrigir o conteúdo),
- *    já dividida em ideias e ligações
- *  - Correção pelo Gemini com as fontes do tópico (apostila, bizuário,
- *    matriz de questões, lei): o que sabe, o que errou, o que esqueceu
- *  - Tabelas: paineis e painel_fontes (RLS por usuário); chave da IA em
- *    configuracoes (chave "painel_gemini")
+ *  - (13/12/2026) Sem IA dentro da plataforma: o botão "Exportar para IA"
+ *    junta os materiais do tópico (BLOCO 1), a folha (BLOCO 2) e o prompt
+ *    de análise (BLOCO 3) para qualquer IA externa; "Registrar %" lança a
+ *    nota de aproveitamento (folha/avaliacao.js, tabela folha_avaliacoes)
+ *  - Correções antigas feitas pela IA continuam visíveis (só leitura)
+ *  - Tabelas: paineis e painel_fontes (RLS por usuário)
  * API: window.PainelIdeias.abrir({ idTopico, materia, topico })
  * ===================================================================== */
 (function () {
@@ -135,12 +135,6 @@
   #pnx .px-lk input{height:36px;width:220px;border:0;background:transparent;color:#EEF1F7;padding:0 10px;font-size:12.5px;outline:none}
   #pnx .px-lk input::placeholder{color:#8C93A5}
   #pnx .px-acoes .px-lk button{height:36px;border:0;border-left:1px solid rgba(255,255,255,.12);border-radius:0;font-size:12px;padding:0 12px}
-  /* chat */
-  #pnx .px-chat{width:min(380px,40vw);flex-shrink:0;border-left:1px solid #D6CEB8;background:#FFFDF7;display:flex;flex-direction:column;min-height:0}
-  #pnx .px-chat.fechado{display:none}
-  #pnx .px-chat-cab{padding:12px 14px;border-bottom:1px solid #E2DCCB;display:flex;align-items:center;justify-content:space-between;gap:8px}
-  #pnx .px-chat-cab b{font-size:14px}
-  #pnx .px-chat-msgs{flex:1;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
   #pnx .px-msg{max-width:92%;padding:9px 12px;border-radius:12px;font-size:13.5px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
   #pnx .px-msg.eu{align-self:flex-end;background:#0A0C13;color:#EEF1F7;border-bottom-right-radius:4px}
   #pnx .px-msg.ia{align-self:flex-start;background:#fff;border:1px solid #E2DCCB;border-bottom-left-radius:4px}
@@ -151,7 +145,7 @@
   #pnx .px-chat-in{display:flex;gap:8px;padding:10px 14px 14px;align-items:flex-end}
   #pnx .px-chat-in textarea{flex:1;min-height:42px;max-height:140px;resize:vertical;border:1px solid #C9C0A8;border-radius:10px;padding:9px 10px;font:inherit;font-size:13.5px;background:#fff;color:#111}
   #pnx .px-chat-in button{height:42px;padding:0 14px;border-radius:10px;border:0;background:#2B5BD7;color:#fff;font-weight:700;font-size:13px}
-  @media (max-width:1000px){#pnx .px-cg{grid-template-columns:1fr}#pnx .px-chat{width:100%;position:absolute;inset:0;z-index:2}#pnx .px-fases{display:none}}
+  @media (max-width:1000px){#pnx .px-cg{grid-template-columns:1fr}#pnx .px-fases{display:none}}
   #pnx .px-tit{flex:1;min-width:120px;line-height:1.15;overflow:hidden}
   #pnx .px-tit b,#pnx .px-tit small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #pnx .px-tit b{display:block;font-size:15px}
@@ -316,8 +310,8 @@
   .px-toast.err{background:#a51515}
   `;
   const IC = {
-    mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>',
-    ia: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    exportar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 19h14"/></svg>',
+    ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
     lista: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>',
     mais: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>'
   };
@@ -342,21 +336,20 @@
       '<div class="px-top">' +
       '<button type="button" class="px-voltar" data-px="fechar" aria-label="Voltar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>' +
       '<div class="px-tit"><small class="px-eb" id="pxSub"></small><b id="pxTitulo" style="font-family:var(--pl-titulo,\'Chakra Petch\',sans-serif);font-weight:600;font-size:18px;color:#fff"></b></div>' +
-      '<div class="px-fases" id="pxFases" aria-label="Fases da revisão"><span class="f on" data-f="1">1 Despejar</span><i></i><span class="f" data-f="2">2 Gatilhos</span><i></i><span class="f" data-f="3">3 Corrigir</span></div>' +
+      '<div class="px-fases" id="pxFases" aria-label="Fases da revisão"><span class="f on" data-f="1">1 Despejar</span><i></i><span class="f" data-f="2">2 Gatilhos</span><i></i><span class="f" data-f="3">3 Avaliar</span></div>' +
       '<div class="px-relogio"><span class="px-timer" id="pxTimer" title="Tempo construindo o painel">00:00</span><small id="pxSecou">sem tempo fixo · pare quando secar</small></div>' +
-      '<button type="button" class="px-btn" data-px="materiais" id="pxBtnMat" title="Materiais da correção: o que já está pronto e o que falta">Materiais <b>…</b></button>' +
-      '<button type="button" class="px-btn" data-px="falar" id="pxFalar" title="Falar (tecla M): a fala vira ideias">' + IC.mic + '<span>Falar</span></button>' +
-      '<button type="button" class="px-btn px-pri" data-px="corrigir" id="pxCorrigir" style="background:#F5222D;border-color:#F5222D">' + IC.ia + '<span>Corrigir com IA</span></button>' +
-      '<button type="button" class="px-btn" data-px="concluirmanual" id="pxConcluirManual" title="Você mesmo conferiu o painel com o material: marca a folha como concluída, sem a correção da IA"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Concluir</span></button>' +
+      '<button type="button" class="px-btn" data-px="materiais" id="pxBtnMat" title="Materiais de referência que vão na exportação: o que já está pronto e o que falta">Materiais <b>…</b></button>' +
+      '<button type="button" class="px-btn px-pri" data-px="exportar" id="pxExportar" style="background:#F5222D;border-color:#F5222D" title="Junta os materiais, esta folha e o prompt de análise num arquivo para o ChatGPT, Claude, Gemini ou outra IA">' + IC.exportar + '<span>Exportar para IA</span></button>' +
+      '<button type="button" class="px-btn" data-px="registrar" id="pxRegistrar" title="Lançar a nota de aproveitamento que a IA deu (0 a 100%)">' + IC.ok + '<span>Registrar %</span></button>' +
+      '<button type="button" class="px-btn" data-px="concluirmanual" id="pxConcluirManual" title="Marca a folha como concluída sem lançar nota (registrar o % já conclui sozinho)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Concluir</span></button>' +
       '<button type="button" class="px-btn" data-px="analise" id="pxBtnAnalise" hidden>' + IC.lista + '<span>Correção</span></button>' +
       '<div class="px-menu"><button type="button" class="px-btn" data-px="menu" aria-label="Mais opções">' + IC.mais + '</button>' +
       '<div class="px-menu-lista" id="pxMenu">' +
       '<button type="button" data-px="mostrar" id="pxMostrar">Esconder a correção</button>' +
       '<button type="button" data-px="historico">Painéis anteriores deste tópico</button>' +
       '<button type="button" data-px="novo">Começar painel novo</button>' +
-      '<button type="button" data-px="fontes">Materiais da correção</button>' +
-      '<button type="button" data-px="gerarroteiro" id="pxMenuRoteiro">Gerar o roteiro do tópico</button>' +
-      '<button type="button" data-px="config">Configurar IA</button>' +
+      '<button type="button" data-px="fontes">Materiais de referência</button>' +
+      '<button type="button" data-px="prompt">Prompt de análise</button>' +
       '<button type="button" data-px="enquadrar">Enquadrar tudo (F)</button>' +
       '<button type="button" data-px="tela">Tela cheia</button>' +
       '<button type="button" data-px="fechar">Fechar o painel</button>' +
@@ -368,14 +361,13 @@
       '<marker id="pxSetaV" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c81e1e"/></marker>' +
       '</defs><g id="pxG"></g></svg></div>' +
       '<div class="px-dock" id="pxDock"><div class="px-tipos" role="group" aria-label="Tipo da próxima ideia" id="pxTipos">' +
-      TIPOS.map((t, i) => '<button type="button" data-px="tipo" data-v="' + t[0] + '" title="Tecla ' + (i + 1) + '"><kbd>' + (i + 1) + '</kbd>' + t[1] + '</button>').join('') + '</div>' +
-      '<span class="px-sep"></span><button type="button" class="px-mic" data-px="falar" id="pxMic" aria-label="Falar (tecla M)">' + IC.mic + '</button></div>' +
+      TIPOS.map((t, i) => '<button type="button" data-px="tipo" data-v="' + t[0] + '" title="Tecla ' + (i + 1) + '"><kbd>' + (i + 1) + '</kbd>' + t[1] + '</button>').join('') + '</div></div>' +
       '<div class="px-corr" id="pxCorr" aria-label="Correção"></div>' +
-      '<div class="px-vazio" id="pxVazio"><span class="t">Painel em branco</span>Clique duas vezes para criar uma ideia. Arraste a bolinha azul de uma ideia para ligar a outra (ou solte no vazio para criar a próxima). Ou aperte <b>M</b> e fale: a fala vira ideias.</div>' +
-      '<div class="px-dica" id="pxDica"><kbd>2 cliques</kbd> nova ideia · <kbd>Tab</kbd> ideia ligada · <kbd>Enter</kbd> editar · <kbd>1–7</kbd> tipo · <kbd>M</kbd> falar · <kbd>Del</kbd> apagar · <kbd>Ctrl+Z</kbd> desfazer · roda do mouse: zoom · arrastar o fundo: mover</div>' +
+      '<div class="px-vazio" id="pxVazio"><span class="t">Painel em branco</span>Clique duas vezes para criar uma ideia. Arraste a bolinha azul de uma ideia para ligar a outra (ou solte no vazio para criar a próxima). Escreva de memória, sem consultar nada; depois use <b>Exportar para IA</b>.</div>' +
+      '<div class="px-dica" id="pxDica"><kbd>2 cliques</kbd> nova ideia · <kbd>Tab</kbd> ideia ligada · <kbd>Enter</kbd> editar · <kbd>1–7</kbd> tipo · <kbd>Del</kbd> apagar · <kbd>Ctrl+Z</kbd> desfazer · roda do mouse: zoom · arrastar o fundo: mover</div>' +
       '<div class="px-zoom"><button type="button" data-px="zmenos" aria-label="Diminuir zoom">−</button><button type="button" data-px="enquadrar" aria-label="Enquadrar">⤢</button><button type="button" data-px="zmais" aria-label="Aumentar zoom">+</button></div>' +
       '<div class="px-lado" id="pxLado" aria-label="Análise da correção"></div>' +
-      '<div class="px-mat" id="pxMat" aria-label="Materiais da correção"></div>' +
+      '<div class="px-mat" id="pxMat" aria-label="Materiais de referência"></div>' +
       '<input type="file" id="pxAddArq" multiple accept=".pdf,.csv,.xlsx,.xls,.txt,.md" hidden>' +
       '</div>';
     document.body.appendChild(RAIZ);
@@ -383,7 +375,7 @@
     return RAIZ;
   }
   function fechar() {
-    pararTimer(); pararGravacao(true);
+    pararTimer();
     salvarAgora();
     if (document.fullscreenElement) { try { document.exitFullscreen(); } catch (e) { /* ignora */ } }
     if (RAIZ) { RAIZ.remove(); RAIZ = null; }
@@ -401,7 +393,6 @@
     montar();
     $('pxTitulo').textContent = P.top.topico;
     marcarTipo();
-    carregarConfig();
     let p = null;
     if (opts.idPainel) p = await lerPainel(opts.idPainel);
     else if (!opts.novo) p = await ultimoRascunho();
@@ -422,6 +413,7 @@
       : { id: null, data: hojeISO(), status: 'rascunho', escopo: o.escopo || '', origem: o.origem || 'livre', parte: o.parte || null, totalPartes: o.totalPartes || null, idMeta: o.idMeta || '' };
     const d = (p && p.dados) || {};
     P.painel.manual = !!d.manual;
+    P.exportado = false; P.avaliado = null;
     setTimeout(rotuloConcluir, 0);
     P.nos = Array.isArray(d.nos) ? d.nos : []; P.ligs = Array.isArray(d.ligacoes) ? d.ligacoes : [];
     P.vista = d.vista && d.vista.z ? d.vista : { x: 0, y: 0, z: 1 };
@@ -474,7 +466,7 @@
       return (data && data[0]) || null;
     } catch (e) { return null; }
   }
-  /* (09/12) Concluir sem a IA: você conferiu o painel com o material e marca a folha como feita.
+  /* (09/12) Concluir sem nota: você conferiu o painel com o material e marca a folha como feita.
    * Conta como concluída na Central do dia (Revisões e Folha da leitura) igual a uma corrigida. */
   function rotuloConcluir() {
     const b = RAIZ && RAIZ.querySelector('#pxConcluirManual'); if (!b) return;
@@ -484,7 +476,7 @@
   }
   async function concluirManual() {
     if (!P.painel) return;
-    if (P.corr) { aviso('Este painel já foi corrigido pela IA: já conta como concluído.'); return; }
+    if (P.corr) { aviso('Este painel tem uma correção antiga da IA: já conta como concluído.'); return; }
     if (P.painel.manual) {
       if (!confirm('Desfazer a conclusão deste painel? Ele volta a ficar pendente.')) return;
       P.painel.manual = false; P.painel.manualEm = null;
@@ -494,7 +486,7 @@
     }
     const ok = await salvarAgora();
     rotuloConcluir();
-    aviso(ok ? (P.painel.manual ? 'Folha concluída (conferida por você, sem a IA).' : 'Conclusão desfeita: o painel voltou a ficar pendente.') : (navigator.onLine === false ? 'Sem internet agora: o painel ficou guardado neste aparelho e será enviado quando voltar.' : 'O banco recusou salvar o painel' + (P.erroSalvar ? ' (' + P.erroSalvar + ')' : '') + '. O que você escreveu está guardado neste aparelho.'), !ok);
+    aviso(ok ? (P.painel.manual ? 'Folha concluída (sem nota lançada).' : 'Conclusão desfeita: o painel voltou a ficar pendente.') : (navigator.onLine === false ? 'Sem internet agora: o painel ficou guardado neste aparelho e será enviado quando voltar.' : 'O banco recusou salvar o painel' + (P.erroSalvar ? ' (' + P.erroSalvar + ')' : '') + '. O que você escreveu está guardado neste aparelho.'), !ok);
     try { if (window.FolhaCentral && window.FolhaCentral.recarregar) window.FolhaCentral.recarregar(); } catch (e) { /* ignora */ }
   }
   let tSalvar = null, salvando = false, deNovo = false;
@@ -964,7 +956,7 @@
     });
     pc.addEventListener('paste', (e) => {
       if (!P.edit) return; e.preventDefault();
-      aviso('No painel não dá para colar: escreva ou fale de memória.', true);
+      aviso('No painel não dá para colar: escreva de memória.', true);
     });
 
     /* cliques nos botões */
@@ -985,8 +977,6 @@
       if (ct) { const [bi, pi] = ct.dataset.contestar.split('|').map(Number); popContestar(bi, pi, e.clientX, e.clientY); return; }
       const fx = e.target.closest('[data-faixa]');
       if (fx) { const [bi, pi] = fx.dataset.alvo.split('|').map(Number); contestar(bi, pi, fx.dataset.faixa); return; }
-      const rp = e.target.closest('[data-rap]');
-      if (rp) { enviarChat(RAPIDOS[rp.dataset.rap] + (rp.dataset.rap === 'comparar' ? '' : '')); return; }
       const ad = e.target.closest('[data-add]');
       if (ad) { const inp = $('pxAddArq'); inp.dataset.tipo = ad.dataset.add; inp.value = ''; inp.click(); return; }
       const it = e.target.closest('[data-foco]');
@@ -997,15 +987,12 @@
       if (a === 'fechar') fechar();
       else if (a === 'menu') $('pxMenu').classList.toggle('on');
       else if (a === 'tipo') definirTipo(b.dataset.v);
-      else if (a === 'falar') alternarGravacao();
-      else if (a === 'corrigir') iniciarCorrecao();
+      else if (a === 'exportar') exportarParaIA();
+      else if (a === 'registrar') registrarNota();
+      else if (a === 'prompt') { if (window.FolhaAvaliacao) window.FolhaAvaliacao.editarPrompt(); }
       else if (a === 'concluirmanual') concluirManual();
       else if (a === 'analise') abrirCorrecao();
       else if (a === 'vernopainel') abrirCorrecao(false);
-      else if (a === 'gerarroteiro') gerarRoteiro();
-      else if (a === 'abrirchat') { P.chatFechado = false; desenharAnalise(false); }
-      else if (a === 'fecharchat') { P.chatFechado = true; desenharAnalise(false); }
-      else if (a === 'enviarchat') { const i = $('pxChatIn'); enviarChat(i && i.value); }
       else if (a === 'fecharanalise') $('pxLado').classList.remove('on');
       else if (a === 'mostrar') { P.mostrar = !P.mostrar; $('pxMostrar').textContent = P.mostrar ? 'Esconder a correção' : 'Mostrar a correção'; desenhar(true); }
       else if (a === 'historico') historico();
@@ -1013,7 +1000,6 @@
       else if (a === 'fontes') dialogoFontes();
       else if (a === 'materiais') { abrirMateriais(); if (P.fontes === undefined) atualizarFontes(); }
       else if (a === 'liberarpasta') liberarPasta();
-      else if (a === 'config') dialogoConfig();
       else if (a === 'enquadrar') enquadrar();
       else if (a === 'zmais') zoomEm(1.2);
       else if (a === 'zmenos') zoomEm(1 / 1.2);
@@ -1035,7 +1021,6 @@
       else if (e.key === 'Tab') { e.preventDefault(); const id = P.edit; terminarEdicao(); if (noPorId(id)) filhoDe(id); }
       return;
     }
-    if (t && t.id === 'pxChatIn' && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); enviarChat(t.value); return; }
     if (t && t.id === 'pxLinkIn' && e.key === 'Enter') { e.preventDefault(); salvarLinkTec(); return; }
     if (t && t.id === 'pxRotLivre' && e.key === 'Enter') { const pop = t.closest('.px-pop'); const l = pop && ligPorId(pop.dataset.lig); if (l) { antesDeMudar(); l.rotulo = t.value.trim(); fecharPop(); desenharLigacoes(); agendarSalvar(); } return; }
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
@@ -1049,44 +1034,11 @@
     if (k === 'Tab' && P.sel && P.sel.tipo === 'no') { e.preventDefault(); filhoDe(P.sel.id); return; }
     if (k === 'Enter' && P.sel && P.sel.tipo === 'no') { e.preventDefault(); editar(P.sel.id); return; }
     if ((k === 'Delete' || k === 'Backspace') && P.sel) { e.preventDefault(); apagarSelecionado(); return; }
-    if (k === 'm' || k === 'M') { e.preventDefault(); alternarGravacao(); return; }
     if (k === 'f' || k === 'F') { e.preventDefault(); enquadrar(); return; }
     if (k === 'Escape') { fecharPop(); if ($('pxLado').classList.contains('on')) $('pxLado').classList.remove('on'); else if (P.sel) { P.sel = null; desenhar(); } }
   }
   window.addEventListener('keydown', teclado, true);
 
-  /* ------------------------------------------------------------------ configuração da IA */
-  const CFG = { chave: '', modelo: 'gemini-3.8-flash', dividir: true, provedor: 'gemini', claudeChave: '', claudeModelo: 'claude-sonnet-5-5' };
-  const CFG_CHAVE = 'painel_gemini';
-  const MODELOS_CLAUDE = [['claude-sonnet-5-5', 'Claude Sonnet 5.5 (recomendado: roteiro, correção e chat)'], ['claude-opus-5-5', 'Claude Opus 5.5 (o mais preciso, mais lento e mais caro)'], ['claude-haiku-5-5', 'Claude Haiku 5.5 (rápido e barato, menos fino)']];
-  const usaClaude = () => CFG.provedor === 'claude' && !!CFG.claudeChave;
-  const nomeIA = () => (CFG.provedor === 'claude' ? 'Claude' : 'Gemini');
-  /* limite de fontes (caracteres) por provedor: o Claude tem janela menor que o Gemini.
-   * Gemini (09/12): a chave gratuita aceita ~250 mil tokens POR MINUTO; mandar 1,6 milhão de caracteres
-   * (~400 mil tokens) numa correção estourava a cota na hora ("cota de tokens atingida"). Agora vai no máximo
-   * CFG.limiteGemini (padrão 480 mil caracteres ≈ 130 mil tokens), escolhendo os trechos que mais têm a ver
-   * com o painel, o roteiro e o tópico (bizuário e matriz vão inteiros quando cabem). Se a cota estourar mesmo
-   * assim, o limite cai pela metade e tenta de novo sozinho. */
-  const LIM_GEMINI_PADRAO = 480000;
-  const limFontes = (gem) => (usaClaude() ? Math.min(gem, 600000) : Math.min(gem, CFG.limiteGemini || LIM_GEMINI_PADRAO));
-  async function carregarConfig() {
-    try { const l = JSON.parse(localStorage.getItem('PAINEL_GEMINI') || 'null'); if (l) Object.assign(CFG, l); } catch (e) { /* ignora */ }
-    const c = cli(); if (!c) return;
-    try {
-      const { data } = await c.from('configuracoes').select('valor').eq('chave', CFG_CHAVE).limit(1);
-      const v = data && data[0] && data[0].valor; if (v) { Object.assign(CFG, JSON.parse(v)); localStorage.setItem('PAINEL_GEMINI', JSON.stringify(CFG)); }
-    } catch (e) { /* ignora */ }
-    atualizarRotulosIA();
-  }
-  async function gravarConfig() {
-    try { localStorage.setItem('PAINEL_GEMINI', JSON.stringify(CFG)); } catch (e) { /* ignora */ }
-    atualizarRotulosIA();
-    const c = cli(); if (!c) return;
-    try { await uid(); await c.from('configuracoes').upsert({ user_id: UID, chave: CFG_CHAVE, valor: JSON.stringify(CFG), descricao: 'Painel de ideias: provedor, chaves e modelos da IA (Gemini e Claude)' }, { onConflict: 'user_id,chave' }); } catch (e) { console.warn('[Painel] config', e); }
-  }
-  function atualizarRotulosIA() {
-    const b = RAIZ && RAIZ.querySelector('[data-px="config"]'); if (b) b.textContent = 'Configurar IA (' + nomeIA() + ')';
-  }
   function modal(html) {
     const f = document.createElement('div'); f.className = 'px-fundo'; f.id = 'pxFundo';
     f.innerHTML = '<div class="px-dlg" role="dialog" aria-modal="true">' + html + '</div>';
@@ -1095,443 +1047,6 @@
     return f;
   }
   /* mensagem clara quando o Google recusa a chave */
-  function erroChaveGoogle(status, m) {
-    if (status === 401 || /ACCESS_TOKEN_TYPE_UNSUPPORTED|UNAUTHENTICATED/i.test(m)) return 'O Google recusou este formato de chave (' + m + '). As chaves novas que começam com "AQ." às vezes falham na API do Gemini: crie outra chave no AI Studio dentro de um projeto antigo (ex.: o que já funcionava) ou use o Claude em Configurar IA.';
-    if (/API key not valid|API_KEY_INVALID/i.test(m)) return 'A chave do Gemini é inválida (' + m + '). Copie de novo pelo botão "Copiar chave" do AI Studio, sem espaços.';
-    if (status === 403 || /PERMISSION_DENIED|SERVICE_DISABLED/i.test(m)) return 'A chave existe, mas o projeto dela não tem a API do Gemini liberada (' + m + '). No AI Studio, crie a chave num projeto com a Generative Language API ativa.';
-    return '';
-  }
-  function dialogoConfig(depois) {
-    const optsClaude = MODELOS_CLAUDE.map(([v, t]) => '<option value="' + v + '"' + (CFG.claudeModelo === v ? ' selected' : '') + '>' + esc(t) + '</option>').join('');
-    const f = modal('<h3>Configurar a IA</h3>' +
-      '<p>Escolha quem faz o roteiro, a correção e o chat. A voz usa o Gemini quando houver chave dele; sem chave, usa o reconhecimento de voz do próprio navegador. As chaves ficam só na sua conta (Supabase, acesso restrito a você) e neste aparelho.</p>' +
-      '<label class="px-l">IA do roteiro, da correção e do chat</label><div style="display:flex;gap:16px;font-size:13.5px;color:#EEF1F7;margin:4px 0 6px"><label style="display:flex;gap:6px;align-items:center"><input type="radio" name="pxProv" value="claude"' + (CFG.provedor === 'claude' ? ' checked' : '') + '> Claude</label><label style="display:flex;gap:6px;align-items:center"><input type="radio" name="pxProv" value="gemini"' + (CFG.provedor !== 'claude' ? ' checked' : '') + '> Gemini</label></div>' +
-      '<fieldset style="border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:10px 12px;margin:8px 0"><legend style="font-size:12px;color:#A3AABB;padding:0 6px">Claude (Anthropic)</legend>' +
-      '<p style="margin-top:0">Crie a chave em <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a> → API Keys. A API é cobrada à parte da assinatura do Claude (créditos no Console).</p>' +
-      '<label class="px-l" for="pxClaudeChave">Chave da API do Claude</label><input type="password" id="pxClaudeChave" autocomplete="off" placeholder="Cole aqui a chave (começa com sk-ant-)" value="' + esc(CFG.claudeChave || '') + '">' +
-      '<label class="px-l" for="pxClaudeModelo">Modelo</label><select id="pxClaudeModelo">' + optsClaude + '</select></fieldset>' +
-      '<fieldset style="border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:10px 12px;margin:8px 0"><legend style="font-size:12px;color:#A3AABB;padding:0 6px">Gemini (Google) · também transcreve a voz</legend>' +
-      '<p style="margin-top:0">Crie a chave em <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> → Create API key.</p>' +
-      '<label class="px-l" for="pxChave">Chave da API do Gemini</label><input type="password" id="pxChave" autocomplete="off" placeholder="Cole aqui a chave (botão Copiar chave no AI Studio)" value="' + esc(CFG.chave) + '">' +
-      '<label class="px-l" for="pxModelo">Modelo</label><select id="pxModelo"><option value="' + esc(CFG.modelo) + '">' + esc(CFG.modelo) + '</option></select></fieldset>' +
-      '<p id="pxCfgMsg" style="min-height:1.2em"></p>' +
-      '<label style="display:flex;gap:8px;align-items:center;font-size:13px;color:#cfd4de;margin-top:6px"><input type="checkbox" id="pxDividir"' + (CFG.dividir !== false ? ' checked' : '') + '> A fala vira várias ideias já ligadas (desmarcado: cada fala vira uma ideia só)</label>' +
-      '<div class="px-pe"><button type="button" class="px-btn" id="pxTestar">Testar as chaves</button><button type="button" class="px-btn" data-px="fecharmodal">Cancelar</button><button type="button" class="px-btn px-pri" id="pxSalvarCfg">Salvar</button></div>');
-    const msg = $('pxCfgMsg');
-    async function testarGemini(k) {
-      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': k } });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok) { const m = (j.error && (j.error.status ? j.error.status + ': ' : '') + j.error.message) || ('HTTP ' + r.status); throw new Error(erroChaveGoogle(r.status, m) || m); }
-      const ms = (j.models || []).filter((m) => (m.supportedGenerationMethods || []).includes('generateContent') && /gemini/.test(m.name) && !/embedding|image|tts|live|audio/.test(m.name)).map((m) => m.name.replace('models/', ''));
-      const sel = $('pxModelo'); const atual = sel.value;
-      const ord = ms.sort((a, b) => (/flash/.test(b) - /flash/.test(a)) || b.localeCompare(a, undefined, { numeric: true }));
-      sel.innerHTML = ord.map((m) => '<option value="' + esc(m) + '"' + (m === atual ? ' selected' : '') + '>' + esc(m) + (/pro/.test(m) ? ' (mais lento, mais caro)' : '') + '</option>').join('');
-      if (ms.indexOf(atual) < 0) { const pref = ord.find((m) => /^gemini-[\d.]+-flash$/.test(m)) || ord[0]; if (pref) sel.value = pref; }
-      return ms.length + ' modelos';
-    }
-    async function testarClaude(k) {
-      const r = await fetch('https://api.anthropic.com/v1/models?limit=50', { headers: { 'x-api-key': k, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' } });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(erroClaude(r.status, j));
-      const ids = (j.data || []).map((m) => m.id);
-      const sel = $('pxClaudeModelo');
-      ids.filter((id) => !MODELOS_CLAUDE.some(([v]) => v === id) && /^claude-/.test(id)).forEach((id) => sel.insertAdjacentHTML('beforeend', '<option value="' + esc(id) + '">' + esc(id) + '</option>'));
-      return 'chave aceita';
-    }
-    async function testar() {
-      const kc = $('pxClaudeChave').value.trim(), kg = $('pxChave').value.trim();
-      if (!kc && !kg) { msg.textContent = 'Cole ao menos uma chave.'; return false; }
-      msg.textContent = 'Testando…';
-      const linhas = [];
-      if (kc) { try { linhas.push('<span style="color:#7ee2a8">Claude: ' + esc(await testarClaude(kc)) + '.</span>'); } catch (e) { linhas.push('<span style="color:#ff9b9b">Claude: ' + esc(e.message || e) + '</span>'); } }
-      if (kg) { try { linhas.push('<span style="color:#7ee2a8">Gemini: chave válida, ' + esc(await testarGemini(kg)) + '.</span>'); } catch (e) { linhas.push('<span style="color:#ff9b9b">Gemini: ' + esc(e.message || e) + '</span>'); } }
-      msg.innerHTML = linhas.join('<br>');
-      return true;
-    }
-    $('pxTestar').addEventListener('click', testar);
-    $('pxSalvarCfg').addEventListener('click', async () => {
-      const prov = (f.querySelector('input[name="pxProv"]:checked') || {}).value || 'gemini';
-      CFG.provedor = prov; CFG.claudeChave = $('pxClaudeChave').value.trim(); CFG.claudeModelo = $('pxClaudeModelo').value || CFG.claudeModelo;
-      CFG.chave = $('pxChave').value.trim(); CFG.modelo = $('pxModelo').value || CFG.modelo; CFG.dividir = $('pxDividir').checked;
-      if (prov === 'claude' && !CFG.claudeChave) { msg.innerHTML = '<span style="color:#ff9b9b">Para usar o Claude, cole a chave dele.</span>'; return; }
-      await gravarConfig(); f.remove(); aviso('Configuração da IA salva (' + nomeIA() + ').');
-      if (typeof depois === 'function') depois();
-    });
-    if (CFG.chave || CFG.claudeChave) testar();
-  }
-  /* exige a chave do provedor de texto (roteiro, correção, chat) */
-  async function exigirChave() {
-    const tem = () => (CFG.provedor === 'claude' ? !!CFG.claudeChave : !!CFG.chave);
-    if (tem()) return true;
-    await carregarConfig();
-    if (tem()) return true;
-    return new Promise((res) => dialogoConfig(() => res(tem())));
-  }
-
-  /* ------------------------------------------------------------------ chamadas à IA */
-  /* ia(): texto → provedor escolhido; áudio → sempre Gemini */
-  async function ia(parts, opts) {
-    const temAudio = parts.some((p) => p.inline_data);
-    if (!temAudio && usaClaude()) return claude(parts, opts);
-    if (!CFG.chave) throw new Error('Falta a chave do Gemini (Configurar IA).');
-    return geminiComReserva(parts, opts || {});
-  }
-  /* Cota do Gemini (09/12): a cota DIÁRIA é por modelo — se acabar no modelo escolhido, tenta sozinho outro
-   * modelo "flash" da mesma chave; se houver chave do Claude, usa o Claude. A cota POR MINUTO volta a tentar
-   * depois da espera que o Google indica (quem chama também pode reduzir as fontes: ver comCota). */
-  let reservasGemini = null;
-  async function modelosReserva() {
-    if (reservasGemini) return reservasGemini;
-    try {
-      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': CFG.chave } });
-      const j = await r.json();
-      const ms = (j.models || []).filter((m) => (m.supportedGenerationMethods || []).includes('generateContent') && /gemini/.test(m.name) && /flash/.test(m.name) && !/embedding|image|tts|live|audio|preview|exp/.test(m.name)).map((m) => m.name.replace('models/', ''));
-      const ver = (m) => parseFloat((m.match(/gemini-([\d.]+)/) || [0, 0])[1]) || 0;
-      reservasGemini = ms.filter((m) => m !== CFG.modelo).sort((a, b) => (/lite/.test(a) - /lite/.test(b)) || ver(b) - ver(a)).slice(0, 3);
-    } catch (e) { reservasGemini = []; }
-    return reservasGemini;
-  }
-  async function geminiComReserva(parts, opts) {
-    try { return await gemini(parts, opts); } catch (e) {
-      if (!e.cota) throw e;
-      if (e.cota === 'minuto') {
-        await esperarCota(e.espera);
-        try { return await gemini(parts, opts); } catch (e2) { if (!e2.cota) throw e2; e = e2; }
-      }
-      if (e.cota === 'dia') {
-        for (const m of await modelosReserva()) {
-          try { const r = await gemini(parts, Object.assign({}, opts, { modelo: m })); aviso('A cota do ' + CFG.modelo + ' acabou; usei o ' + m + ' nesta vez.'); return r; }
-          catch (e3) { if (!e3.cota) throw e3; }
-        }
-        if (CFG.claudeChave && !parts.some((p) => p.inline_data)) { aviso('A cota do Gemini acabou; usei o Claude nesta vez.'); return claude(parts, opts); }
-      }
-      throw new Error(e.cota === 'dia'
-        ? 'A cota diária gratuita do Gemini acabou (inclusive nos modelos reserva). Ela volta sozinha à meia-noite do horário do Pacífico (5h em Brasília). Seu painel fica salvo: corrija depois, ou ative o faturamento da chave no AI Studio, ou cadastre uma chave do Claude em Configurar IA.'
-        : 'O Gemini continua no limite por minuto mesmo com menos material. Seu painel fica salvo: espere 1 minuto e toque em Corrigir de novo.');
-    }
-  }
-  function esperarCota(seg) {
-    return new Promise((ok) => {
-      const fim = Date.now() + seg * 1000;
-      const t = setInterval(() => {
-        const r = Math.max(0, Math.ceil((fim - Date.now()) / 1000));
-        ocupado('Limite por minuto do Gemini. Tentando de novo em ' + r + ' s…<br><small style="color:#9aa3b2">Não precisa fazer nada; o painel está salvo.</small>');
-        if (!r) { clearInterval(t); ok(); }
-      }, 500);
-    });
-  }
-  /* Roda uma chamada que monta as fontes com um limite; se a cota por minuto estourar, refaz com metade do material. */
-  async function comCota(fazer, lim) {
-    let l = lim;
-    for (let k = 0; k < 3; k++) {
-      try { return await fazer(l); } catch (e) {
-        if (usaClaude() || !/limite por minuto/i.test(e.message || '') || l < 120000) throw e;
-        l = Math.floor(l / 2);
-        CFG.limiteGemini = Math.max(120000, Math.min(CFG.limiteGemini || LIM_GEMINI_PADRAO, l));
-        try { localStorage.setItem('PAINEL_GEMINI', JSON.stringify(CFG)); } catch (e2) { /* ignora */ }
-      }
-    }
-    return fazer(l);
-  }
-  function erroClaude(status, j) {
-    const m = (j && j.error && j.error.message) || ('HTTP ' + status);
-    if (status === 401) return 'A chave do Claude não foi aceita (' + m + '). Confira em Configurar IA.';
-    if (status === 403) return 'A chave do Claude não tem permissão para este uso (' + m + ').';
-    if (/credit balance/i.test(m)) return 'Sem créditos na API do Claude: adicione créditos em console.anthropic.com → Billing (é à parte da assinatura).';
-    if (status === 404) return 'O modelo "' + CFG.claudeModelo + '" não está disponível para a sua chave. Escolha outro em Configurar IA.';
-    if (status === 429) return 'Limite de uso do Claude atingido (' + m + '). Espere um minuto e tente de novo.';
-    if (status === 529 || status >= 500) return 'O Claude está sobrecarregado agora (' + m + '). Tente de novo em instantes.';
-    return m;
-  }
-  /* Claude por streaming (evita corte em respostas longas); devolve o texto todo ou chama aoPedaco */
-  async function claudeTexto(system, mensagens, opts) {
-    opts = opts || {};
-    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), opts.tempo || 300000);
-    try {
-      let r, tent = 0;
-      for (;;) {
-        r = await fetch('https://api.anthropic.com/v1/messages', {
-          method: 'POST', signal: ctl.signal,
-          headers: { 'Content-Type': 'application/json', 'x-api-key': CFG.claudeChave, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-          body: JSON.stringify({ model: CFG.claudeModelo || 'claude-sonnet-5-5', max_tokens: opts.max || 32000, temperature: opts.temp != null ? opts.temp : 0.2, system, messages: mensagens, stream: true })
-        });
-        if ((r.status === 529 || r.status === 503) && tent++ < 2) { await new Promise((ok) => setTimeout(ok, 2500 * tent)); continue; }
-        break;
-      }
-      if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(erroClaude(r.status, j)); }
-      const leitor = r.body.getReader(); const dec = new TextDecoder(); let buf = '', txt = '', fim = '';
-      for (;;) {
-        const { value, done } = await leitor.read(); if (done) break;
-        buf += dec.decode(value, { stream: true });
-        let k;
-        while ((k = buf.indexOf('\n')) >= 0) {
-          const linha = buf.slice(0, k).trim(); buf = buf.slice(k + 1);
-          if (!linha.startsWith('data:')) continue;
-          let j; try { j = JSON.parse(linha.slice(5).trim()); } catch (e) { continue; }
-          if (j.type === 'content_block_delta' && j.delta && j.delta.type === 'text_delta') { txt += j.delta.text; if (opts.aoPedaco) opts.aoPedaco(txt); }
-          else if (j.type === 'message_delta' && j.delta && j.delta.stop_reason) fim = j.delta.stop_reason;
-          else if (j.type === 'error') throw new Error(erroClaude(529, j));
-        }
-      }
-      if (fim === 'max_tokens' && !opts.aoPedaco) throw new Error('A resposta do Claude passou do tamanho máximo. Reduza o recorte de páginas e tente de novo.');
-      return txt;
-    } catch (e) {
-      if (e.name === 'AbortError') throw new Error('O Claude demorou demais para responder. Tente de novo.');
-      throw e;
-    } finally { clearTimeout(tm); }
-  }
-  async function claude(parts, opts) {
-    opts = opts || {};
-    const blocos = parts.filter((p) => p.text).map((p) => ({ type: 'text', text: p.text }));
-    const txt = await claudeTexto('Você é um assistente de estudo para concursos jurídicos. Siga exatamente as instruções do usuário e responda SOMENTE com um objeto JSON válido, sem texto antes ou depois e sem cercas de código.', [{ role: 'user', content: blocos }], opts);
-    if (!txt) throw new Error('O Claude não devolveu resposta.');
-    return lerJSON(txt);
-  }
-  async function gemini(parts, opts) {
-    opts = opts || {};
-    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), opts.tempo || 240000);
-    try {
-      const body = { contents: [{ role: 'user', parts }], generationConfig: { temperature: opts.temp != null ? opts.temp : 0.2, responseMimeType: 'application/json' } };
-      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(opts.modelo || CFG.modelo) + ':generateContent', {
-        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': CFG.chave }, body: JSON.stringify(body), signal: ctl.signal
-      });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok) {
-        const m = (j.error && (j.error.status ? j.error.status + ': ' : '') + j.error.message) || ('HTTP ' + r.status);
-        if (r.status === 429) {
-          const det = (j.error && j.error.details) || [];
-          const qid = det.map((d) => (d.violations || []).map((v) => v.quotaId || v.quotaMetric || '').join(' ')).join(' ');
-          const rd = det.map((d) => d.retryDelay).filter(Boolean)[0];
-          const er = new Error('Limite de uso do Gemini atingido (' + m + ').');
-          er.cota = /PerDay|per_day|daily/i.test(qid + ' ' + m) ? 'dia' : 'minuto';
-          er.espera = rd ? Math.min(90, Math.ceil(parseFloat(rd) || 30)) : 30;
-          er.modelo = opts.modelo || CFG.modelo;
-          throw er;
-        }
-        const ch = erroChaveGoogle(r.status, m); if (ch) throw new Error(ch);
-        if (r.status === 404) throw new Error('O modelo "' + CFG.modelo + '" não está disponível para a sua chave. Escolha outro em Configurar IA.');
-        throw new Error(m);
-      }
-      const cand = j.candidates && j.candidates[0];
-      const txt = cand && cand.content && (cand.content.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join('');
-      if (!txt) throw new Error('O Gemini não devolveu resposta' + (cand && cand.finishReason ? ' (' + cand.finishReason + ')' : '') + '.');
-      return lerJSON(txt);
-    } catch (e) {
-      if (e.name === 'AbortError') throw new Error('O Gemini demorou demais para responder. Tente de novo.');
-      throw e;
-    } finally { clearTimeout(tm); }
-  }
-  function lerJSON(t) {
-    t = String(t).trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '');
-    try { return JSON.parse(t); } catch (e) {
-      const i = t.indexOf('{'), f = t.lastIndexOf('}');
-      if (i >= 0 && f > i) return JSON.parse(t.slice(i, f + 1));
-      throw new Error('Resposta da IA em formato inesperado.');
-    }
-  }
-  function ocupado(msg) {
-    let o = RAIZ && RAIZ.querySelector('.px-ocup');
-    if (!msg) { if (o) o.remove(); P.ocupado = false; return; }
-    P.ocupado = true;
-    if (!o) { o = document.createElement('div'); o.className = 'px-ocup'; palco().appendChild(o); }
-    o.innerHTML = '<div>' + msg + '</div>';
-  }
-
-  /* ------------------------------------------------------------------ fala → ideias
-   * Grava o áudio (para o Gemini transcrever) e, ao mesmo tempo, mostra a transcrição
-   * ao vivo do próprio navegador. Ordem de tentativa ao parar:
-   * 1) Gemini com o áudio; 2) IA (Claude ou Gemini) arrumando o texto do navegador;
-   * 3) o texto do navegador como está. Gravar não exige chave nenhuma. */
-  const Reconhecedor = () => window.SpeechRecognition || window.webkitSpeechRecognition || null;
-  function erroMicrofone(e) {
-    const n = (e && e.name) || '';
-    if (!window.isSecureContext) return 'O microfone só funciona em página segura (https).';
-    if (n === 'NotAllowedError' || n === 'SecurityError' || n === 'not-allowed' || n === 'service-not-allowed') return 'O microfone está bloqueado para este site. Clique no cadeado ao lado do endereço → Microfone → Permitir, e recarregue a página.';
-    if (n === 'NotFoundError' || n === 'OverconstrainedError' || n === 'audio-capture') return 'Nenhum microfone encontrado. Confira se ele está conectado e escolhido como entrada no sistema.';
-    if (n === 'NotReadableError' || n === 'AbortError') return 'O microfone está em uso por outro programa (Meet, Zoom, WhatsApp…). Feche o outro programa e tente de novo.';
-    return 'Não consegui usar o microfone' + (e && e.message ? ': ' + e.message : '.');
-  }
-  function aoVivo(txt) {
-    let el = $('pxAoVivo');
-    if (txt == null) { if (el) el.remove(); return; }
-    if (!el) { el = document.createElement('div'); el.id = 'pxAoVivo'; el.setAttribute('aria-live', 'polite'); palco().appendChild(el); }
-    el.innerHTML = '<span class="px-av-dot"></span><b>Ouvindo…</b> ' + (txt ? esc(txt) : '<span style="opacity:.7">fale à vontade; clique em Parar quando terminar</span>');
-  }
-  function iniciarReconhecimento(g) {
-    const R = Reconhecedor(); if (!R) return;
-    try {
-      const sr = new R(); sr.lang = 'pt-BR'; sr.continuous = true; sr.interimResults = true;
-      g.sr = sr; g.finais = g.finais || ''; g.parcial = '';
-      sr.onresult = (ev) => {
-        let parc = '';
-        for (let i = ev.resultIndex; i < ev.results.length; i++) { const r = ev.results[i]; if (r.isFinal) g.finais += (g.finais ? ' ' : '') + r[0].transcript.trim(); else parc += r[0].transcript; }
-        g.parcial = parc.trim(); aoVivo((g.finais + ' ' + g.parcial).trim());
-      };
-      sr.onerror = (ev) => { g.erroSr = ev.error; if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed' || ev.error === 'audio-capture') { if (!g.rec) { aviso(erroMicrofone({ name: ev.error }), true); pararGravacao(true); } } };
-      sr.onend = () => { if (P.gravando === g && !g.parando) { try { sr.start(); } catch (e) { /* ignora */ } } };
-      sr.start();
-    } catch (e) { g.sr = null; }
-  }
-  async function alternarGravacao() {
-    if (P.gravando) { pararGravacao(false); return; }
-    if (P.ocupado) return;
-    await carregarConfig();
-    const temRec = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
-    if (!temRec && !Reconhecedor()) { aviso('Este navegador não grava áudio. Use o Chrome ou o Edge.', true); return; }
-    if (!window.isSecureContext) { aviso(erroMicrofone(null), true); return; }
-    terminarEdicao();
-    const g = { ancora: P.sel && P.sel.tipo === 'no' ? P.sel.id : null, inicio: Date.now(), pedacos: [], finais: '' };
-    if (temRec) {
-      let stream;
-      try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
-      catch (e) { aviso(erroMicrofone(e), true); return; }
-      g.stream = stream;
-      try {
-        const rec = new MediaRecorder(stream); g.rec = rec;
-        rec.ondataavailable = (ev) => { if (ev.data && ev.data.size) g.pedacos.push(ev.data); };
-        rec.onstop = () => terminarGravacao(g);
-        rec.start(1000);
-      } catch (e) { g.rec = null; }
-    }
-    P.gravando = g;
-    iniciarReconhecimento(g);
-    if (!g.rec && !g.sr) { P.gravando = null; if (g.stream) g.stream.getTracks().forEach((t) => t.stop()); aviso('Não consegui iniciar a gravação neste navegador.', true); return; }
-    aoVivo('');
-    marcarGravacao();
-    iniciarTimer();
-  }
-  function pararGravacao(cancelar) {
-    const g = P.gravando; if (!g) return;
-    g.cancelar = !!cancelar; g.parando = true;
-    if (g.sr) { try { g.sr.stop(); } catch (e) { /* ignora */ } }
-    if (g.rec && g.rec.state !== 'inactive') { try { g.rec.stop(); return; } catch (e) { /* segue */ } }
-    terminarGravacao(g);
-  }
-  async function terminarGravacao(g) {
-    if (g.terminou) return; g.terminou = true;
-    if (g.stream) g.stream.getTracks().forEach((t) => t.stop());
-    P.gravando = null; marcarGravacao(); aoVivo(null);
-    if (g.cancelar) return;
-    await new Promise((ok) => setTimeout(ok, 350)); /* último resultado do reconhecimento do navegador */
-    const textoNav = (g.finais + ' ' + (g.parcial || '')).trim();
-    const blob = g.pedacos.length ? new Blob(g.pedacos, { type: (g.rec && g.rec.mimeType) || 'audio/webm' }) : null;
-    if ((!blob || blob.size < 1500) && !textoNav) { aviso('Não captei nada. Fale um pouco mais perto do microfone.', true); return; }
-    await transcrever(blob, g.ancora, textoNav);
-  }
-  function marcarGravacao() {
-    const b = $('pxFalar'); if (!b) return;
-    b.classList.toggle('px-rec', !!P.gravando);
-    b.querySelector('span').textContent = P.gravando ? 'Parar e transcrever' : 'Falar';
-    const mic = $('pxMic'); if (mic) mic.classList.toggle('px-rec', !!P.gravando);
-  }
-  /* áudio do navegador (webm/mp4) → WAV 16 kHz mono, formato que o Gemini aceita */
-  async function paraWav(blob) {
-    const buf = await blob.arrayBuffer();
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    const ctx = new Ctx();
-    const audio = await new Promise((res, rej) => ctx.decodeAudioData(buf.slice(0), res, rej));
-    try { ctx.close(); } catch (e) { /* ignora */ }
-    const taxa = 16000;
-    const n = Math.ceil(audio.duration * taxa);
-    const off = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, n, taxa);
-    const src = off.createBufferSource(); src.buffer = audio; src.connect(off.destination); src.start();
-    const r = await off.startRendering();
-    const d = r.getChannelData(0);
-    const out = new DataView(new ArrayBuffer(44 + d.length * 2));
-    const w = (o, s) => { for (let i = 0; i < s.length; i++) out.setUint8(o + i, s.charCodeAt(i)); };
-    w(0, 'RIFF'); out.setUint32(4, 36 + d.length * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
-    out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true); out.setUint32(24, taxa, true);
-    out.setUint32(28, taxa * 2, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true); w(36, 'data'); out.setUint32(40, d.length * 2, true);
-    for (let i = 0; i < d.length; i++) { const s = Math.max(-1, Math.min(1, d[i])); out.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true); }
-    return new Blob([out], { type: 'audio/wav' });
-  }
-  const paraBase64 = (blob) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); });
-
-  function promptFala(anc, dividir, textoNav) {
-      return [
-        textoNav ? 'Abaixo está o texto que o reconhecimento de voz do navegador captou da fala de um estudante de Direito (concurso de Delegado de Polícia) numa revisão de memória ("folha em branco") sobre o tópico "' + P.top.topico + '"' + (P.top.materia ? ' (' + P.top.materia + ')' : '') + '. O reconhecimento erra palavras: reconstrua o que ele quis dizer.' : 'Você transcreve a fala de um estudante de Direito (concurso de Delegado de Polícia) que está fazendo uma revisão de memória ("folha em branco") sobre o tópico "' + P.top.topico + '"' + (P.top.materia ? ' (' + P.top.materia + ')' : '') + '.',
-        'REGRAS DA TRANSCRIÇÃO:',
-        '- Transcreva em português do Brasil, com gramática, pontuação e concordância corretas.',
-        '- Corrija palavras mal reconhecidas, sobretudo termos jurídicos, nomes de leis e artigos (ex.: "lei oito nove oito sete" → "Lei 8.987/1995").',
-        '- Retire hesitações, repetições e muletas ("é…", "tipo", "né", "então assim") e frases que o aluno mesmo corrigiu na hora (fica só a versão final).',
-        '- NUNCA acrescente informação que o aluno não disse e NUNCA corrija o conteúdo jurídico: se ele disse algo errado, mantenha o erro (a fala será avaliada depois).',
-        '- Escreva de forma enxuta, no estilo de anotação de estudo (frases curtas), sem mudar o sentido.',
-        dividir
-          ? '- Divida a fala em ideias curtas (uma ideia por conceito, exemplo, característica, consequência, requisito ou exceção mencionados) e crie as ligações que a própria fala indica ("por exemplo" liga a um exemplo; "isso gera", "a consequência é" ligam a uma consequência; "salvo", "exceto" ligam a uma exceção etc.).'
-          : '- Devolva a fala inteira como UMA única ideia.',
-        anc ? '- A ideia selecionada no painel é: "' + anc.texto + '" (tipo ' + (NOME_TIPO[anc.tipo] || anc.tipo) + '). Se a fala continuar essa ideia (um exemplo dela, uma característica etc.), informe em "ligar_a_selecionada" qual ideia nova se liga a ela e com que rótulo.' : '',
-        'Tipos permitidos: conceito, exemplo, caracteristica, consequencia, requisito, excecao, nota.',
-        'Responda SOMENTE com JSON no formato:',
-        '{"ideias":[{"id":"a","texto":"...","tipo":"conceito"}],"ligacoes":[{"de":"a","para":"b","rotulo":"exemplo"}],"ligar_a_selecionada":{"id":"a","rotulo":"exemplo"}}',
-        'Use "ligar_a_selecionada": null quando não houver ideia selecionada ou a fala não a continuar. Se a fala estiver vazia ou incompreensível, devolva {"ideias":[]}.',
-        textoNav ? '\nTEXTO CAPTADO:\n' + textoNav : ''
-      ].filter(Boolean).join('\n');
-  }
-  /* texto do navegador sem IA: uma ideia por frase (ou uma só) */
-  function ideiasBrutas(texto, dividir) {
-    const fr = dividir ? String(texto).split(/(?<=[.!?;])\s+|\s+(?:e depois|depois|além disso|também)\s+/i).map((x) => x.trim()).filter((x) => x.length > 2) : [String(texto).trim()];
-    return { ideias: fr.map((t, i) => ({ id: 'n' + i, texto: t.charAt(0).toUpperCase() + t.slice(1), tipo: 'nota' })), ligacoes: [] };
-  }
-  async function transcrever(blob, ancora, textoNav) {
-    const anc = ancora && noPorId(ancora);
-    const dividir = CFG.dividir !== false;
-    const idAnc = anc ? anc.id : null;
-    let falha = '';
-    /* 1) Gemini ouvindo o áudio */
-    if (blob && blob.size >= 1500 && CFG.chave) {
-      ocupado('Transcrevendo a sua fala…');
-      try {
-        const b64 = await paraBase64(await paraWav(blob));
-        const r = await gemini([{ text: promptFala(anc, dividir, '') }, { inline_data: { mime_type: 'audio/wav', data: b64 } }], { tempo: 120000, temp: 0.1 });
-        ocupado(null);
-        if (r && Array.isArray(r.ideias) && r.ideias.length) { inserirIdeias(r, idAnc); return; }
-        falha = 'o Gemini não entendeu o áudio';
-      } catch (e) { console.warn('[Painel] transcrição por áudio', e); falha = e.message || String(e); ocupado(null); }
-    }
-    if (!textoNav) { aviso('Não consegui transcrever' + (falha ? ': ' + falha : '') + (Reconhecedor() ? '' : '. Este navegador também não tem reconhecimento de voz próprio; use o Chrome ou o Edge.'), true); return; }
-    /* 2) IA arrumando o texto que o navegador captou */
-    if (usaClaude() || CFG.chave) {
-      ocupado('Organizando a sua fala em ideias…');
-      try {
-        const r = await ia([{ text: promptFala(anc, dividir, textoNav) }], { tempo: 90000, temp: 0.1 });
-        ocupado(null);
-        if (r && Array.isArray(r.ideias) && r.ideias.length) { inserirIdeias(r, idAnc); if (falha) aviso('Usei a transcrição do navegador (' + falha + ').'); return; }
-      } catch (e) { console.warn('[Painel] organizar fala', e); falha = falha || (e.message || String(e)); ocupado(null); }
-    }
-    /* 3) o texto como veio */
-    inserirIdeias(ideiasBrutas(textoNav, dividir), idAnc);
-    if (falha) aviso('A IA falhou (' + falha + '); coloquei o texto do navegador como está. Revise as ideias.', true);
-  }
-  function inserirIdeias(r, ancoraId) {
-    const ideias = (r && Array.isArray(r.ideias) ? r.ideias : []).filter((i) => i && String(i.texto || '').trim());
-    if (!ideias.length) { aviso('Não entendi a fala. Tente de novo.', true); return; }
-    antesDeMudar();
-    const tiposOk = new Set(TIPOS.map((t) => t[0]));
-    const mapa = {};
-    /* arrumação: se há ideia selecionada, a fala nasce à direita dela; senão, no centro da tela */
-    let base;
-    const anc = ancoraId && noPorId(ancoraId);
-    if (anc) { const t = P.tamanhos[anc.id] || { w: 160, h: 50 }; const filhos = P.ligs.filter((l) => l.de === anc.id).map((l) => noPorId(l.para)).filter(Boolean); base = { x: anc.x + t.w + 100, y: filhos.length ? Math.max(...filhos.map((f) => f.y + (P.tamanhos[f.id] || { h: 50 }).h)) + 30 : anc.y }; }
-    else { const pc = palco(); const c = paraMundo(pc.getBoundingClientRect().left + pc.clientWidth / 2, pc.getBoundingClientRect().top + pc.clientHeight / 2); base = { x: c.x - 120, y: c.y - 80 }; if (P.nos.length) { const maxY = Math.max(...P.nos.map((n) => n.y + (P.tamanhos[n.id] || { h: 50 }).h)); const minX = Math.min(...P.nos.map((n) => n.x)); base = { x: minX, y: maxY + 70 }; } }
-    /* profundidade de cada ideia nas ligações da própria fala: colunas por profundidade */
-    const ligs = Array.isArray(r.ligacoes) ? r.ligacoes : [];
-    const prof = {}; ideias.forEach((i) => { prof[i.id] = 0; });
-    for (let k = 0; k < ideias.length; k++) ligs.forEach((l) => { if (prof[l.de] != null && prof[l.para] != null && prof[l.para] < prof[l.de] + 1) prof[l.para] = prof[l.de] + 1; });
-    const linhaPorCol = {};
-    ideias.forEach((i) => {
-      const col = Math.min(prof[i.id] || 0, 6); const lin = linhaPorCol[col] = (linhaPorCol[col] || 0) + 1;
-      const n = criarNo(base.x + col * 330, base.y + (lin - 1) * 96, String(i.texto).trim(), tiposOk.has(i.tipo) ? i.tipo : 'nota', true);
-      mapa[i.id] = n.id;
-    });
-    ligs.forEach((l) => { if (mapa[l.de] && mapa[l.para]) ligar(mapa[l.de], mapa[l.para], l.rotulo != null ? String(l.rotulo) : null, true); });
-    const ls = r.ligar_a_selecionada;
-    if (anc && ls && mapa[ls.id]) ligar(anc.id, mapa[ls.id], ls.rotulo != null ? String(ls.rotulo) : null, true);
-    else if (anc && ideias.length === 1) ligar(anc.id, mapa[ideias[0].id], null, true);
-    const ultimo = mapa[ideias[ideias.length - 1].id];
-    P.sel = anc ? { tipo: 'no', id: anc.id } : { tipo: 'no', id: ultimo };
-    desenhar(true); agendarSalvar();
-    aviso(ideias.length === 1 ? 'Ideia criada. Edite com dois cliques se precisar.' : ideias.length + ' ideias criadas a partir da fala.');
-  }
 
   /* ------------------------------------------------------------------ fontes da correção */
   const TIPO_FONTE = { a: 'apostila', o: 'original', b: 'bizuario', m: 'matriz', t: 'tec', l: 'leiseca' };
@@ -1545,9 +1060,7 @@
     ['leiseca', 'Lei seca', 'A lei do tópico (texto legal)'],
     ['vade', 'Vade-mécum', 'Códigos e leis de apoio']
   ];
-  const ROT_FONTE = Object.assign({ outro: 'Outro material', lei: 'Lei seca' }, Object.fromEntries(SLOTS.map((x) => [x[0], x[1]])));
   const PADRAO_MARCADO = { apostila: true, bizuario: true, matriz: true, leiseca: true, lei: true, vade: true, outro: true, original: false, tec: false };
-  const ORDEM_FONTES = ['matriz', 'bizuario', 'apostila', 'leiseca', 'lei', 'vade', 'outro', 'original', 'tec'];
   function tipoPeloNome(nome) {
     const n = norm(nome);
     if (n.includes('apostila aprimorada')) return 'apostila'; if (n.includes('bizuario')) return 'bizuario'; if (/\bmatriz\b/.test(n)) return 'matriz';
@@ -1606,7 +1119,7 @@
   const SEL_KEY = () => 'PAINEL_FONTES_' + P.top.id;
   function selecaoSalva() { try { return JSON.parse(localStorage.getItem(SEL_KEY()) || 'null'); } catch (e) { return null; } }
 
-  /* ---------- lista "Materiais da correção" ao lado do painel (a cada revisão) ---------- */
+  /* ---------- lista "Materiais de referência" ao lado do painel (a cada revisão) ---------- */
   function marcadoPadrao(it, lista) {
     if (it.candidato) return false;
     if (it.tipo === 'original') return !lista.some((x) => x.tipo === 'apostila');
@@ -1624,14 +1137,14 @@
   function desenharMateriais() {
     const box = $('pxMat'); if (!box) return;
     const btn = $('pxBtnMat');
-    if (P.fontes === null) { box.innerHTML = '<div class="px-mat-cab"><b>Materiais da correção</b></div><p class="px-mat-msg">Procurando os materiais do tópico…</p>'; return; }
+    if (P.fontes === null) { box.innerHTML = '<div class="px-mat-cab"><b>Materiais de referência</b></div><p class="px-mat-msg">Procurando os materiais do tópico…</p>'; return; }
     const lista = P.fontes || [];
     const com = SLOTS.filter((sl) => lista.some((it) => it.tipo === sl[0] && !it.candidato));
     const pend = SLOTS.length - com.length;
     if (btn) { btn.querySelector('b').textContent = com.length + '/' + SLOTS.length; btn.classList.toggle('px-pend', pend > 0); }
     const estPasta = window.pmatEstadoPasta ? window.pmatEstadoPasta() : { suporta: false };
-    let h = '<div class="px-mat-cab"><b>Materiais da correção</b><button type="button" class="px-mat-x" data-px="materiais" aria-label="Fechar">×</button></div>' +
-      '<p class="px-mat-msg">' + com.length + ' de ' + SLOTS.length + ' encontrados' + (pend ? ' · <span class="verm">' + pend + ' pendente' + (pend > 1 ? 's' : '') + '</span>' : '') + '. Marque o que a IA usa para conferir o seu painel.</p>';
+    let h = '<div class="px-mat-cab"><b>Materiais de referência</b><button type="button" class="px-mat-x" data-px="materiais" aria-label="Fechar">×</button></div>' +
+      '<p class="px-mat-msg">' + com.length + ' de ' + SLOTS.length + ' encontrados' + (pend ? ' · <span class="verm">' + pend + ' pendente' + (pend > 1 ? 's' : '') + '</span>' : '') + '. Marque o que vai no BLOCO 1 da exportação para a IA.</p>';
     if (estPasta.suporta && !estPasta.autorizada) h += '<p class="px-mat-msg"><button type="button" class="px-mat-btn pri" data-px="liberarpasta">' + (estPasta.conectada ? 'Liberar a pasta Dedicação Delta' : 'Conectar a pasta Dedicação Delta') + '</button></p>';
     SLOTS.forEach((sl) => {
       const its = lista.filter((it) => it.tipo === sl[0]);
@@ -1743,24 +1256,68 @@
     return texto.split(/(?=\[p\. \d+\])/).filter((bl) => { const m = bl.match(/^\[p\. (\d+)\]/); if (!m) return false; const p = Number(m[1]); return faixas.some((f) => p >= f[0] && p <= f[1]); }).join('\n');
   }
 
-  /* ------------------------------------------------------------------ correção */
-  async function iniciarCorrecao() {
-    if (P.ocupado) return;
-    terminarEdicao(); pararGravacao(true);
-    if (!P.nos.length) { aviso('O painel está vazio: escreva ou fale o que lembrar primeiro.', true); return; }
-    if (!P.top.id) { aviso('Abra o painel a partir de um tópico para corrigir.', true); return; }
-    if (!(await exigirChave())) return;
+  /* ------------------------------------------------------------------ exportação para IA externa e registro do % (13/12/2026) */
+  /* a folha em texto legível: ideias principais (•) e, recuadas, as ideias ligadas a elas (→ com o rótulo da ligação) */
+  function folhaComoTexto() {
+    const nos = P.nos.filter((n) => String(n.texto || '').trim());
+    if (!nos.length) return '(a folha está vazia: nada foi lembrado nesta revisão)';
+    const ok = {}; nos.forEach((n) => { ok[n.id] = n; });
+    const filhos = {}, entra = {};
+    P.ligs.forEach((l) => { if (ok[l.de] && ok[l.para] && l.de !== l.para) { (filhos[l.de] = filhos[l.de] || []).push(l); entra[l.para] = (entra[l.para] || 0) + 1; } });
+    const pos = (a, b) => (Math.floor(a.x / LANE) - Math.floor(b.x / LANE)) || (a.y - b.y) || (a.x - b.x);
+    const txt = (n) => String(n.texto).replace(/\s+/g, ' ').trim();
+    const out = []; const visto = {};
+    const visitar = (n, nivel, rot) => {
+      const ind = '    '.repeat(nivel);
+      const marca = nivel ? '→ ' + (rot ? '(' + rot + ') ' : '') : '• ';
+      if (visto[n.id]) { out.push(ind + marca + '[ver acima] ' + txt(n).slice(0, 80)); return; }
+      visto[n.id] = true;
+      out.push(ind + marca + '[' + (NOME_TIPO[n.tipo] || 'Ideia') + '] ' + txt(n));
+      (filhos[n.id] || []).slice().sort((a, b) => pos(ok[a.para], ok[b.para])).forEach((l) => visitar(ok[l.para], nivel + 1, l.rotulo));
+    };
+    nos.filter((n) => !entra[n.id]).sort(pos).forEach((n) => { if (out.length) out.push(''); visitar(n, 0); });
+    nos.slice().sort(pos).forEach((n) => { if (!visto[n.id]) { if (out.length) out.push(''); visitar(n, 0); } });
+    const nl = P.ligs.filter((l) => ok[l.de] && ok[l.para]).length;
+    return ['Ideias: ' + nos.length + ' · ligações entre ideias: ' + nl, 'Legenda: • ideia principal · → ideia ligada à de cima (o rótulo da ligação vem entre parênteses) · [tipo] conceito, exemplo, característica etc.', ''].concat(out).join('\n');
+  }
+  function contextoTopico() { return { idTopico: P.top.id, materia: P.top.materia, topico: P.top.topico }; }
+  async function exportarParaIA() {
+    terminarEdicao();
+    if (!P.top || !P.top.id) { aviso('Abra a folha a partir de um assunto para exportar.', true); return; }
+    if (!window.FolhaAvaliacao) { aviso('O módulo de exportação não carregou. Recarregue a página.', true); return; }
+    if (!P.nos.some((n) => String(n.texto || '').trim()) && !confirm('A folha está vazia. Exportar mesmo assim?')) return;
+    salvarAgora();
     if (P.fontes == null) await atualizarFontes();
+    const esc0 = $('pxEscopo'); if (esc0 && P.painel) P.painel.escopo = (esc0.value || '').trim();
+    const escopo = (P.painel && P.painel.escopo) || '';
     const escolhidos = fontesEscolhidas();
-    if (!escolhidos.length) { abrirMateriais(true); aviso('Marque ao menos um material na lista "Materiais da correção".', true); return; }
-    if (P.corr && !confirm('Este painel já foi corrigido. Corrigir de novo (substitui a correção atual)?')) return;
-    const esc0 = $('pxEscopo'); if (esc0) P.painel.escopo = (esc0.value || '').trim();
-    let textos;
-    try { textos = await prepararTextos(escolhidos, (t, f) => ocupado(esc(t) + '<br><small style="color:#9aa3b2">Preparando os materiais · ' + Math.round(f * 100) + '%</small>')); }
-    catch (e) { ocupado(null); abrirMateriais(true); aviso(e.message || String(e), true); return; }
-    ocupado(null);
-    await corrigir(textos);
-    atualizarFontes();
+    window.FolhaAvaliacao.exportar(Object.assign(contextoTopico(), {
+      painelId: (P.painel && P.painel.id) || '', folha: folhaComoTexto(), segundos: Math.round(segundosAtuais()), escopo,
+      materiais: escolhidos.map((it) => ({ nome: it.nome, tipo: it.tipo })),
+      obterMateriais: async (prog) => {
+        const t = await prepararTextos(escolhidos, prog);
+        /* recorte de páginas vale para a apostila e o PDF original */
+        return t.map((x) => (escopo && (x.tipo === 'apostila' || x.tipo === 'original') ? Object.assign({}, x, { texto: recortar(x.texto, escopo) || x.texto }) : x));
+      },
+      aoExportar: () => { P.exportado = true; atualizarFases(); atualizarFontes(); }
+    }));
+  }
+  async function registrarNota() {
+    terminarEdicao();
+    if (!P.top || !P.top.id) { aviso('Abra a folha a partir de um assunto para registrar o aproveitamento.', true); return; }
+    if (!window.FolhaAvaliacao) { aviso('O módulo de avaliação não carregou. Recarregue a página.', true); return; }
+    await salvarAgora();
+    window.FolhaAvaliacao.registrar(Object.assign(contextoTopico(), {
+      painelId: (P.painel && P.painel.id) || '',
+      aoSalvar: async (l) => {
+        if (!l || !P.painel) return;
+        P.avaliado = l;
+        /* nota lançada = folha concluída na Central do dia */
+        if (!P.painel.manual && !P.corr) { P.painel.manual = true; P.painel.manualEm = new Date().toISOString(); await salvarAgora(); }
+        rotuloConcluir(); atualizarFases();
+        try { if (window.FolhaCentral && window.FolhaCentral.recarregar) window.FolhaCentral.recarregar(); } catch (e) { /* ignora */ }
+      }
+    }));
   }
   function painelComoTexto() {
     const ids = {}; P.nos.forEach((n, i) => { ids[n.id] = 'N' + (i + 1); });
@@ -1797,7 +1354,6 @@
     return bs[i].id;
   }
   function pista(bid) { return Number((P.pistas || {})[bid] || 0); }
-  function pistaUsada(bid) { return pista(bid) >= 2 || (P.pistas || {})[bid + ':titulo'] === 1; }
   async function carregarRoteiro() {
     P.roteiro = null; P.histBlocos = {};
     const c = cli(); if (!c || !P.top.id) { desenharRoteiro(); return; }
@@ -1831,11 +1387,10 @@
   function desenharRoteiro() {
     const f = $('pxRoteiro'); if (!f) return;
     const bs = roteiro();
-    const menuR = $('pxMenuRoteiro'); if (menuR) menuR.textContent = bs.length ? 'Refazer o roteiro do tópico' : 'Gerar o roteiro do tópico';
     if (!P.top || !P.top.id) { f.innerHTML = ''; f.style.display = 'none'; return; }
     f.style.display = P.visaoCorr ? 'none' : '';
     if (!bs.length) {
-      f.innerHTML = '<div class="px-rot-vazio"><b style="color:#141414">Sem roteiro ainda.</b> A IA lê a apostila, o bizuário e a matriz e monta os blocos do tópico (só os títulos ficam à vista; as respostas ficam escondidas até a correção).<button type="button" class="px-pb" data-px="gerarroteiro" style="height:32px">Gerar o roteiro</button></div>';
+      f.innerHTML = ''; f.style.display = 'none';
       return;
     }
     const pr = prioridade();
@@ -1891,216 +1446,8 @@
   function atualizarFases() {
     const f = $('pxFases'); if (!f) return;
     const usou = Object.keys(P.pistas || {}).length > 0;
-    const fase = P.corr ? 3 : usou ? 2 : 1;
+    const fase = P.corr || P.exportado || P.avaliado ? 3 : usou ? 2 : 1;
     f.querySelectorAll('.f').forEach((el) => { const n = Number(el.dataset.f); el.classList.toggle('on', n === fase); el.classList.toggle('ok', n < fase); });
-  }
-  /* --- geração do roteiro pela IA, com filtro de vazamento --- */
-  const PALAVRAS_VAZIAS = new Set('de da do das dos e a o as os no na nos nas em por para com ao aos um uma que se ou sua seu suas seus como mais sobre entre quais qual quem quando onde ser sao foi tem ter pelo pela pelos pelas este esta isso esse essa'.split(' '));
-  function vazamentos(b, nomeTopico) {
-    const tituloTopico = new Set(norm(nomeTopico).split(' '));
-    const texto = ' ' + norm((b.titulo || '') + ' ' + (b.pergunta || '')) + ' ';
-    const achados = [];
-    (b.termos || []).forEach((t) => {
-      const n = norm(t); if (!n || n.length < 4) return;
-      const palavras = n.split(' ').filter((w) => !PALAVRAS_VAZIAS.has(w) && !tituloTopico.has(w));
-      if (!palavras.length) return;
-      if (texto.includes(' ' + n + ' ') || (palavras.length === 1 && palavras[0].length >= 5 && texto.includes(' ' + palavras[0] + ' '))) achados.push(t);
-    });
-    return achados;
-  }
-  async function gerarRoteiro() {
-    if (P.ocupado) return;
-    if (!P.top.id) { aviso('Abra o painel a partir de um tópico.', true); return; }
-    if (!(await exigirChave())) return;
-    if (roteiro().length && !confirm('Refazer o roteiro? Os blocos novos podem ter outros títulos e o histórico por bloco recomeça.')) return;
-    if (P.fontes == null) await atualizarFontes();
-    const escolhidos = fontesEscolhidas().filter((x) => x.tipo !== 'tec' || !(P.fontes || []).some((y) => y.tipo === 'matriz'));
-    if (!escolhidos.length) { abrirMateriais(true); aviso('Marque os materiais do tópico (apostila, bizuário, matriz) na lista ao lado.', true); return; }
-    let textos;
-    try { textos = await prepararTextos(escolhidos, (t, f) => ocupado(esc(t) + '<br><small style="color:#9aa3b2">Preparando os materiais · ' + Math.round(f * 100) + '%</small>')); }
-    catch (e) { ocupado(null); aviso(e.message || String(e), true); return; }
-    P.textos = textos;
-    ocupado('Montando o roteiro do tópico com o ' + nomeIA() + '…');
-    try {
-      const fontes = montarFontes(textos, limFontes(1200000));
-      const instr = [
-        'Você vai montar o ROTEIRO de uma revisão de memória ("folha em branco") de um aluno de concurso para Delegado, sobre o tópico "' + P.top.topico + '"' + (P.top.materia ? ' (' + P.top.materia + ')' : '') + '.',
-        'Divida o tópico em 4 a 8 BLOCOS, na ordem e com a estrutura da própria apostila. Cada bloco reúne os pontos essenciais (os do bizuário e os mais cobrados na matriz de questões).',
-        'Para CADA bloco devolva:',
-        '- titulo: o NOME DO ASSUNTO do bloco, até 6 palavras (ex.: "Concepções de Constituição", "Formas de extinção"). Nunca a resposta.',
-        '- pergunta: UMA pergunta aberta e curta que serve de gatilho para lembrar, SEM conter nenhum termo da resposta, sem nomes de autores, leis, prazos ou números da resposta, sem ecoar títulos de obras ou expressões famosas ligadas à resposta, sem alternativas, sem sim/não.',
-        '- lista: true se o bloco é uma lista fechada (espécies, formas, requisitos, hipóteses); false se é conceitual.',
-        '- quantidade: quantos itens a lista tem (só se lista=true; senão null).',
-        '- termos: as palavras que SÃO a resposta (nomes técnicos, autores, números de lei, prazos). Nunca o nome do assunto do bloco.',
-        '- pontos: os pontos essenciais do bloco, cada um curto (como uma ideia de painel), com pagina (ex.: "Apostila p. 23") e importancia (alta/media/baixa, pela matriz).',
-        'Responda SOMENTE com JSON: {"blocos":[{"titulo":"","pergunta":"","lista":false,"quantidade":null,"termos":[""],"pontos":[{"texto":"","pagina":"","importancia":"alta"}]}]}'
-      ].join('\n');
-      const lim0 = limFontes(1200000);
-      let r = await comCota((lim) => ia([{ text: instr }, { text: 'FONTES:\n\n' + (lim === lim0 ? fontes : montarFontes(textos, lim)) }], { tempo: 300000, temp: 0.2 }), lim0);
-      let blocos = (r.blocos || []).filter((b) => b && b.titulo).slice(0, 8).map((b, i) => ({ id: 'b' + (i + 1), titulo: String(b.titulo).trim(), pergunta: String(b.pergunta || '').trim(), lista: !!b.lista, quantidade: b.lista && Number(b.quantidade) > 0 ? Number(b.quantidade) : null, termos: (b.termos || []).map(String), pontos: (b.pontos || []).filter((x) => x && x.texto).map((x) => ({ texto: String(x.texto), pagina: String(x.pagina || ''), importancia: x.importancia || 'media' })) }));
-      if (!blocos.length) throw new Error('A IA não devolveu blocos.');
-      /* filtro de vazamento: refaz o que entrega a resposta; se insistir, troca por pergunta neutra */
-      const ruins = blocos.filter((b) => vazamentos(b, P.top.topico).length);
-      if (ruins.length) {
-        ocupado('Conferindo se nenhum título ou pergunta entrega a resposta…');
-        try {
-          const r2 = await ia([{ text: 'Reescreva o titulo e a pergunta destes blocos de um roteiro de revisão de memória para que NÃO contenham nenhum dos termos proibidos nem ecos deles (sinônimos óbvios, títulos de obras, expressões famosas). A pergunta continua aberta e curta. Responda SOMENTE com JSON {"blocos":[{"id":"","titulo":"","pergunta":""}]}.\n\n' + JSON.stringify(ruins.map((b) => ({ id: b.id, titulo: b.titulo, pergunta: b.pergunta, termos_proibidos: vazamentos(b, P.top.topico) }))) }], { tempo: 120000, temp: 0.3 });
-          (r2.blocos || []).forEach((n) => { const b = blocos.find((x) => x.id === n.id); if (b && n.titulo) { b.titulo = String(n.titulo); b.pergunta = String(n.pergunta || ''); } });
-        } catch (e) { /* segue para a troca neutra */ }
-        blocos.forEach((b, i) => {
-          const v = vazamentos(b, P.top.topico); if (!v.length) return;
-          const soTitulo = vazamentos({ titulo: b.titulo, termos: b.termos }, P.top.topico).length;
-          if (soTitulo) b.titulo = 'Bloco ' + (i + 1);
-          b.pergunta = 'O que você lembra sobre esta parte do tópico? Desenvolva com conceitos, exemplos e exceções.';
-        });
-      }
-      const c = cli(); await uid();
-      const linha = { user_id: UID, id_topico: P.top.id, blocos, fontes: textos.map((x) => x.nome), modelo: CFG.modelo, atualizado_em: new Date().toISOString() };
-      const res = await c.from('painel_roteiros').upsert(linha, { onConflict: 'user_id,id_topico' }).select('*').single();
-      if (res.error) throw res.error;
-      P.roteiro = res.data || linha; P.histBlocos = {};
-      /* ideias já escritas entram no bloco da coluna em que estão */
-      P.nos.forEach((n) => { n.bloco = blocoDeX(n.x); });
-      if (!P.nos.length) vistaDasColunas();
-      desenharRoteiro(); desenhar(true); agendarSalvar();
-      aviso('Roteiro pronto: ' + blocos.length + ' blocos. Escreva o que lembrar embaixo de cada título.');
-    } catch (e) {
-      console.warn('[Painel] roteiro', e);
-      aviso('Não consegui montar o roteiro: ' + (e.message || e), true);
-    } finally { ocupado(null); }
-  }
-  /* Palavras que guiam a escolha dos trechos: tópico, roteiro (títulos e pontos) e o que o aluno escreveu. */
-  const VAZIAS = new Set('para pela pelo pelos pelas como mais quando onde qual quais sobre entre esta este isso essa esse aquele aquela pode podem deve devem sera sendo seja sao tem ter nao sim tambem apenas ainda muito outra outro outros outras cada todo toda todos todas desde ate apos antes sem com por que dos das nos nas aos uma umas uns pois caso art artigo paragrafo inciso lei'.split(' '));
-  function chavesDoContexto() {
-    const rt = (typeof roteiro === 'function' ? roteiro() : []) || [];
-    const txt = [P.top && P.top.topico, P.top && P.top.materia].concat((P.nos || []).map((n) => n.texto))
-      .concat(rt.map((b) => b.titulo)).concat([].concat.apply([], rt.map((b) => (b.pontos || []).map((x) => x.texto)))).join(' ');
-    const m = {};
-    norm(txt).split(' ').forEach((w) => { if (w.length >= 4 && !VAZIAS.has(w)) m[w] = (m[w] || 0) + 1; });
-    return m;
-  }
-  /* Enxuga um texto longo até "orc" caracteres: divide por página ([p. N]) ou em pedaços de ~3 mil,
-   * pontua cada pedaço pelas palavras-chave e mantém os melhores NA ORDEM ORIGINAL (com as páginas). */
-  function enxugar(tx, orc, chaves) {
-    if (tx.length <= orc) return tx;
-    if (orc < 400) return '';
-    let peds = tx.split(/(?=\[p\. \d+\])/);
-    if (peds.length < 4) { peds = []; for (let i = 0; i < tx.length; i += 3000) peds.push(tx.slice(i, i + 3000)); }
-    const ks = Object.keys(chaves);
-    const nota = peds.map((p, i) => {
-      const n = ' ' + norm(p) + ' ';
-      let pts = 0; ks.forEach((k) => { if (n.indexOf(' ' + k) >= 0) pts += 1 + Math.min(3, chaves[k] - 1) * 0.5; });
-      return { i, pts: pts / Math.sqrt(Math.max(400, p.length) / 400) + (i === 0 ? 0.5 : 0) };
-    }).sort((a, b) => b.pts - a.pts);
-    const fica = []; let usado = 0;
-    for (const x of nota) { const l = peds[x.i].length; if (usado + l > orc) continue; fica.push(x.i); usado += l; }
-    fica.sort((a, b) => a - b);
-    return fica.map((i, k) => (k && fica[k - 1] !== i - 1 ? '[…]\n' : '') + peds[i]).join('') + '\n[…trechos escolhidos pelo tema; o resto da fonte ficou de fora por tamanho]';
-  }
-  function montarFontes(textos, LIM) {
-    const blocos = textos.map((x) => ({ x, tx: x.tipo === 'apostila' || x.tipo === 'original' ? recortar(x.texto, P.painel.escopo) : x.texto }))
-      .sort((a, b) => ORDEM_FONTES.indexOf(a.x.tipo) - ORDEM_FONTES.indexOf(b.x.tipo));
-    const total = blocos.reduce((n, b) => n + b.tx.length, 0);
-    if (total > LIM) {
-      // divisão justa: as fontes menores (bizuário, matriz) entram inteiras; o que sobra é repartido entre as grandes
-      const chaves = chavesDoContexto();
-      let resta = LIM;
-      blocos.slice().sort((a, b) => a.tx.length - b.tx.length).forEach((b, k, arr) => {
-        const cota = Math.floor(resta / (arr.length - k));
-        if (b.tx.length > cota) b.tx = enxugar(b.tx, cota, chaves);
-        resta -= b.tx.length;
-      });
-    }
-    return blocos.map((b) => '=== FONTE: ' + (ROT_FONTE[b.x.tipo] || 'Material') + ' — ' + b.x.nome + ' ===\n' + b.tx)
-      .filter((t) => t.length > 60).join('\n\n');
-  }
-
-  /* ==================================================================
-   * CORREÇÃO (08/12/2026): quatro faixas por bloco, trecho que justifica,
-   * Contestar, Atenção à prova com as questões do TEC e chat com o Gemini.
-   * ================================================================== */
-  async function corrigir(textos) {
-    pararTimer();
-    P.textos = textos;
-    const pt = painelComoTexto();
-    const fontes = montarFontes(textos, limFontes(1600000));
-    const bs = roteiro();
-    const rot = bs.length
-      ? 'ROTEIRO DO TÓPICO (blocos fixos, use estes ids e estes pontos como espelho):\n' + bs.map((b) => b.id + ' · ' + b.titulo + (pistaUsada(b.id) ? ' [o aluno usou pista neste bloco]' : '') + '\n' + (b.pontos || []).map((p) => '   - ' + p.texto + (p.pagina ? ' (' + p.pagina + ')' : '')).join('\n')).join('\n')
-      : 'NÃO HÁ ROTEIRO: crie você os blocos (4 a 8, ids b1, b2…, na ordem da apostila, cada um com "titulo") e os pontos essenciais de cada um.';
-    const instr = [
-      'Você é um examinador rigoroso e didático de concurso para Delegado de Polícia. O aluno fez uma revisão de memória ("folha em branco") em forma de PAINEL de ideias ligadas, sem consultar nada, sobre o tópico "' + P.top.topico + '"' + (P.top.materia ? ' (' + P.top.materia + ')' : '') + '.',
-      P.painel.escopo ? 'O recorte estudado foi: páginas ' + P.painel.escopo + ' da apostila. Só cobre o que está nesse recorte.' : 'O recorte é o tópico inteiro.',
-      'Corrija usando SOMENTE as FONTES abaixo (apostila, bizuário, lei, matriz de questões). Diferença de palavras ou abreviação NÃO é erro se o sentido estiver certo. Seja justo: o aluno escreve de memória, em poucas palavras.',
-      '',
-      'O QUE DEVOLVER:',
-      '1) ideias: para CADA ideia do painel (N…): status "certo", "parcial", "errado" ou "fora" (as fontes não tratam do assunto), comentario curto, correto (forma certa, curta, quando não está certo), fonte (ex.: "Apostila p. 12") e questoes (até 3 da matriz/caderno TEC que cobram aquela ideia).',
-      '2) ligacoes: para CADA ligação (L…): status "certo", "parcial" ou "errado" (a relação faz sentido? o exemplo ilustra mesmo aquele conceito? é mesmo consequência/requisito/exceção daquilo?), comentario e correto.',
-      '3) blocos: para CADA bloco, CADA ponto essencial com: ponto (texto curto), situacao — "lembrou" (o painel traz a ideia com o nome certo), "sem_nome" (o aluno descreveu a ideia mas não usou o nome técnico; diga o nome em "termo"), "errou" (o painel traz a ideia errada; diga em "correto" a forma certa) ou "esqueceu" (não aparece no painel) —, trecho (COPIE LITERALMENTE as palavras do painel que comprovam lembrou/sem_nome/errou; vazio se esqueceu), ideia (id N… de onde veio o trecho, ou da ideia mais próxima se esqueceu; null se nenhuma), fonte (página), importancia (alta/media/baixa, pela matriz) e questoes (até 2).',
-      '4) atencao: até 10 linhas de "Atenção à prova" tiradas das questões da MATRIZ ou do CADERNO TEC que cobram o que o aluno ERROU, ESQUECEU ou escreveu SEM O NOME. Cada linha: gabarito ("CERTO" ou "ERRADO"), afirmacao (curta, no estilo da banca, escrita por você — nunca a proposição literal), trecho_errado (o pedaço EXATO da afirmacao que a torna errada; vazio se CERTO), certo (a forma correta, curta), termo_certo (o termo-chave certo), codigo (só números do código do TEC), banca, ano, bloco (id). Cerca de 4 ERRADO para 1 CERTO. Use SOMENTE códigos que aparecem nas fontes; nunca invente.',
-      '5) analise: sabe, nao_sabe, melhorar (2 a 4 orientações práticas), proximo_passo (uma frase). Linguagem simples e direta.',
-      'Em "questoes": codigo (só números), banca, ano, gabarito, cobra (frase curta e própria sobre o que a questão cobra). Só códigos que aparecem nas fontes.',
-      '',
-      'Responda SOMENTE com JSON:',
-      '{"ideias":[{"id":"N1","status":"certo","comentario":"","correto":"","fonte":"","questoes":[]}],"ligacoes":[{"id":"L1","status":"certo","comentario":"","correto":""}],"blocos":[{"id":"b1","titulo":"","pontos":[{"ponto":"","situacao":"lembrou","trecho":"","termo":"","correto":"","ideia":"N1","fonte":"","importancia":"alta","questoes":[]}]}],"atencao":[{"gabarito":"ERRADO","afirmacao":"","trecho_errado":"","certo":"","termo_certo":"","codigo":"","banca":"","ano":"","bloco":"b1"}],"analise":{"sabe":[""],"nao_sabe":[""],"melhorar":[""],"proximo_passo":""}}'
-    ].join('\n');
-    const inicio = Date.now();
-    const relogio = setInterval(() => ocupado('Corrigindo com o ' + nomeIA() + '… ' + Math.round((Date.now() - inicio) / 1000) + ' s<br><small style="color:#9aa3b2">Comparando o seu painel com ' + textos.length + ' materiais' + (bs.length ? ', bloco por bloco' : '') + '.</small>'), 1000);
-    ocupado('Corrigindo com o ' + nomeIA() + '…');
-    try {
-      let fontesUsadas = fontes;
-      const lim0 = limFontes(1600000);
-      const r = await comCota((lim) => { fontesUsadas = lim === lim0 ? fontes : montarFontes(textos, lim); return ia([{ text: instr }, { text: 'FONTES:\n\n' + fontesUsadas }, { text: rot }, { text: 'PAINEL DO ALUNO:\n' + pt.texto }], { tempo: 300000, temp: 0.2 }); }, lim0);
-      const volta = {}; Object.keys(pt.ids).forEach((k) => { volta[pt.ids[k]] = k; });
-      const voltaL = {}; Object.keys(pt.lids).forEach((k) => { voltaL[pt.lids[k]] = k; });
-      const okSt = (s, lista, pad) => (lista.indexOf(s) >= 0 ? s : pad);
-      const tudo = fontes + '\n' + fontesUsadas + '\n' + textos.map((x) => x.texto).join('\n');
-      const qs = (arr, max) => {
-        const vistos = {};
-        return (Array.isArray(arr) ? arr : []).map((q) => Object.assign({}, q, { codigo: String((q && q.codigo) || '').replace(/\D/g, '') }))
-          .filter((q) => q.codigo.length >= 5 && !vistos[q.codigo] && (vistos[q.codigo] = 1) && tudo.indexOf(q.codigo) >= 0)
-          .slice(0, max || 3).map((q) => ({ codigo: q.codigo, banca: String(q.banca || ''), ano: String(q.ano || ''), gabarito: String(q.gabarito || ''), cobra: String(q.cobra || '') }));
-      };
-      const textoPainel = norm(P.nos.map((n) => n.texto).join(' '));
-      const blocos = (r.blocos || []).filter((b) => b && b.id).map((b) => {
-        const rb = bs.find((x) => x.id === b.id);
-        const usou = rb ? pistaUsada(rb.id) : false;
-        const pontos = (b.pontos || []).filter((p) => p && p.ponto).map((p) => {
-          let sit = okSt(p.situacao, ['lembrou', 'sem_nome', 'errou', 'esqueceu'], 'esqueceu');
-          const trecho = String(p.trecho || '').trim();
-          const achou = !trecho || textoPainel.includes(norm(trecho).slice(0, 60));
-          return { ponto: String(p.ponto), situacao: sit, faixa: sit === 'lembrou' ? (usou ? 'com_pista' : 'sem_pista') : sit, trecho, trechoConfere: achou, termo: String(p.termo || ''), correto: String(p.correto || ''), ideia: p.ideia && volta[p.ideia] ? volta[p.ideia] : null, fonte: String(p.fonte || ''), importancia: p.importancia || 'media', questoes: qs(p.questoes, 2) };
-        });
-        const sem = pontos.filter((p) => p.faixa === 'sem_pista').length;
-        return { id: b.id, titulo: rb ? rb.titulo : String(b.titulo || b.id), pistaUsada: usou, pontos, nota: pontos.length ? Math.round((sem / pontos.length) * 100) : null };
-      });
-      const atencao = (r.atencao || []).filter((a) => a && a.afirmacao).slice(0, 10).map((a) => {
-        const cod = String(a.codigo || '').replace(/\D/g, '');
-        const valido = cod.length >= 5 && tudo.indexOf(cod) >= 0;
-        return { gabarito: /certo/i.test(a.gabarito) && !/errado/i.test(a.gabarito) ? 'CERTO' : 'ERRADO', afirmacao: String(a.afirmacao), trecho_errado: String(a.trecho_errado || ''), certo: String(a.certo || ''), termo_certo: String(a.termo_certo || ''), codigo: valido ? cod : '', banca: valido ? String(a.banca || '') : '', ano: valido ? String(a.ano || '') : '', bloco: String(a.bloco || '') };
-      });
-      /* pontos esquecidos viram as "fantasmas" vermelhas perto da ideia relacionada */
-      const omissoes = [];
-      blocos.forEach((b) => b.pontos.forEach((p) => { if (p.situacao === 'esqueceu') omissoes.push({ _id: 'o' + omissoes.length, texto: p.ponto, detalhe: '', importancia: p.importancia, incidencia: '', fonte: p.fonte, perto_de: p.ideia, questoes: p.questoes, bloco: b.id }); }));
-      const corr = {
-        em: new Date().toISOString(), modelo: CFG.modelo, fontes: textos.map((x) => x.nome), escopo: P.painel.escopo || '', versao: 2,
-        ideias: (r.ideias || []).filter((x) => volta[x.id]).map((x) => ({ id: volta[x.id], status: okSt(x.status, ['certo', 'parcial', 'errado', 'fora'], 'parcial'), comentario: x.comentario || '', correto: x.correto || '', fonte: x.fonte || '', questoes: qs(x.questoes) })),
-        ligacoes: (r.ligacoes || []).filter((x) => voltaL[x.id]).map((x) => ({ id: voltaL[x.id], status: okSt(x.status, ['certo', 'parcial', 'errado'], 'parcial'), comentario: x.comentario || '', correto: x.correto || '' })),
-        blocos, atencao, omissoes, pistas: Object.assign({}, P.pistas || {}),
-        pontos_lembrados: 0, analise: r.analise || {}
-      };
-      P.corr = corr; P.mostrar = true;
-      $('pxMostrar').textContent = 'Esconder a correção';
-      $('pxBtnAnalise').hidden = false;
-      abrirMateriais(false);
-      desenhar(true);
-      desenharAnalise(true);
-      await salvarAgora();
-      atualizarTimer(); atualizarFases();
-    } catch (e) {
-      console.warn('[Painel] correção', e);
-      aviso('A correção falhou: ' + (e.message || e), true);
-    } finally { clearInterval(relogio); ocupado(null); }
   }
   function ajustarStatus(tipo, id, st) {
     if (!P.corr) return;
@@ -2177,7 +1524,6 @@
       ? '<div class="px-atp"><table><thead><tr><th>Gabarito</th><th>Afirmação</th><th>O certo é:</th><th>Banca e questão</th></tr></thead><tbody>' + c.atencao.map((t) => '<tr><td style="font-weight:800;font-size:11px;color:' + (t.gabarito === 'CERTO' ? '#2450BF' : '#C81E1E') + '">' + t.gabarito + '</td><td>' + sublinhar(t.afirmacao, t.trecho_errado) + '</td><td>' + (t.gabarito === 'CERTO' ? 'Por quê: ' + esc(t.certo) : certoComTermo(t.certo, t.termo_certo)) + '</td><td style="white-space:nowrap">' + (t.codigo ? esc([t.banca, t.ano].filter(Boolean).join(' ')) + ' ' + linkCod(t) : '<span style="color:#888">sem questão</span>') + '</td></tr>').join('') + '</tbody></table></div>'
       : '<div class="px-bk"><span style="font-size:13px;color:#5f5e5a">Sem questões ligadas. Inclua a Matriz de questões ou o Caderno TEC nos materiais e corrija de novo.</span></div>';
     const li = (arr) => (Array.isArray(arr) && arr.filter(Boolean).length ? '<ul style="margin:4px 0 0;padding-left:18px">' + arr.filter(Boolean).map((x) => '<li style="margin:3px 0;font-size:13px">' + esc(x) + '</li>').join('') + '</ul>' : '');
-    const chatAberto = !(P.chatFechado);
     box.innerHTML = '<div class="px-corr-main">' +
       '<div class="px-kps"><div class="px-kp"><span>Lembrou sem pista</span><b style="color:' + cor(m.cobertura) + '">' + m.cobertura + '%</b></div><div class="px-kp"><span>Com pista</span><b style="color:#7FA6FF">' + m.com + '</b></div><div class="px-kp"><span>Ideia sem o nome</span><b style="color:#F7C948">' + m.semNome + '</b></div><div class="px-kp"><span>Esqueceu ou errou</span><b style="color:#FF5C63">' + m.falhas + '</b></div><div class="px-kp"><span>Acertou no que pôs</span><b style="color:' + cor(m.precisao) + '">' + m.precisao + '%</b></div></div>' +
       '<div class="px-cg"><section aria-label="Correção por bloco"><div class="px-sec-t"><span>Por bloco · ordem da apostila</span><span>nota = lembrado sem pista</span></div>' + esq +
@@ -2185,12 +1531,7 @@
       '<section aria-label="Atenção à prova"><div class="px-sec-t"><span>Atenção à prova · do que você escreveu e do que faltou</span><span>o código abre a questão no TEC</span></div>' + atp +
       '<div class="px-acoes" style="margin-top:12px"><div class="esp"><div style="font-weight:700;font-size:13.5px">Próximo: bateria no TEC</div><div style="font-size:12px;color:#A3AABB">priorize as questões dos blocos com pista ou esquecimento</div></div>' +
       (P.linkTec ? '<a class="pri" href="' + esc(P.linkTec) + '" target="_blank" rel="noopener">Abrir o caderno</a>' : (P.top && P.top.id ? '<span class="px-lk"><input id="pxLinkIn" type="url" placeholder="＋ link do caderno no TEC" aria-label="Link do caderno no TEC"><button type="button" data-px="salvarlink">Salvar</button></span>' : '')) +
-      '<button type="button" data-px="vernopainel">Ver no painel</button>' + (chatAberto ? '' : '<button type="button" data-px="abrirchat">Conversar com o ' + nomeIA() + '</button>') + '</div></section></div></div>' +
-      '<aside class="px-chat' + (chatAberto ? '' : ' fechado') + '" aria-label="Conversa com a IA"><div class="px-chat-cab"><div><b>Conversar sobre a correção</b><div style="font-size:11.5px;color:#5f5e5a">o ' + nomeIA() + ' já conhece o seu painel, a correção e os materiais</div></div><button type="button" class="px-ln" data-px="fecharchat">Fechar</button></div>' +
-      '<div class="px-chat-msgs" id="pxChatMsgs"></div>' +
-      '<div class="px-chat-rap"><button type="button" data-rap="simplificar">Simplificar</button><button type="button" data-rap="exemplo">Dar exemplo</button><button type="button" data-rap="comparar">Comparar com…</button><button type="button" data-rap="teste">Me testa</button></div>' +
-      '<div class="px-chat-in"><textarea id="pxChatIn" placeholder="Pergunte, peça para simplificar ou responda o teste… (Enter envia, Shift+Enter quebra linha)" aria-label="Mensagem para a IA"></textarea><button type="button" data-px="enviarchat">Enviar</button></div></aside>';
-    desenharChat();
+      '<button type="button" data-px="vernopainel">Ver no painel</button></div></section></div></div>';
     if (abrir) abrirCorrecao(true);
   }
   function abrirCorrecao(on) {
@@ -2234,88 +1575,6 @@
     P.linkTec = url; aviso('Link do caderno salvo.'); desenharAnalise(false);
   }
 
-  /* ---------- chat com o Gemini, com o painel, a correção e os materiais como contexto ---------- */
-  function desenharChat() {
-    const box = $('pxChatMsgs'); if (!box) return;
-    const msgs = P.chat || [];
-    box.innerHTML = msgs.length ? msgs.map((m, i) => '<div class="px-msg ' + (m.de === 'eu' ? 'eu' : 'ia') + (m.pensando ? ' pensando' : '') + '" data-msg="' + i + '">' + formatarMsg(m.texto) + '</div>').join('')
-      : '<div class="px-msg ia" style="color:#5f5e5a">Pergunte o que quiser sobre o tópico: "simplifica a diferença entre caducidade e encampação", "por que a Q… está errada?", "me dá um exemplo em Brasília". Ou aperte <b>Me testa</b> e eu faço uma pergunta para você responder de memória.</div>';
-    box.scrollTop = box.scrollHeight;
-  }
-  function formatarMsg(t) {
-    return esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\bQ(\d{5,9})\b/g, (m0, c) => '<a href="' + linkQ(c) + '" target="_blank" rel="noopener">Q' + c + '</a>');
-  }
-  const RAPIDOS = {
-    simplificar: 'Simplifique, em linguagem bem direta, o que eu mais errei ou esqueci neste painel. Use uma analogia ou associação para eu memorizar.',
-    exemplo: 'Dê um exemplo prático, ambientado em Brasília/DF, para o ponto que eu mais errei ou esqueci.',
-    comparar: 'Compare, em uma tabela curta em texto, os institutos deste tópico que mais se confundem em prova, dizendo a pegadinha típica da banca.',
-    teste: 'Me teste: faça UMA pergunta curta e aberta para eu responder de memória sobre algo que eu errei ou esqueci. NÃO dê a resposta. Quando eu responder, corrija em poucas linhas e faça a próxima.'
-  };
-  function contextoChat() {
-    const pt = painelComoTexto();
-    const c = P.corr || {};
-    const resumoCorr = (c.blocos || []).map((b) => b.titulo + ' (' + (b.nota == null ? '—' : b.nota + '% sem pista') + '):\n' + (b.pontos || []).map((p) => '  - [' + (ROT_FX[p.faixa] || p.faixa) + '] ' + p.ponto + (p.termo ? ' (nome: ' + p.termo + ')' : '') + (p.correto ? ' (certo: ' + p.correto + ')' : '') + (p.fonte ? ' — ' + p.fonte : '')).join('\n')).join('\n');
-    const atp = (c.atencao || []).map((t) => '- ' + t.gabarito + ': ' + t.afirmacao + ' | certo: ' + t.certo + (t.codigo ? ' | ' + t.banca + ' ' + t.ano + ' Q' + t.codigo : '')).join('\n');
-    const fontes = P.textos ? montarFontes(P.textos, limFontes(700000)) : '';
-    return [
-      'Você é o professor particular de um aluno que se prepara para o concurso de Delegado de Polícia. Ele acabou de fazer uma revisão de memória (painel de ideias) sobre "' + P.top.topico + '"' + (P.top.materia ? ' (' + P.top.materia + ')' : '') + ' e recebeu a correção abaixo. Agora ele conversa com você.',
-      'Regras: responda em português do Brasil, de forma objetiva e didática, com associações, analogias e mnemônicos quando ajudarem a memorizar. Exemplos sempre ambientados em Brasília/DF. Baseie-se nas FONTES (cite a página: "Apostila p. 12") e, quando citar questão, use o código no formato Q1234567, só códigos que existem nas fontes. Se a fonte não trata do assunto, diga isso. Não use tabelas em HTML nem markdown pesado: texto corrido, listas curtas e **negrito** no essencial.',
-      'Quando ele pedir para ser testado, faça uma pergunta por vez e não entregue a resposta antes de ele tentar.',
-      '', 'PAINEL DO ALUNO:', pt.texto, '', 'CORREÇÃO POR BLOCO:', resumoCorr || '(correção sem blocos)', '', 'ATENÇÃO À PROVA:', atp || '(nenhuma)', '',
-      fontes ? 'FONTES:\n\n' + fontes : '(as fontes não foram carregadas nesta sessão)'
-    ].join('\n');
-  }
-  async function enviarChat(texto) {
-    texto = String(texto || '').trim(); if (!texto || P.chatOcupado) return;
-    if (!P.corr) { aviso('O chat abre depois da correção: antes disso ele seria cola.', true); return; }
-    if (!(await exigirChave())) return;
-    P.chat = P.chat || [];
-    P.chat.push({ de: 'eu', texto, em: Date.now() });
-    const resp = { de: 'ia', texto: 'Pensando…', pensando: true, em: Date.now() };
-    P.chat.push(resp); P.chatOcupado = true; desenharChat();
-    const inp = $('pxChatIn'); if (inp) inp.value = '';
-    try {
-      if (!P.textos) {
-        try { P.textos = await prepararTextos(fontesEscolhidas(), () => {}); } catch (e) { P.textos = null; }
-      }
-      const pintar = () => { const el = $('pxChatMsgs') && $('pxChatMsgs').querySelector('[data-msg="' + (P.chat.length - 1) + '"]'); if (el) { el.classList.remove('pensando'); el.innerHTML = formatarMsg(resp.texto); const bx = $('pxChatMsgs'); bx.scrollTop = bx.scrollHeight; } };
-      if (usaClaude()) {
-        const hist = P.chat.slice(0, -1).slice(-20).map((m) => ({ role: m.de === 'eu' ? 'user' : 'assistant', content: m.texto }));
-        while (hist.length && hist[0].role !== 'user') hist.shift();
-        const txt = await claudeTexto(contextoChat(), hist, { temp: 0.5, max: 8000, tempo: 180000, aoPedaco: (t) => { resp.texto = t; resp.pensando = false; pintar(); } });
-        resp.texto = txt || '(sem resposta)'; resp.pensando = false;
-        return;
-      }
-      if (!CFG.chave) throw new Error('Falta a chave do Gemini (Configurar IA).');
-      const historico = P.chat.slice(0, -1).slice(-20).map((m) => ({ role: m.de === 'eu' ? 'user' : 'model', parts: [{ text: m.texto }] }));
-      const body = { system_instruction: { parts: [{ text: contextoChat() }] }, contents: historico, generationConfig: { temperature: 0.5 } };
-      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(CFG.modelo) + ':streamGenerateContent?alt=sse', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': CFG.chave }, body: JSON.stringify(body) });
-      if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error((j.error && j.error.message) || ('HTTP ' + r.status)); }
-      resp.texto = ''; resp.pensando = false;
-      const leitor = r.body.getReader(); const dec = new TextDecoder(); let buf = '';
-      for (;;) {
-        const { value, done } = await leitor.read(); if (done) break;
-        buf += dec.decode(value, { stream: true });
-        let k;
-        while ((k = buf.indexOf('\n')) >= 0) {
-          const linha = buf.slice(0, k).trim(); buf = buf.slice(k + 1);
-          if (!linha.startsWith('data:')) continue;
-          try {
-            const j = JSON.parse(linha.slice(5).trim());
-            const parts = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
-            resp.texto += parts.filter((p) => !p.thought).map((p) => p.text || '').join('');
-            const el = $('pxChatMsgs') && $('pxChatMsgs').querySelector('[data-msg="' + (P.chat.length - 1) + '"]');
-            if (el) { el.classList.remove('pensando'); el.innerHTML = formatarMsg(resp.texto); const bx = $('pxChatMsgs'); bx.scrollTop = bx.scrollHeight; }
-          } catch (e) { /* pedaço incompleto */ }
-        }
-      }
-      if (!resp.texto) resp.texto = '(sem resposta)';
-    } catch (e) {
-      resp.pensando = false; resp.texto = 'Não consegui responder: ' + (e.message || e);
-    } finally {
-      P.chatOcupado = false; desenharChat(); agendarSalvar();
-    }
-  }
 
   /* ------------------------------------------------------------------ histórico */
   async function historico() {
@@ -2332,5 +1591,5 @@
 
   window.addEventListener('beforeunload', () => { if (RAIZ) { try { localStorage.setItem(chaveLocal(), JSON.stringify({ id: P.painel && P.painel.id, nos: P.nos, ligs: P.ligs, segundos: Math.round(segundosAtuais()), em: Date.now() })); } catch (e) { /* ignora */ } } });
 
-  window.PainelIdeias = { abrir, fechar, _estado: () => P, _inserirIdeias: inserirIdeias, _transcrever: transcrever, _painelComoTexto: painelComoTexto, _recortar: recortar };
+  window.PainelIdeias = { abrir, fechar, _estado: () => P, _folhaComoTexto: () => folhaComoTexto(), _painelComoTexto: painelComoTexto, _recortar: recortar };
 })();
