@@ -270,6 +270,13 @@
   .fav-pct span{font-size:24px;font-weight:700;color:#8C93A5}
   .fav-toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:9400;background:#111521;color:#EEF1F7;border:1px solid rgba(255,255,255,.14);border-left:3px solid #3D7BFF;border-radius:8px;padding:11px 16px;font:600 13.5px var(--pl-fonte,'Manrope',Arial,sans-serif);box-shadow:0 12px 40px rgba(0,0,0,.5);max-width:min(560px,92vw)}
   .fav-toast.err{border-left-color:#F5222D}
+  .fav-mats{display:flex;flex-direction:column;gap:4px;max-height:260px;overflow:auto}
+  .fav-mat{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:6px;border:1px solid rgba(255,255,255,.07);cursor:pointer}
+  .fav-mat:hover{border-color:rgba(255,255,255,.2)}
+  .fav-mat input{margin-top:3px;width:16px;height:16px;flex-shrink:0}
+  .fav-mat .nm{min-width:0;display:flex;flex-direction:column;gap:2px}
+  .fav-mat b{font-size:13px;color:#EEF1F7;font-weight:600;word-break:break-word}
+  .fav-mat small{font-size:11.5px;color:#A3AABB}
   .fav-graf{width:100%;height:auto;display:block}
   .fav-vazio{font-size:13px;color:#8C93A5;padding:14px;border-radius:6px;background:rgba(255,255,255,.03)}
   .fav-kps{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
@@ -469,50 +476,109 @@
     return { alerta: alerta, html: esc(msg) };
   }
 
-  /* ctx: { idTopico, materia, topico, painelId, folha, segundos, escopo, materiais:[{nome,tipo}], obterMateriais: async(prog) => [{nome,tipo,texto,paginas}] } */
+  /* ctx: { idTopico, materia, topico, painelId, folha, segundos, escopo, aoExportar,
+   *        mat: { listar() → [{nome,tipo,onde,pronto}], marcado(nome), marcar(nome,v), ler(nome,prog) → {nome,tipo,texto,paginas},
+   *               adicionar(files), pasta() → {suporta,conectada,autorizada}, liberarPasta(), rotulos:{tipo:nome} } } */
+  const ORDEM_TIPOS = ['apostila', 'original', 'bizuario', 'matriz', 'tec', 'leiseca', 'vade', 'outro'];
   async function exportar(ctx) {
     ctx = ctx || {};
+    const M = ctx.mat || null;
     const revisao = ctx.idTopico ? await proximoNumero(ctx.idTopico) : 1;
     const prompt0 = await lerPrompt();
-    const nomes = (ctx.materiais || []).map((m) => m.nome);
-    const st = { textos: null, erro: '', prep: null, anexar: false };
+    const rot = Object.assign({}, TIPO_NOME, (M && M.rotulos) || {});
+    const st = { lidos: {}, fila: Promise.resolve() };   /* lidos[nome] = { estado: 'lendo'|'ok'|'erro', fr, dado, erro } */
     const f = janela(
       '<div style="display:flex;align-items:flex-start;gap:10px"><div><span class="fav-eb">Exportar para análise por IA · ' + ordinal(revisao) + ' revisão</span><h3>' + esc(ctx.topico || '') + '</h3><div class="sub">' + esc(ctx.materia || '') + ' · envie para o ChatGPT, Claude, Gemini ou outra IA</div></div><button type="button" class="fav-x" data-fav="fechar" aria-label="Fechar">×</button></div>' +
-      '<div class="fav-bl"><h4><span class="n">BLOCO 1</span>Materiais de referência</h4>' +
-      (nomes.length ? '<ol class="fav-lst">' + nomes.map((n) => '<li>' + esc(n) + '</li>').join('') + '</ol>' : '<small class="er">Nenhum material marcado. Abra "Materiais" no painel para escolher o que vai junto.</small>') +
+      '<div class="fav-bl"><h4><span class="n">BLOCO 1</span>Materiais de referência <small style="font-weight:400;margin-left:4px">marque o que a IA vai usar para corrigir</small></h4>' +
+      '<div id="favMats" class="fav-mats"></div>' +
+      '<div class="fav-pe" style="justify-content:flex-start"><button type="button" class="fav-bt sm" id="favAddBt">Adicionar arquivo do computador</button><span id="favPastaBox"></span><input type="file" id="favAddArq" multiple accept=".pdf,.csv,.xlsx,.xls,.txt,.md" hidden></div>' +
       (ctx.escopo ? '<small>Recorte da apostila: páginas ' + esc(ctx.escopo) + '</small>' : '') +
-      '<label class="fav-ck"><input type="checkbox" id="favAnexar"> <span>Anexar os materiais separadamente (o arquivo leva só os nomes; você envia os PDFs junto na IA). Use quando o texto ficar grande demais.</span></label>' +
-      '<small id="favPrep" aria-live="polite">' + (nomes.length ? 'Preparando o texto completo dos materiais…' : '') + '</small></div>' +
+      '<label class="fav-ck"><input type="checkbox" id="favAnexar"> <span>Anexar os materiais marcados separadamente (o arquivo leva só os nomes; você envia os PDFs junto na IA). Use quando ficar grande demais.</span></label></div>' +
       '<div class="fav-bl"><h4><span class="n">BLOCO 2</span>Folha em Branco</h4><pre class="fav-pre">' + esc(ctx.folha || '(a folha está vazia)') + '</pre></div>' +
       '<div class="fav-bl"><h4><span class="n">BLOCO 3</span>Instruções de análise <button type="button" class="fav-bt sm" id="favEditarP" style="margin-left:auto">Editar o prompt padrão</button></h4><textarea id="favPromptExp" aria-label="Prompt desta exportação" style="min-height:150px">' + esc(prompt0) + '</textarea><small>Mudanças aqui valem para esta exportação. Para guardar de vez, use "Editar o prompt padrão".</small></div>' +
       '<div class="fav-tam" id="favTam" aria-live="polite">Calculando o tamanho…</div>' +
       '<div class="fav-pe"><button type="button" class="fav-bt" data-fav="fechar" style="margin-right:auto">Fechar</button><button type="button" class="fav-bt az" data-exp="copiar">Copiar tudo</button><button type="button" class="fav-bt" data-exp="txt">Baixar .txt</button><button type="button" class="fav-bt pri" data-exp="docx">Baixar .docx</button></div>' +
       '<p class="fav-msg" style="margin:0">Depois da análise, volte aqui e clique em <b>Registrar %</b> para lançar a nota de aproveitamento.</p>');
-    const prep = () => {
-      if (st.prep) return st.prep;
-      if (!nomes.length || typeof ctx.obterMateriais !== 'function') { st.textos = []; st.prep = Promise.resolve(); return st.prep; }
-      const el = $('favPrep');
-      st.prep = ctx.obterMateriais((t, fr) => { if (el && el.isConnected) el.textContent = t + (fr != null ? ' · ' + Math.round(fr * 100) + '%' : ''); })
-        .then((l) => { st.textos = l || []; if (el && el.isConnected) el.textContent = st.textos.length + ' de ' + nomes.length + ' materiais com texto pronto.' + (st.textos.length < nomes.length ? ' Os que faltam não puderam ser lidos (libere a pasta ou adicione o arquivo nos Materiais).' : ''); })
-        .catch((e) => { st.textos = []; st.erro = e.message || String(e); if (el && el.isConnected) { el.className = 'er'; el.textContent = st.erro + ' A exportação segue sem o texto dos materiais.'; } });
-      return st.prep;
+    const lista = () => (M ? M.listar() : []).slice().sort((x, y) => (ORDEM_TIPOS.indexOf(x.tipo) + 1 || 99) - (ORDEM_TIPOS.indexOf(y.tipo) + 1 || 99) || x.nome.localeCompare(y.nome));
+    const marcados = () => lista().filter((it) => M.marcado(it.nome));
+    const kmil = (n) => (n >= 1000 ? Math.round(n / 1000).toLocaleString('pt-BR') + ' mil' : String(n));
+    const situacao = (it) => {
+      const l = st.lidos[it.nome];
+      if (!M.marcado(it.nome)) return '<span style="color:#8C93A5">' + esc(it.onde || '') + '</span>';
+      if (!l || l.estado === 'lendo') return '<span style="color:#BFD0FF">lendo…' + (l && l.fr ? ' ' + Math.round(l.fr * 100) + '%' : '') + '</span>';
+      if (l.estado === 'ok') return '<span class="ok">✓ pronto · ' + (l.dado.paginas ? l.dado.paginas + (l.dado.paginas === 1 ? ' pág. · ' : ' págs. · ') : '') + kmil(l.dado.texto.length) + ' caracteres</span>';
+      return '<span class="er">✗ ' + esc(l.erro) + '</span>';
     };
+    function desenharMats() {
+      const box = $('favMats'); if (!box) return;
+      if (!M) { box.innerHTML = '<small class="er">Os materiais só podem ser escolhidos dentro do painel de um assunto.</small>'; return; }
+      const l = lista();
+      box.innerHTML = l.length
+        ? l.map((it) => '<label class="fav-mat"><input type="checkbox" data-mat="' + esc(it.nome) + '"' + (M.marcado(it.nome) ? ' checked' : '') + '><span class="nm"><b>' + esc(it.nome) + '</b><small>' + esc(rot[it.tipo] || 'Material') + ' · ' + situacao(it) + '</small></span></label>').join('')
+        : '<small class="er">Nenhum material encontrado para este assunto. Libere a pasta Dedicação Delta ou adicione os arquivos do computador.</small>';
+      const pb = $('favPastaBox'); const ps = M.pasta ? M.pasta() : {};
+      if (pb) pb.innerHTML = ps.suporta && !ps.autorizada ? '<button type="button" class="fav-bt sm az" id="favPasta">' + (ps.conectada ? 'Liberar a pasta Dedicação Delta' : 'Conectar a pasta Dedicação Delta') + '</button>' : '';
+    }
+    const ler = (nome) => {
+      if (st.lidos[nome] && st.lidos[nome].estado !== 'erro') return st.fila;
+      st.lidos[nome] = { estado: 'lendo', fr: 0 }; desenharMats();
+      st.fila = st.fila.then(async () => {
+        try {
+          const d = await M.ler(nome, (t, fr) => { if (st.lidos[nome]) { st.lidos[nome].fr = fr; desenharMats(); } });
+          st.lidos[nome] = { estado: 'ok', dado: d };
+        } catch (e) { st.lidos[nome] = { estado: 'erro', erro: (e && e.message) || String(e) }; }
+        desenharMats(); medir();
+      });
+      return st.fila;
+    };
+    const lerMarcados = () => { if (!M) return Promise.resolve(); marcados().forEach((it) => ler(it.nome)); return st.fila; };
     const documento = () => {
       const anexar = $('favAnexar').checked;
-      const lidos = st.textos || [];
-      const materiais = anexar ? (ctx.materiais || []).map((m) => ({ nome: m.nome, tipo: m.tipo, anexo: true })) : lidos;
-      return montarSegmentos({ materia: ctx.materia, topico: ctx.topico, revisao, data: hojeISO(), segundos: ctx.segundos, escopo: ctx.escopo, materiais, nomesAnexos: nomes, folha: ctx.folha, prompt: ($('favPromptExp').value || '').trim() || PROMPT_PADRAO });
+      const ms = M ? marcados() : [];
+      const materiais = anexar ? ms.map((it) => ({ nome: it.nome, tipo: it.tipo, anexo: true })) : ms.map((it) => st.lidos[it.nome]).filter((l) => l && l.estado === 'ok').map((l) => l.dado);
+      return montarSegmentos({ materia: ctx.materia, topico: ctx.topico, revisao, data: hojeISO(), segundos: ctx.segundos, escopo: ctx.escopo, materiais, nomesAnexos: ms.map((it) => it.nome), folha: ctx.folha, prompt: ($('favPromptExp').value || '').trim() || PROMPT_PADRAO });
     };
-    const medir = () => { if (!f.isConnected) return; const t = tamanho(paraTxt(documento())); const el = $('favTam'); el.className = 'fav-tam' + (t.alerta ? ' alerta' : ''); el.innerHTML = t.html; };
-    prep().then(medir);
+    function medir() {
+      if (!f.isConnected) return;
+      const el = $('favTam');
+      const ms = M ? marcados() : [];
+      const lendo = ms.filter((it) => !st.lidos[it.nome] || st.lidos[it.nome].estado === 'lendo').length;
+      const t = tamanho(paraTxt(documento()));
+      el.className = 'fav-tam' + (t.alerta ? ' alerta' : '');
+      el.innerHTML = (!ms.length ? '<b>Nenhum material marcado</b>: a IA vai corrigir sem referência. ' : lendo && !$('favAnexar').checked ? 'Ainda lendo ' + lendo + ' material(is)… ' : '') + t.html;
+    }
+    desenharMats(); lerMarcados(); medir();
     $('favAnexar').addEventListener('change', medir);
     let tm = null; $('favPromptExp').addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(medir, 400); });
     $('favEditarP').addEventListener('click', () => editarPrompt((p) => { const t = $('favPromptExp'); if (t) { t.value = p; medir(); } }));
+    f.addEventListener('change', async (e) => {
+      const ck = e.target.closest('[data-mat]');
+      if (ck && M) { M.marcar(ck.dataset.mat, ck.checked); if (ck.checked) ler(ck.dataset.mat); desenharMats(); medir(); return; }
+      if (e.target.id === 'favAddArq' && M) {
+        const fs = Array.from(e.target.files || []); if (!fs.length) return;
+        const bt = $('favAddBt'); bt.disabled = true; bt.textContent = 'Lendo ' + fs.length + ' arquivo(s)…';
+        try { await M.adicionar(fs); } catch (er) { aviso('Não consegui ler o arquivo: ' + (er.message || er), true); }
+        bt.disabled = false; bt.textContent = 'Adicionar arquivo do computador';
+        fs.forEach((fl) => { M.marcar(fl.name, true); delete st.lidos[fl.name]; });
+        desenharMats(); lerMarcados(); medir();
+      }
+    });
     f.addEventListener('click', async (e) => {
+      if (e.target.closest('#favAddBt')) { const i = $('favAddArq'); i.value = ''; i.click(); return; }
+      if (e.target.closest('#favPasta') && M) {
+        try { await M.liberarPasta(); } catch (er) { /* ignora */ }
+        Object.keys(st.lidos).forEach((k) => { if (st.lidos[k].estado === 'erro') delete st.lidos[k]; });
+        desenharMats(); lerMarcados(); medir(); return;
+      }
       const b = e.target.closest('[data-exp]'); if (!b) return;
       const bts = f.querySelectorAll('[data-exp]'); bts.forEach((x) => { x.disabled = true; });
       try {
-        if (!$('favAnexar').checked) await prep();
+        if (!$('favAnexar').checked && M) {
+          await lerMarcados();
+          const falhou = marcados().filter((it) => !st.lidos[it.nome] || st.lidos[it.nome].estado !== 'ok');
+          if (falhou.length && !confirm('Não consegui ler: ' + falhou.map((it) => it.nome).join('; ') + '.\n\nExportar sem ' + (falhou.length > 1 ? 'eles' : 'ele') + '? (Cancelar = voltar e adicionar o arquivo ou liberar a pasta)')) return;
+          if (!marcados().length && !confirm('Nenhum material marcado: a IA vai corrigir sem referência. Exportar mesmo assim?')) return;
+        }
         const seg = documento(); const o = { topico: ctx.topico, revisao, data: hojeISO() };
         if (b.dataset.exp === 'txt') { baixar(['﻿' + paraTxt(seg)], nomeArquivo(o, 'txt'), 'text/plain;charset=utf-8'); aviso('Arquivo .txt baixado.'); }
         else if (b.dataset.exp === 'docx') { baixar(paraDocx(seg), nomeArquivo(o, 'docx'), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'); aviso('Arquivo .docx baixado.'); }

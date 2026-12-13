@@ -1180,7 +1180,6 @@
   }
   async function dialogoFontes() { abrirMateriais(true); if (!P.fontes) await atualizarFontes(); }
   async function liberarPasta() { try { if (window.pmatConectarPasta) await window.pmatConectarPasta(); } catch (e) { /* ignora */ } await atualizarFontes(); }
-  function fontesEscolhidas() { return (P.fontes || []).filter((it) => marcado(it)); }
 
   /* extrai o texto (com "[p. N]" no início de cada página) e guarda no Supabase */
   let pdfjsP = null;
@@ -1290,16 +1289,32 @@
     if (P.fontes == null) await atualizarFontes();
     const esc0 = $('pxEscopo'); if (esc0 && P.painel) P.painel.escopo = (esc0.value || '').trim();
     const escopo = (P.painel && P.painel.escopo) || '';
-    const escolhidos = fontesEscolhidas();
-    window.FolhaAvaliacao.exportar(Object.assign(contextoTopico(), {
-      painelId: (P.painel && P.painel.id) || '', folha: folhaComoTexto(), segundos: Math.round(segundosAtuais()), escopo,
-      materiais: escolhidos.map((it) => ({ nome: it.nome, tipo: it.tipo })),
-      obterMateriais: async (prog) => {
-        const t = await prepararTextos(escolhidos, prog);
-        /* recorte de páginas vale para a apostila e o PDF original */
-        return t.map((x) => (escopo && (x.tipo === 'apostila' || x.tipo === 'original') ? Object.assign({}, x, { texto: recortar(x.texto, escopo) || x.texto }) : x));
+    const achar = (nome) => (P.fontes || []).find((x) => x.nome === nome);
+    const mat = {
+      rotulos: Object.assign(Object.fromEntries(SLOTS.map((x) => [x[0], x[1]])), { outro: 'Outro material', lei: 'Lei seca' }),
+      listar: () => (P.fontes || []).map((it) => ({ nome: it.nome, tipo: it.tipo, pronto: !!it.cache, onde: [it.cache ? 'texto pronto' : '', it.caminho ? 'na pasta' : '', it.storage ? 'na nuvem' : '', it.arquivo ? 'do computador' : ''].filter(Boolean).join(' · ') || 'arquivo não localizado' })),
+      marcado: (nome) => { const it = achar(nome); return !!(it && marcado(it)); },
+      marcar: (nome, v) => { gravarMarca(nome, v); desenharMateriais(); },
+      /* lê um material (texto guardado, pasta, nuvem ou arquivo adicionado); erro com o motivo em português */
+      ler: async (nome, prog) => {
+        const it = achar(nome); if (!it) throw new Error('material não encontrado');
+        let motivo = '';
+        let r;
+        try { r = await prepararTextos([it], (t, fr) => { if (/Não consegui abrir|parece ser imagem/.test(t)) motivo = t; if (prog) prog(t, fr); }); }
+        catch (e) {
+          throw new Error(/imagem/.test(motivo) ? 'o PDF é só imagem (sem texto): marque "Anexar separadamente" e envie o PDF junto na IA'
+            : 'não consegui abrir o arquivo: libere a pasta Dedicação Delta ou use "Adicionar arquivo do computador"');
+        }
+        const x = r[0];
+        return escopo && (x.tipo === 'apostila' || x.tipo === 'original') ? Object.assign({}, x, { texto: recortar(x.texto, escopo) || x.texto }) : x;
       },
-      aoExportar: () => { P.exportado = true; atualizarFases(); atualizarFontes(); }
+      adicionar: async (files) => { for (const fl of files) await adicionarArquivos(tipoPeloNome(fl.name), [fl]); },
+      pasta: () => (window.pmatEstadoPasta ? window.pmatEstadoPasta() : { suporta: false }),
+      liberarPasta: () => liberarPasta()
+    };
+    window.FolhaAvaliacao.exportar(Object.assign(contextoTopico(), {
+      painelId: (P.painel && P.painel.id) || '', folha: folhaComoTexto(), segundos: Math.round(segundosAtuais()), escopo, mat,
+      aoExportar: () => { P.exportado = true; atualizarFases(); }
     }));
   }
   async function registrarNota() {
