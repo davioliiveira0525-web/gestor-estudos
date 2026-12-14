@@ -285,7 +285,7 @@
       const x = lh.x;
       h += '<section class="gc-cd gc-pil hoje"><div class="gc-lin"><span class="gc-eb gc-r">Leitura · hoje</span><span class="gc-sub">' + esc(x.sit.txt) + '</span></div>' +
         '<div class="gc-lin gc-mt"><b>' + num(x.lidas) + ' de ' + num(x.meta) + ' págs. da meta</b><span class="gc-sub">faltam ' + num(x.faltam) + '</span></div>' + barra(x.pct) +
-        '<div class="gc-sub gc-mt">Meta de hoje: pág. ' + num(x.ini) + ' a ' + num(x.fim) + (x.faixas && x.faixas.length > 1 ? ' · ' + x.faixas.length + ' pomodoros · ' + Math.round(x.meta / x.faixas.length) + ' págs. por pomodoro' : '') + '</div>' +
+        '<div class="gc-sub gc-mt">Meta de hoje: pág. ' + num(x.ini) + ' a ' + num(x.fim) + (x.faixas && x.faixas.length > 1 ? ' · ' + (x.nPomos || x.faixas.length) + ' pomodoros · ' + (x.reajustado ? (x.abertosN ? x.porPom + ' págs. por pomodoro (reajustado: faltam ' + x.resto + ' em ' + x.abertosN + ')' : 'pomodoros feitos') : (x.porPom || Math.round(x.meta / x.faixas.length)) + ' págs. por pomodoro') : '') + '</div>' +
         '<button type="button" class="gc-btn gc-mt2" data-ler="' + esc(lh.chave) + '">' + ico('play', 16) + (lh.pr && lh.pr.max ? 'Continuar na pág. ' + num(lh.pr.atual || lh.pr.max) : 'Começar leitura') + '</button></section>';
     } else if (pr) {
       h += '<section class="gc-cd gc-pil"><div class="gc-lin"><span class="gc-eb">Leitura</span><span class="gc-sub">' + esc(pr.status) + '</span></div>' +

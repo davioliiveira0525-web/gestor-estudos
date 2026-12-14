@@ -928,7 +928,13 @@ html.dark .ap-status.ok { background: #EEF1F7; color: #0B0D13; }
       let ini = minDe(t.horario);
       for (let k = 0; k < n; k++) {
         const s = ss[k];
-        if (s) { const a = minDoDia(s.inicio), b = s.fim ? minDoDia(s.fim) : a + dur; out.push({ ini: a, fim: b, feito: true, pIni, pFim, k, n, tid: t.id }); ini = Math.max(ini + dur + c.pausaCurtaMin, b + c.pausaCurtaMin); }
+        if (s) {
+          const a = minDoDia(s.inicio), b = s.fim ? minDoDia(s.fim) : a + dur;
+          /* (14/12) instante real em que o pomodoro terminou: serve para saber em que página você estava */
+          const fimMs = s.fim ? Date.parse(s.fim) : (Date.parse(s.inicio) + dur * 60000);
+          out.push({ ini: a, fim: b, feito: true, pIni, pFim, k, n, tid: t.id, fimMs: Number.isFinite(fimMs) ? fimMs : 0 });
+          ini = Math.max(ini + dur + c.pausaCurtaMin, b + c.pausaCurtaMin);
+        }
         else { out.push({ ini, fim: ini + dur, feito: false, pIni, pFim, k, n, tid: t.id }); ini += dur + c.pausaCurtaMin; }
       }
     });
@@ -948,23 +954,56 @@ html.dark .ap-status.ok { background: #EEF1F7; color: #0B0D13; }
     const pomos = pomodorosDoDia(st);
     const estimado = !pomos.length && media && meta ? Math.max(1, Math.round(meta * media / 60000 / (PZ.cfg.focoMin || 25))) : 0;
     const nP = pomos.length || estimado || 1;
-    let faixas = null;
-    /* (09/12) páginas por pomodoro como na agenda do Paizão: cada parte (manhã/tarde) reparte as páginas dela
-     * pelos pomodoros dela. Só vale se as partes cobrem a meta de hoje sem buraco; senão, divisão igual. */
-    if (pomos.length && pomos.every((pm) => pm.pIni && pm.pFim >= pm.pIni)) {
-      const grupos = []; pomos.forEach((pm) => { const g = grupos[grupos.length - 1]; if (g && g.tid === pm.tid) g.l.push(pm); else grupos.push({ tid: pm.tid, de: pm.pIni, ate: pm.pFim, l: [pm] }); });
-      const cobre = grupos[0].de === ini && grupos[grupos.length - 1].ate === fim && grupos.every((g, j) => !j || g.de === grupos[j - 1].ate + 1);
-      if (cobre) {
-        faixas = []; let n = 0;
-        grupos.forEach((g) => { let d = g.de; repartir(g.ate - g.de + 1, g.l.length).forEach((q, k) => { const pm = g.l[k]; faixas.push({ n: ++n, de: d, ate: d + q - 1, q, hora: horaDe(pm.ini), feito: pm.feito }); d += q; }); });
-      }
+    /* (14/12, pedido do Cruz) DIVISÃO PROPORCIONAL DO DIA INTEIRO, com reajuste contínuo.
+     *  - Plano: o total de páginas do dia dividido igualmente por TODOS os pomodoros de leitura do dia
+     *    (não mais por parte da agenda manhã/tarde, que gerava 16 / 5 / 5 / 4).
+     *  - Reajuste: cada pomodoro já feito mostra as páginas que você leu nele; os que faltam dividem
+     *    igualmente o que falta A PARTIR DA PÁGINA EM QUE VOCÊ PAROU no fim do último pomodoro feito.
+     *    Atrasou 6 com 3 pomodoros pela frente → +2 em cada; adiantou 6 → −2 em cada.
+     *  - A situação (no ritmo / atrasado / adiantado) continua medida contra o plano igualitário original. */
+    const plano = repartir(meta, nP);
+    /* página em que você estava num instante t (pelo histórico do leitor) */
+    const paginaEm = (t) => {
+      let p = ini - 1;
+      (pr.sessoes || []).forEach((h) => {
+        const a = Number(h.ini || 0), b = Number(h.fim || a);
+        if (!a || a >= t) return;
+        const pi = Number(h.pIni || 0), pf = Number(h.pFim || 0);
+        const pg = b <= t ? pf : Math.round(pi + (pf - pi) * (t - a) / Math.max(1, b - a));
+        if (pg > p) p = pg;
+      });
+      return Math.min(fim, Math.max(ini - 1, Math.min(p, Number(pr.max || 0))));
+    };
+    let faixas, reajustado = false, resto = meta, abertosN = nP;
+    if (!pomos.length) {
+      let d0 = ini; faixas = plano.map((q, k) => { const f = { n: k + 1, de: d0, ate: d0 + q - 1, q, hora: '', feito: false }; d0 += q; return f; });
+    } else {
+      const feitos = pomos.filter((pm) => pm.feito && pm.fimMs).sort((a, b) => a.fimMs - b.fimMs);
+      /* sem histórico do leitor hoje (ex.: posição ajustada à mão): vale a página atual no último pomodoro feito */
+      const temHist = (pr.sessoes || []).some((h) => h && h.ini && ymd(new Date(h.ini)) === hojeCal());
+      const real = new Map(); let ant = ini - 1;
+      feitos.forEach((pm, j) => {
+        let at = paginaEm(pm.fimMs);
+        if (!temHist && j === feitos.length - 1) at = Math.min(fim, Math.max(ini - 1, Number(pr.max || 0)));
+        at = Math.max(ant, at);
+        real.set(pm, { de: ant + 1, ate: at }); ant = at;
+      });
+      const abertos = pomos.filter((pm) => !real.has(pm));
+      resto = Math.max(0, fim - ant); abertosN = abertos.length; reajustado = feitos.length > 0;
+      const cotas = repartir(resto, abertos.length || 1);
+      let d0 = ant + 1, j = 0;
+      faixas = pomos.map((pm, k) => {
+        const r = real.get(pm);
+        if (r) return { n: k + 1, de: r.de, ate: r.ate, q: Math.max(0, r.ate - r.de + 1), hora: horaDe(pm.ini), feito: true, real: true };
+        const q = cotas[j++] || 0; const f = { n: k + 1, de: d0, ate: d0 + q - 1, q, hora: horaDe(pm.ini), feito: false }; d0 += q; return f;
+      });
     }
-    if (!faixas) { let d0 = ini; faixas = repartir(meta, nP).map((q, k) => { const f = { n: k + 1, de: d0, ate: d0 + q - 1, q, hora: pomos[k] ? horaDe(pomos[k].ini) : '', feito: !!(pomos[k] && pomos[k].feito) }; d0 += q; return f; }); }
-    faixas = faixas.filter((f) => f.q > 0);
+    faixas = faixas.filter((f) => f.real || f.q > 0);
+    const porPom = abertosN ? Math.round(resto / abertosN) : 0;
     let esperado = null;
     if (pomos.length) {
       esperado = 0;
-      pomos.forEach((pm, k) => { const q = faixas[k] ? faixas[k].q : 0; if (pm.feito || agoraMin >= pm.fim) esperado += q; else if (agoraMin > pm.ini) esperado += q * (agoraMin - pm.ini) / (pm.fim - pm.ini); });
+      pomos.forEach((pm, k) => { const q = plano[k] || 0; if (pm.feito || agoraMin >= pm.fim) esperado += q; else if (agoraMin > pm.ini) esperado += q * (agoraMin - pm.ini) / (pm.fim - pm.ini); });
       esperado = Math.round(esperado);
     }
     let sit;
@@ -975,7 +1014,7 @@ html.dark .ap-status.ok { background: #EEF1F7; color: #0B0D13; }
     else sit = { cl: 'rit', txt: esperado ? 'No ritmo' : 'Começa às ' + horaDe(pomos[0].ini) };
     const eta = faltam && media ? faltam * media : 0;
     const fimPlano = pomos.length ? horaDe(pomos[pomos.length - 1].fim) : '';
-    return { ini, fim, meta, lidas, faltam, pct: meta ? lidas * 100 / meta : 0, media, eta, faixas, estimado: !pomos.length, esperado, sit, fimPlano, mapeado: ate && ate !== fim };
+    return { ini, fim, meta, lidas, faltam, pct: meta ? lidas * 100 / meta : 0, media, eta, faixas, estimado: !pomos.length, esperado, sit, fimPlano, mapeado: ate && ate !== fim, nPomos: nP, porPom, resto, abertosN, reajustado };
   }
 
   function painelHoje(ap, st, de, ate, feita) {
@@ -989,10 +1028,16 @@ html.dark .ap-status.ok { background: #EEF1F7; color: #0B0D13; }
     const tile = (r, val, sub, extra) => '<div class="ap-pl-t"><span>' + r + '</span><b>' + val + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + (extra || '') + '</div>';
     const rot = pr.max ? 'Continuar · pág. ' + (pr.atual || pr.max) : 'Começar leitura';
     const chips = x.faixas.map((f) => {
-      const feito = pr.max >= f.ate, vez = !feito && pr.max >= f.de - 1;
-      return '<span class="ap-pl-c' + (feito ? ' feito' : vez ? ' vez' : '') + '">' + f.n + 'º' + (f.hora ? ' · ' + f.hora : '') + ' · <b>pág. ' + f.de + '–' + f.ate + '</b>' + (feito ? ' ✓' : '') + '</span>';
+      const feito = f.real || pr.max >= f.ate, vez = !feito && pr.max >= f.de - 1;
+      /* (14/12) pomodoro já feito mostra o que você leu nele; os que faltam já vêm reajustados */
+      const pags = f.q > 0 ? 'pág. ' + f.de + (f.ate > f.de ? '–' + f.ate : '') : 'sem avanço';
+      return '<span class="ap-pl-c' + (feito ? ' feito' : vez ? ' vez' : '') + '"' + (f.real ? ' title="Páginas lidas neste pomodoro"' : '') + '>' + f.n + 'º' + (f.hora ? ' · ' + f.hora : '') + ' · <b>' + pags + '</b>' + (feito ? ' ✓' : '') + '</span>';
     }).join('');
-    const media = x.faixas.length ? Math.round(x.meta / x.faixas.length) : 0;
+    const media = x.porPom || (x.faixas.length ? Math.round(x.meta / x.faixas.length) : 0);
+    const rotPomo = x.estimado ? 'Por pomodoro (estimado pela sua média) · ~' + media + ' pág. cada'
+      : !x.reajustado ? 'Por pomodoro · dia todo dividido igualmente · ~' + media + ' pág. cada'
+      : x.abertosN ? 'Reajustado de onde você parou · faltam ' + x.resto + ' pág. em ' + x.abertosN + (x.abertosN === 1 ? ' pomodoro' : ' pomodoros') + ' · ~' + media + ' pág. cada'
+      : (x.resto ? 'Pomodoros do dia feitos · faltam ' + x.resto + ' pág.' : 'Pomodoros do dia feitos');
     return '<div class="ap-pl">' +
       '<div class="ap-pl-top"><span class="ap-pl-st ' + x.sit.cl + '">' + x.sit.txt + '</span>' +
         '<span class="ap-pl-faixa">Meta de hoje: <b>pág. ' + x.ini + ' a ' + x.fim + '</b>' + (x.mapeado ? ' do PDF' : '') + '</span>' +
@@ -1006,7 +1051,7 @@ html.dark .ap-status.ok { background: #EEF1F7; color: #0B0D13; }
         tile('Faltam', x.faltam + ' pág.', x.faltam ? 'para a meta' : 'meta cumprida') +
         tile('Previsão', x.faltam ? (x.eta ? '~' + fmtDur(x.eta) : '—') : 'concluída', x.faltam && x.eta ? 'termina ~' + horaDe(agoraMin + x.eta / 60000) + ' se ler direto' + (x.fimPlano ? ' · plano até ' + x.fimPlano : '') : '') +
       '</div>' +
-      (x.faixas.length > 1 || !x.estimado ? '<div class="ap-pl-pomo"><span class="ap-pl-pr">' + (x.estimado ? 'Por pomodoro (estimado pela sua média)' : 'Por pomodoro · agenda do Paizão') + ' · ~' + media + ' pág. cada</span><div class="ap-pl-cs">' + chips + '</div></div>' : '') +
+      (x.faixas.length > 1 || !x.estimado ? '<div class="ap-pl-pomo"><span class="ap-pl-pr">' + rotPomo + '</span><div class="ap-pl-cs">' + chips + '</div></div>' : '') +
       '<div class="ap-pl-rod"><span>Média <b>' + fmtPorPag(x.media) + '</b></span><span>Hoje <b>' + fmtDur(pr.tempoHoje) + '</b></span><span>Total nesta apostila <b>' + fmtDur(pr.tempoTotal) + '</b></span><span>PDF <b>pág. ' + (pr.atual || pr.max || 0) + ' de ' + (pr.total || '?') + '</b></span></div>' +
     '</div>';
   }
