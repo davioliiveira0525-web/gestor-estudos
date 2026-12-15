@@ -1,6 +1,6 @@
 /* Service worker do app de controle (só para /controle*). Permite instalar no Android.
    Rede primeiro: o controle precisa estar online; a cópia guardada só abre a tela se a rede falhar. */
-const CACHE = 'gec-controle-v1';
+const CACHE = 'gec-controle-v2';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', (e) => {

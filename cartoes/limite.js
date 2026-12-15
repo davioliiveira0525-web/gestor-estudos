@@ -199,6 +199,9 @@
     return c.ativo ? { ref: c.limite, alerta: c.aviso } : { ref: 60, alerta: 60 };
   };
 
+  /* (15/12/2026) o controle pelo celular lê daqui se o limite está ligado e os tempos (30 s / 45 s) */
+  window.FC_LIMITE_CFG = cfg;
+
   /* ---------- relógio ---------- */
   let disparadoPara = null; /* chave do cartão já derrubado, para não disparar duas vezes */
   function tique() {

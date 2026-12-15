@@ -6,6 +6,7 @@
   "start_url": "/controle.html",
   "scope": "/controle",
   "display": "standalone",
+  "display_override": ["fullscreen", "standalone"],
   "orientation": "any",
   "background_color": "#05060B",
   "theme_color": "#05060B",

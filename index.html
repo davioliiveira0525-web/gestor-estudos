@@ -29528,7 +29528,7 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
     if (viaDc) r.ultimoDc = Date.now();
     switch (m.t) {
       case 'ola': enviarPara(r, { t: 'ola-pc', nome: nomePC() }); enviarEstado(true, r); atualizarPainel(); return;
-      case 'ping': enviarPara(r, { t: 'pong', ts: m.ts, pausado: !!CFG.pausado }); if (m.rtt) r.rtt = m.rtt; return;
+      case 'ping': enviarPara(r, { t: 'pong', ts: m.ts, ag: Date.now(), pausado: !!CFG.pausado }); if (m.rtt) r.rtt = m.rtt; return;
       case 'tchau': fecharPeer(r); remotos.delete(r.id); atualizarPainel(); aviso('Controle remoto desconectado.'); return;
       case 'sinal': sinal(r, m); return;
     }
@@ -29623,6 +29623,19 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
       e.detalhado = !!(det && !det.classList.contains('hidden'));
       e.abas = det ? Array.from(det.querySelectorAll('.fc4-tab')).map((b) => ({ k: chaveAba(b), rot: String(b.textContent || '').trim(), on: e.detalhado && b.classList.contains('on') })).filter((a) => a.k) : [];
       e.rapido = !!$('fcFaceRapida');
+      /* (15/12/2026) relógios do cartão para o controle: o celular conta sozinho a partir destes horários do PC */
+      tentar(() => {
+        const S = (typeof FC_SESSAO !== 'undefined' && FC_SESSAO) ? FC_SESSAO : null;
+        if (!S) return;
+        const lc = typeof window.FC_LIMITE_CFG === 'function' ? (window.FC_LIMITE_CFG() || {}) : { ativo: true, aviso: 30, limite: 45 };
+        e.tm = {
+          s: Number(S.inicioTimestamp) || 0, c: Number(S.inicioCardTimestamp) || 0,
+          id: S.cardAtual ? String(S.cardAtual.id) : '',
+          lim: lc.ativo !== false, av: Number(lc.aviso) || 30, li: Number(lc.limite) || 45,
+          rest: txt('fcTempoRestanteEstimado'), med: txt('fcTempoMedioCard'),
+          bl: (S.numeroBloco || 1) + '/' + (S.totalBlocos || 1), dec: !!S.isModoDecoreba
+        };
+      });
       const pt = $('fcPainelTermos'), d = pt && pt.querySelector('details');
       e.glossario = !!(d && visivel(pt));
       e.glossarioAberto = !!(d && d.open);
@@ -29651,7 +29664,7 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
     const sig = JSON.stringify(e);
     if (!forcar && sig === ultimoSig && Date.now() - ultimoEnvio < 15000) return;
     ultimoSig = sig; ultimoEnvio = Date.now(); versao++;
-    const m = { t: 'estado', v: versao, e };
+    const m = { t: 'estado', v: versao, e, ag: Date.now() };
     if (so) { enviarPara(so, Object.assign({}, m)); return; }
     /* um único broadcast para quem não tem conexão direta; os diretos recebem pelo canal de dados */
     let algumSemDireto = false;
@@ -31184,7 +31197,7 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
 <!-- CENTRAL DO DIA (08/12/2026): entrada da Folha em Branco (Matéria do dia, Revisões, Acompanhamento) -->
 <script src="folha/central.js" defer></script>
 <!-- LIMITE DE TEMPO POR CARTÃO (09/12/2026; alerta obrigatório 10/12/2026): 45 s por cartão; alerta −15 s aos 30 s, fixo no relógio do cabeçalho; no fim, vai para Repetir -->
-<script src="cartoes/limite.js?v=20261210b" defer></script>
+<script src="cartoes/limite.js?v=20261215" defer></script>
 <!-- CELULAR NOVO (11/12/2026): abas Matérias · Questões · PDFs · Revisões · Cartões, cada uma com painel próprio; só no celular -->
 <script src="celular/celular.js?v=20261211" defer></script>
 </body>

@@ -14,155 +14,281 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 /* =====================================================================
-   CONTROLE REMOTO DO GESTOR DE ESTUDO (06/12/2026)
-   O conteúdo fica no monitor; aqui ficam só os botões.
+   CONTROLE REMOTO DO GESTOR DE ESTUDO — versão 2 (15/12/2026)
+   O conteúdo fica no monitor; aqui ficam os botões, os relógios e os alertas.
+   • Vertical e horizontal: a tela se reorganiza sozinha (classes .paisagem / .largo).
+   • Toques: o comando só sai quando o dedo é solto em cima do MESMO botão, sem arrastar;
+     botões recém-aparecidos ficam "travados" 0,32 s (evita responder duas vezes).
+   • Gesto de voltar bloqueado; sair e desconectar só segurando o botão.
+   • Relógios: sessão, cartão, contagem regressiva de 45 s e tempo restante do bloco.
+   • Alerta: 0–30 s normal · 30–45 s borda vermelha piscando · 45 s tela toda vermelha.
    Identidade: preto, vermelho (#F5222D) e azul (#3D7BFF).
    ===================================================================== */
 :root {
-  --bg: #05060B; --sup: #0C0E16; --sup2: #141824; --sup3: #1C2130; --borda: rgba(255, 255, 255, .08);
+  --bg: #05060B; --sup: #0B0D15; --sup2: #121622; --sup3: #1A1F2E; --borda: rgba(255, 255, 255, .08); --borda2: rgba(255, 255, 255, .14);
   --txt: #EEF1F7; --txt2: #A3AABB; --txt3: #6E768A;
-  --azul: #3D7BFF; --azul2: #7FA6FF; --verm: #F5222D; --verm2: #FF5C63; --ambar: #F5A524;
-  --raio: 16px; --mono: ui-monospace, 'SF Mono', 'Roboto Mono', monospace;
+  --azul: #3D7BFF; --azul2: #8FB2FF; --verm: #F5222D; --verm2: #FF5C63; --verm3: #B3121C; --ambar: #F5A524;
+  --raio: 18px; --mono: ui-monospace, 'SF Mono', 'Roboto Mono', monospace;
   --sa-t: env(safe-area-inset-top, 0px); --sa-b: env(safe-area-inset-bottom, 0px);
+  --sa-l: env(safe-area-inset-left, 0px); --sa-r: env(safe-area-inset-right, 0px);
+  --margem: 14px; /* faixa morta nas bordas: nenhum botão encosta na borda (gesto do sistema) */
+  --ease: cubic-bezier(.2, .8, .2, 1);
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; height: 100%; background: var(--bg); color: var(--txt); font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; -webkit-font-smoothing: antialiased; overscroll-behavior: none; }
-body { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--txt); font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; -webkit-font-smoothing: antialiased; overscroll-behavior: none; overflow: hidden; }
+body { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
 button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
-button:disabled { opacity: .32; cursor: default; }
+button:disabled { opacity: .3; cursor: default; }
+button:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; }
 [hidden] { display: none !important; }
-.tela { position: fixed; inset: 0; display: flex; flex-direction: column; padding-top: var(--sa-t); }
+svg { display: block; }
+.tela { position: fixed; inset: 0; }
 
-/* ---------- pareamento ---------- */
-#telaPar { align-items: center; justify-content: center; padding: calc(24px + var(--sa-t)) 22px calc(24px + var(--sa-b)); gap: 22px; text-align: center; overflow-y: auto; }
+/* ===================== PAREAMENTO ===================== */
+#telaPar { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; text-align: center; overflow-y: auto; touch-action: pan-y;
+  padding: calc(24px + var(--sa-t)) calc(22px + var(--sa-r)) calc(24px + var(--sa-b)) calc(22px + var(--sa-l)); }
 .marca { display: flex; flex-direction: column; align-items: center; gap: 12px; }
-.marca-ico { width: 72px; height: 72px; border-radius: 20px; background: var(--sup2); border: 1px solid var(--borda); display: grid; place-items: center; }
+.marca-ico { width: 72px; height: 72px; border-radius: 22px; background: var(--sup2); border: 1px solid var(--borda); display: grid; place-items: center; }
 .marca h1 { margin: 0; font-size: 24px; letter-spacing: -.01em; }
 .marca p { margin: 0; color: var(--txt2); font-size: 15px; line-height: 1.45; max-width: 340px; }
+.par-acao { display: flex; flex-direction: column; align-items: center; gap: 16px; }
 .cod { display: flex; gap: 8px; justify-content: center; }
-.cod input { width: 46px; height: 60px; border-radius: 12px; border: 1px solid var(--borda); background: var(--sup2); color: var(--txt); text-align: center; font: 700 28px var(--mono); caret-color: var(--azul); }
+.cod input { width: 46px; height: 60px; border-radius: 12px; border: 1px solid var(--borda); background: var(--sup2); color: var(--txt); text-align: center; font: 700 28px var(--mono); caret-color: var(--azul); touch-action: manipulation; }
 .cod input:focus { outline: 2px solid var(--azul); outline-offset: 1px; }
 .cod input:nth-child(3) { margin-right: 10px; }
-.btn-pri { height: 54px; padding: 0 28px; border-radius: 14px; background: var(--verm); color: #0B0D13; font-weight: 800; font-size: 16px; letter-spacing: .02em; min-width: 240px; }
+.btn-pri { height: 56px; padding: 0 28px; border-radius: 16px; background: var(--verm); color: #0B0D13; font-weight: 800; font-size: 16px; letter-spacing: .02em; min-width: 240px; }
 .msg { min-height: 22px; font-size: 14px; color: var(--txt2); max-width: 360px; line-height: 1.45; }
 .msg.erro { color: var(--verm2); }
-.dica { font-size: 13px; color: var(--txt3); max-width: 360px; line-height: 1.5; }
+.dica { font-size: 13px; color: var(--txt3); max-width: 380px; line-height: 1.5; }
 .dica b { color: var(--txt2); }
+@media (orientation: landscape) and (max-height: 560px) {
+  #telaPar { flex-direction: row; gap: 40px; }
+  #telaPar .marca { max-width: 300px; }
+}
 
-/* ---------- topo ---------- */
-.topo { display: flex; align-items: center; gap: 8px; padding: 8px 10px 6px; flex: none; }
-.estado { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1; padding: 8px 12px; border-radius: 999px; background: var(--sup); border: 1px solid var(--borda); font-size: 13px; color: var(--txt2); }
-.estado i { width: 9px; height: 9px; border-radius: 50%; background: #565E72; flex: none; }
+/* ===================== CONTROLE: ESTRUTURA ===================== */
+#telaCtl { display: grid; background: var(--bg); transition: background-color .25s;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-areas: "topo" "hud" "main" "abas";
+  padding: var(--sa-t) var(--sa-r) 0 var(--sa-l); }
+.topo { grid-area: topo; display: flex; align-items: center; gap: 8px; padding: 8px var(--margem) 4px; min-width: 0; }
+.hud { grid-area: hud; min-width: 0; }
+.paineis { grid-area: main; min-height: 0; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
+.abas { grid-area: abas; }
+
+/* --- paisagem (celular deitado): trilho de abas | relógios | conteúdo --- */
+body.paisagem #telaCtl {
+  grid-template-columns: auto minmax(184px, 24vw) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: "abas topo main" "abas hud main";
+  padding: var(--sa-t) var(--sa-r) var(--sa-b) var(--sa-l);
+}
+body.paisagem .topo { padding: 8px 6px 4px 10px; }
+/* --- tablet deitado: duas colunas de conteúdo --- */
+body.largo .paineis { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+body.largo #pCartao { border-right: 1px solid var(--borda); }
+body:not(.largo) .painel:not(.on) { display: none; }
+body.largo .painel.lado:not(.on) { display: none; }
+
+/* ===================== TOPO ===================== */
+.estado { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1; height: 40px; padding: 0 14px; border-radius: 999px; background: var(--sup); border: 1px solid var(--borda); font-size: 13px; color: var(--txt2); }
+.estado i { width: 9px; height: 9px; border-radius: 50%; background: #565E72; flex: none; transition: background .2s, box-shadow .2s; }
 .estado span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .estado.ok i { background: var(--azul); box-shadow: 0 0 0 4px rgba(61, 123, 255, .22); }
 .estado.alerta i { background: var(--ambar); }
 .estado.erro i { background: var(--verm); }
-.ico-btn { width: 42px; height: 42px; border-radius: 12px; background: var(--sup); border: 1px solid var(--borda); display: grid; place-items: center; flex: none; }
+.ico-btn { width: 44px; height: 44px; border-radius: 14px; background: var(--sup); border: 1px solid var(--borda); display: grid; place-items: center; flex: none; }
 .ico-btn svg { width: 20px; height: 20px; }
-.ctx { padding: 0 14px 6px; flex: none; min-height: 18px; display: flex; flex-direction: column; gap: 2px; }
-.ctx .l1 { font-size: 12px; color: var(--txt3); font-family: var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: .02em; }
-.ctx .l2 { font-size: 13px; color: var(--txt2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ctx .l2 b { color: var(--azul2); font-weight: 600; }
 
-/* ---------- painéis ---------- */
-.paineis { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr; }
-.painel { min-height: 0; overflow-y: auto; padding: 6px 12px 14px; display: flex; flex-direction: column; gap: 12px; }
-body:not(.largo) .painel:not(.on) { display: none; }
-body.largo .paineis { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 4px; }
-body.largo #pCartao { border-right: 1px solid var(--borda); }
-body.largo .painel.lado:not(.on) { display: none; }
-.rot { font: 600 11px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--txt3); margin: 4px 2px -4px; }
+/* ===================== RELÓGIOS (HUD) ===================== */
+.hud { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; padding: 6px var(--margem) 8px; }
+.cron { position: relative; width: 92px; height: 92px; flex: none; }
+.cron svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.cron .trilho { stroke: var(--sup3); }
+.cron .arco { stroke: var(--azul); transition: stroke-dashoffset .22s linear, stroke .2s; }
+.cron-n { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
+.cron-n b { font: 800 30px var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -.02em; transition: color .2s; }
+.cron-n span { margin-top: 4px; font-size: 10.5px; font-weight: 600; color: var(--txt3); letter-spacing: .04em; text-transform: uppercase; }
+.hud-dados { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; min-width: 0; }
+.dado { min-width: 0; padding: 7px 11px; border-radius: 12px; background: var(--sup); border: 1px solid var(--borda); }
+.dado span { display: block; font-size: 10.5px; font-weight: 600; color: var(--txt3); letter-spacing: .06em; text-transform: uppercase; }
+.dado b { display: block; margin-top: 2px; font: 700 17px var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dado small { display: block; margin-top: 1px; font-size: 11px; color: var(--txt3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hud-ctx { grid-column: 1 / -1; font-size: 12.5px; color: var(--txt2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 16px; }
+.hud-ctx b { color: var(--azul2); font-weight: 600; }
+body.paisagem .hud { grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: stretch; gap: 10px; padding: 4px 6px 10px 10px; overflow-y: auto; touch-action: pan-y; }
+body.paisagem .cron { width: min(124px, 100%); height: auto; aspect-ratio: 1; justify-self: center; }
+body.paisagem .cron-n b { font-size: 36px; }
+body.paisagem .hud-dados { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+body.paisagem .hud-ctx { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+/* fases do relógio */
+body.f-alerta .cron .arco, body.f-fim .cron .arco { stroke: var(--verm); }
+body.f-alerta .cron-n b { color: var(--verm2); }
+body.f-alerta .cron-n span { color: var(--verm2); }
+body.f-livre .cron .arco { stroke: #3A4256; }
+body.f-sem .cron .arco { stroke: transparent; }
+body.f-sem .cron-n b { color: var(--txt3); }
 
-/* ---------- abas de baixo ---------- */
-.abas { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 8px 10px calc(8px + var(--sa-b)); border-top: 1px solid var(--borda); background: var(--sup); }
+/* borda vermelha piscando (30–45 s) */
+#borda { position: fixed; inset: 0; pointer-events: none; z-index: 40; border-radius: 0; box-shadow: inset 0 0 0 7px var(--verm), inset 0 0 38px rgba(245, 34, 45, .55); opacity: 0; }
+body.f-alerta #borda { animation: piscaBorda 1s steps(1, end) infinite; }
+body.f-alerta.urgente #borda { animation-duration: .5s; }
+@keyframes piscaBorda { 0% { opacity: 1; } 50% { opacity: .15; } 100% { opacity: 1; } }
+
+/* 45 s: a tela inteira fica vermelha */
+body.f-fim #telaCtl, body.esgotado #telaCtl { background: var(--verm3); }
+body.esgotado .dado, body.esgotado .estado, body.esgotado .abas, body.esgotado .ico-btn { background: rgba(0, 0, 0, .28); border-color: rgba(255, 255, 255, .2); }
+body.esgotado .cron .trilho { stroke: rgba(0, 0, 0, .3); }
+body.esgotado .cron-n b, body.esgotado .cron-n span, body.esgotado .dado span, body.esgotado .dado small { color: #fff; }
+#fim { position: fixed; inset: 0; z-index: 45; pointer-events: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 24px;
+  background: var(--verm); color: #fff; opacity: 0; transition: opacity .18s; }
+#fim.on { opacity: .97; }
+#fim b { font: 800 clamp(30px, 9vw, 64px) system-ui, sans-serif; letter-spacing: .02em; }
+#fim span { font-size: 16px; font-weight: 600; opacity: .92; }
+
+/* ===================== ABAS ===================== */
+.abas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 8px var(--margem) calc(8px + var(--sa-b)); border-top: 1px solid var(--borda); background: var(--sup); }
 body.largo .abas { grid-template-columns: repeat(2, 1fr); }
 body.largo .abas [data-aba="cartao"] { display: none; }
-.abas button { height: 50px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 12px; font-weight: 600; color: var(--txt3); }
-.abas button svg { width: 20px; height: 20px; }
+.abas button { height: 54px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 12px; font-weight: 650; color: var(--txt3); transition: background .15s, color .15s; }
+.abas button svg { width: 21px; height: 21px; }
 .abas button.on { background: var(--sup3); color: var(--txt); }
 .abas button.on svg { color: var(--verm); }
+body.paisagem .abas { grid-template-columns: none; grid-auto-rows: 64px; align-content: center; width: 76px; padding: 10px 8px 10px max(8px, var(--margem)); border-top: 0; border-right: 1px solid var(--borda); }
 
-/* ---------- botões grandes ---------- */
-.b { position: relative; border-radius: var(--raio); background: var(--sup2); border: 1px solid var(--borda); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-weight: 700; transition: transform .08s, filter .08s; }
-.b:active:not(:disabled), .b.apertado { transform: scale(.97); filter: brightness(1.25); }
-.b small { font-weight: 500; font-size: 12px; opacity: .78; }
-.duplo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.triplo { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
-.gigante { height: clamp(150px, 34vh, 320px); font-size: clamp(22px, 6.4vw, 34px); letter-spacing: .04em; }
-.alto { height: clamp(96px, 17vh, 150px); font-size: 18px; }
-.medio { height: 56px; font-size: 15px; }
-.b-certo { background: linear-gradient(180deg, #2F6BEF, #1F4FC4); border-color: #4A86FF; color: #fff; }
-.b-errado { background: linear-gradient(180deg, #E21B27, #B5121C); border-color: #FF4A55; color: #fff; }
-.b-repetir { background: rgba(245, 34, 45, .16); border-color: rgba(245, 34, 45, .55); color: #FF8A90; }
+/* ===================== PAINÉIS ===================== */
+.painel { min-height: 0; min-width: 0; overflow-y: auto; touch-action: pan-y; padding: 4px var(--margem) 14px; display: flex; flex-direction: column; gap: 12px; animation: entra .2s var(--ease); }
+@keyframes entra { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+body.paisagem .painel { padding: 10px var(--margem) 12px 10px; }
+.rot { font: 600 11px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--txt3); margin: 4px 2px -4px; }
+
+/* cartão: zona principal (respostas) e zona secundária (seções, rolagem) */
+#pCartao { gap: 12px; }
+.c-pri { display: flex; flex-direction: column; gap: 10px; flex: 1 0 auto; min-height: 0; }
+.c-sec { display: flex; flex-direction: column; gap: 12px; flex: none; }
+.frente { font-size: 13px; color: var(--txt2); line-height: 1.45; padding: 0 2px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; flex: none; }
+.zona { display: grid; gap: 10px; flex: 1 0 auto; min-height: clamp(150px, 32vh, 340px); }
+.zona.dois { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.zona.tres { grid-template-columns: repeat(3, minmax(0, 1fr)); min-height: clamp(120px, 22vh, 220px); }
+.zona.um { grid-template-columns: 1fr; }
+body.paisagem:not(.largo) #pCartao.on { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); align-items: stretch; overflow: hidden; }
+body.paisagem:not(.largo) #pCartao .c-pri { min-height: 0; overflow-y: auto; touch-action: pan-y; }
+body.paisagem:not(.largo) #pCartao .zona { min-height: 0; flex: 1 1 0; }
+body.paisagem:not(.largo) .b.gig { font-size: clamp(19px, 3.3vw, 30px); letter-spacing: .03em; }
+body.paisagem:not(.largo) .zona.tres .b.alto { font-size: 16px; }
+/* colunas estreitas (celular deitado pequeno): Repetir/Difícil/Dominado empilhados e seções em uma coluna */
+.c-pri, .c-sec { container-type: inline-size; }
+@container (max-width: 340px) {
+  .c-pri .zona.tres { grid-template-columns: minmax(0, 1fr); grid-auto-rows: 1fr; }
+  .c-pri .zona.tres .b { flex-direction: row; gap: 10px; }
+  .c-sec .secoes { grid-template-columns: minmax(0, 1fr); }
+  .c-sec .sec { min-height: 50px; }
+  .c-sec .linha .pilula { padding: 0 6px; gap: 4px; font-size: 13px; }
+  .c-sec .linha .pilula svg { width: 16px; height: 16px; }
+}
+@container (max-width: 250px) { .c-sec .linha .pilula svg { display: none; } }
+body.paisagem:not(.largo) #pCartao .c-sec { min-height: 0; overflow-y: auto; touch-action: pan-y; padding-bottom: 6px; }
+
+/* botões grandes */
+.b { position: relative; min-width: 0; overflow: hidden; text-align: center; border-radius: var(--raio); background: var(--sup2); border: 1px solid var(--borda); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-weight: 750;
+  transition: transform .09s var(--ease), filter .09s, box-shadow .15s; }
+.b.apertado:not(:disabled) { transform: scale(.965); filter: brightness(1.22); }
+.b small { font-weight: 500; font-size: 12.5px; opacity: .8; }
+.b svg { width: 26px; height: 26px; }
+.b.gig { font-size: clamp(22px, 6vw, 34px); letter-spacing: .05em; }
+.b.alto { font-size: 18px; }
+.b.medio { height: 56px; font-size: 15px; }
+.b-certo, .b-virar { background: linear-gradient(180deg, #2F6BEF, #1C4AB8); border-color: #4A86FF; color: #fff; box-shadow: 0 10px 26px -14px rgba(61, 123, 255, .9); }
+.b-errado { background: linear-gradient(180deg, #E8202C, #B3121C); border-color: #FF4A55; color: #fff; box-shadow: 0 10px 26px -14px rgba(245, 34, 45, .9); }
+.b-repetir { background: rgba(245, 34, 45, .16); border-color: rgba(245, 34, 45, .6); color: #FF9095; }
 .b-dificil { background: rgba(245, 165, 36, .14); border-color: rgba(245, 165, 36, .55); color: #FFC867; }
-.b-dominado { background: rgba(61, 123, 255, .18); border-color: rgba(61, 123, 255, .6); color: #A9C3FF; }
-.b-virar { background: linear-gradient(180deg, #2F6BEF, #1F4FC4); border-color: #4A86FF; color: #fff; }
-.linha { display: flex; gap: 8px; flex-wrap: wrap; }
-.linha > .b { flex: 1 1 0; min-width: 0; }
-.pilula { height: 46px; padding: 0 12px; border-radius: 12px; background: var(--sup2); border: 1px solid var(--borda); font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 6px; }
-.pilula:active:not(:disabled) { filter: brightness(1.3); }
+.b-dominado { background: rgba(61, 123, 255, .18); border-color: rgba(61, 123, 255, .6); color: #B4CBFF; }
+.b .tecla { position: absolute; top: 8px; right: 10px; font: 600 11px var(--mono); opacity: .55; }
+.linha { display: flex; gap: 8px; }
+.linha > * { flex: 1 1 0; min-width: 0; }
+.pilula { min-height: 50px; padding: 0 12px; border-radius: 14px; background: var(--sup2); border: 1px solid var(--borda); font-size: 14px; font-weight: 650; display: flex; align-items: center; justify-content: center; gap: 8px; text-align: center; line-height: 1.2;
+  transition: transform .09s var(--ease), filter .09s; }
+.pilula svg { width: 18px; height: 18px; flex: none; }
+.pilula.apertado:not(:disabled), .sec.apertado:not(:disabled), .alt.apertado:not(:disabled), .abas button.apertado { filter: brightness(1.3); transform: scale(.98); }
 
 /* seções do verso */
-.secoes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-.sec { min-height: 58px; padding: 8px 12px; border-radius: 14px; background: var(--sup2); border: 1px solid var(--borda); display: flex; align-items: center; gap: 10px; text-align: left; font-size: 15px; font-weight: 650; }
+.secoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.sec { min-height: 56px; padding: 8px 12px; border-radius: 14px; background: var(--sup2); border: 1px solid var(--borda); display: flex; align-items: center; gap: 10px; text-align: left; font-size: 14.5px; font-weight: 650; line-height: 1.2; transition: transform .09s var(--ease), filter .09s, background .15s; }
 .sec svg { width: 20px; height: 20px; flex: none; color: var(--txt3); }
 .sec.prio { border-color: rgba(245, 34, 45, .38); }
 .sec.prio svg { color: var(--verm2); }
 .sec.on { background: rgba(61, 123, 255, .2); border-color: var(--azul); }
 .sec.on svg { color: var(--azul2); }
-.sec:active:not(:disabled) { filter: brightness(1.3); }
 
-/* alternativas (lacunas / seleção) */
+/* alternativas */
 .alts { display: flex; flex-direction: column; gap: 8px; }
-.alt { min-height: 54px; padding: 10px 14px; border-radius: 14px; background: var(--sup2); border: 1px solid var(--borda); display: flex; align-items: center; gap: 12px; text-align: left; font-size: 15px; line-height: 1.35; }
-.alt .n { flex: none; width: 28px; height: 28px; border-radius: 8px; background: var(--sup3); display: grid; place-items: center; font: 700 13px var(--mono); }
+.alt { min-height: 56px; padding: 10px 14px; border-radius: 14px; background: var(--sup2); border: 1px solid var(--borda); display: flex; align-items: center; gap: 12px; text-align: left; font-size: 15px; line-height: 1.35; transition: transform .09s var(--ease), filter .09s; }
+.alt .n { flex: none; width: 30px; height: 30px; border-radius: 9px; background: var(--sup3); display: grid; place-items: center; font: 700 13px var(--mono); }
 .alt.m { border-color: var(--azul); background: rgba(61, 123, 255, .16); }
 .alt.m .n { background: var(--azul); color: #fff; }
 
-/* touchpad de rolagem */
+/* área de rolagem (touchpad) */
 .pad-area { display: flex; gap: 8px; }
-.pad { flex: 1; min-height: 150px; border-radius: var(--raio); border: 1px dashed rgba(255, 255, 255, .16); background: repeating-linear-gradient(180deg, transparent 0 22px, rgba(255, 255, 255, .025) 22px 23px), var(--sup); touch-action: none; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 6px; color: var(--txt3); font-size: 13px; text-align: center; padding: 10px; }
+.pad { flex: 1; min-height: 132px; border-radius: var(--raio); border: 1px dashed rgba(255, 255, 255, .16); background: repeating-linear-gradient(180deg, transparent 0 22px, rgba(255, 255, 255, .025) 22px 23px), var(--sup); touch-action: none; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 6px; color: var(--txt3); font-size: 13px; text-align: center; padding: 10px; }
 .pad.ativo { border-color: var(--azul); color: var(--azul2); background: repeating-linear-gradient(180deg, transparent 0 22px, rgba(61, 123, 255, .06) 22px 23px), var(--sup); }
 .pad svg { width: 26px; height: 26px; }
-.pad-btns { display: flex; flex-direction: column; gap: 8px; width: 64px; }
-.pad-btns .b { flex: 1; font-size: 20px; }
-#pCartao .pad { min-height: clamp(130px, 22vh, 220px); }
+.pad-btns { display: flex; flex-direction: column; gap: 8px; width: 66px; }
+.pad-btns .b { flex: 1; min-height: 48px; font-size: 13px; }
+.pad-btns .b svg { width: 22px; height: 22px; }
 
 /* direcional */
-.dpad { position: relative; width: min(78vw, 300px); aspect-ratio: 1; margin: 4px auto 0; }
-.dpad .b { position: absolute; width: 33.4%; height: 33.4%; font-size: 26px; border-radius: 18px; }
+.nav-grade { display: flex; flex-direction: column; gap: 12px; }
+.dpad { position: relative; width: min(76vw, 300px); aspect-ratio: 1; margin: 4px auto 0; flex: none; }
+.dpad .b { position: absolute; width: 33.4%; height: 33.4%; border-radius: 20px; }
+.dpad .b svg { width: 30px; height: 30px; }
 .dpad [data-a="cima"] { left: 33.3%; top: 0; }
 .dpad [data-a="baixo"] { left: 33.3%; bottom: 0; }
 .dpad [data-a="esq"] { left: 0; top: 33.3%; }
 .dpad [data-a="dir"] { right: 0; top: 33.3%; }
 .dpad [data-a="confirmar"] { left: 33.3%; top: 33.3%; border-radius: 50%; background: var(--azul); border-color: #6F9CFF; color: #fff; font-size: 16px; letter-spacing: .06em; }
-body.largo .dpad { width: min(40vw, 290px); }
-
+.nav-lado { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.triplo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+body.paisagem:not(.largo) #pNav .nav-grade { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 16px; }
+body.paisagem:not(.largo) #pNav .dpad { width: min(48vh, 250px); margin: 0; }
+body.largo .dpad { width: min(34vw, 290px); }
 .areas { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
 .areas .pilula.on { background: rgba(245, 34, 45, .16); border-color: rgba(245, 34, 45, .6); color: #FFB3B7; }
-.vazio { padding: 26px 18px; border-radius: var(--raio); border: 1px dashed rgba(255, 255, 255, .14); text-align: center; display: flex; flex-direction: column; gap: 10px; align-items: center; color: var(--txt2); font-size: 14px; line-height: 1.5; }
+.vazio { padding: 26px 18px; border-radius: var(--raio); border: 1px dashed rgba(255, 255, 255, .14); text-align: center; display: flex; flex-direction: column; gap: 10px; align-items: center; justify-content: center; color: var(--txt2); font-size: 14px; line-height: 1.5; flex: 1; }
 .vazio b { color: var(--txt); font-size: 16px; }
-.frente { font-size: 13px; color: var(--txt3); line-height: 1.45; padding: 0 2px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
 /* mais */
-.grade { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-.opcao { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--sup2); border: 1px solid var(--borda); font-size: 15px; }
-.opcao small { display: block; color: var(--txt3); font-size: 12px; margin-top: 2px; }
-.chave { min-width: 86px; height: 36px; border-radius: 999px; border: 1px solid var(--borda); background: var(--sup3); color: var(--txt2); font-weight: 600; font-size: 13px; }
+.grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+body.paisagem:not(.largo) #pMais .grade { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.opcao { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--sup2); border: 1px solid var(--borda); font-size: 15px; flex-wrap: wrap; }
+.opcao > span { flex: 1 1 180px; min-width: 0; }
+.opcao small { display: block; color: var(--txt3); font-size: 12px; margin-top: 2px; line-height: 1.4; }
+.chave { min-width: 92px; height: 40px; border-radius: 999px; border: 1px solid var(--borda); background: var(--sup3); color: var(--txt2); font-weight: 650; font-size: 13px; }
 .chave.on { background: var(--azul); border-color: var(--azul); color: #fff; }
-.seg { display: flex; gap: 4px; background: var(--sup3); border-radius: 999px; padding: 3px; }
-.seg button { height: 30px; padding: 0 12px; border-radius: 999px; font-size: 13px; color: var(--txt2); font-weight: 600; }
+.seg { display: flex; flex-wrap: wrap; gap: 4px; background: var(--sup3); border-radius: 14px; padding: 3px; }
+.seg button { min-height: 38px; padding: 0 12px; border-radius: 11px; font-size: 13px; color: var(--txt2); font-weight: 650; flex: 1 0 auto; }
 .seg button.on { background: var(--azul); color: #fff; }
+.segurar { position: relative; overflow: hidden; }
+.segurar::before { content: ''; position: absolute; inset: 0; background: rgba(245, 34, 45, .35); transform: scaleX(0); transform-origin: left; }
+.segurar.enchendo::before { transform: scaleX(1); transition: transform .9s linear; }
+.segurar > * { position: relative; }
 .perigo { color: var(--verm2); border-color: rgba(245, 34, 45, .45); }
-.perigo.conf { background: var(--verm); color: #0B0D13; }
+details.ajuda { border-radius: 14px; background: var(--sup2); border: 1px solid var(--borda); padding: 0 14px; font-size: 14px; color: var(--txt2); line-height: 1.55; }
+details.ajuda summary { min-height: 52px; display: flex; align-items: center; font-weight: 650; color: var(--txt); cursor: pointer; list-style: none; }
+details.ajuda summary::-webkit-details-marker { display: none; }
+details.ajuda ol { margin: 0 0 14px; padding-left: 20px; }
+details.ajuda li { margin: 4px 0; }
+details.ajuda b { color: var(--txt); }
 
-#aviso { position: fixed; left: 50%; bottom: calc(86px + var(--sa-b)); transform: translateX(-50%) translateY(10px); background: #1C2130; border: 1px solid var(--borda); color: var(--txt); padding: 10px 16px; border-radius: 12px; font-size: 14px; max-width: calc(100vw - 32px); text-align: center; opacity: 0; transition: opacity .18s, transform .18s; pointer-events: none; z-index: 10; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); }
+#aviso { position: fixed; left: 50%; bottom: calc(92px + var(--sa-b)); transform: translateX(-50%) translateY(10px); background: #1C2130; border: 1px solid var(--borda2); color: var(--txt); padding: 11px 16px; border-radius: 14px; font-size: 14px; max-width: calc(100vw - 32px); text-align: center; opacity: 0; transition: opacity .18s, transform .18s var(--ease); pointer-events: none; z-index: 60; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); }
 #aviso.on { opacity: 1; transform: translateX(-50%); }
-@media (prefers-reduced-motion: reduce) { .b, #aviso { transition: none; } }
-@media (max-height: 640px) { .gigante { height: clamp(120px, 30vh, 240px); } .dpad { width: min(64vw, 240px); } }
+body.paisagem #aviso { bottom: calc(18px + var(--sa-b)); }
+@media (prefers-reduced-motion: reduce) { .b, .pilula, .sec, .alt, #aviso, .painel, .cron .arco { transition: none; animation: none; } }
+@media (max-height: 700px) { body:not(.paisagem) .cron { width: 78px; height: 78px; } body:not(.paisagem) .cron-n b { font-size: 25px; } body:not(.paisagem) .dado { padding: 5px 10px; } body:not(.paisagem) .dado b { font-size: 15px; } }
+@media (max-height: 400px) { body.paisagem .dado { padding: 6px 8px; } body.paisagem .dado b { font-size: 15px; } body.paisagem .cron { width: 96px; } body.paisagem .cron-n b { font-size: 28px; } body.paisagem .abas { grid-auto-rows: 56px; } }
 </style>
 </head>
-<body>
+<body class="f-sem">
 
 <!-- ===================== PAREAMENTO ===================== -->
 <section id="telaPar" class="tela" hidden>
@@ -173,43 +299,62 @@ body.largo .dpad { width: min(40vw, 290px); }
     <h1>Controle do Gestor de Estudo</h1>
     <p>O conteúdo fica no monitor do computador; este aparelho vira o seu controle remoto.</p>
   </div>
-  <div class="cod" id="codBox" role="group" aria-label="Código de pareamento de 6 dígitos">
-    <input inputmode="numeric" maxlength="1" aria-label="Dígito 1" autocomplete="one-time-code">
-    <input inputmode="numeric" maxlength="1" aria-label="Dígito 2">
-    <input inputmode="numeric" maxlength="1" aria-label="Dígito 3">
-    <input inputmode="numeric" maxlength="1" aria-label="Dígito 4">
-    <input inputmode="numeric" maxlength="1" aria-label="Dígito 5">
-    <input inputmode="numeric" maxlength="1" aria-label="Dígito 6">
+  <div class="par-acao">
+    <div class="cod" id="codBox" role="group" aria-label="Código de pareamento de 6 dígitos">
+      <input inputmode="numeric" maxlength="1" aria-label="Dígito 1" autocomplete="one-time-code">
+      <input inputmode="numeric" maxlength="1" aria-label="Dígito 2">
+      <input inputmode="numeric" maxlength="1" aria-label="Dígito 3">
+      <input inputmode="numeric" maxlength="1" aria-label="Dígito 4">
+      <input inputmode="numeric" maxlength="1" aria-label="Dígito 5">
+      <input inputmode="numeric" maxlength="1" aria-label="Dígito 6">
+    </div>
+    <button type="button" class="btn-pri" id="btnParear">Conectar</button>
+    <div class="msg" id="msgPar" role="status"></div>
+    <div class="dica">No computador, abra a plataforma e vá em <b>Ajustes › Controle pelo celular ou tablet</b>. Aponte a câmera para o QR code — ou digite aqui o código de 6 dígitos.</div>
   </div>
-  <button type="button" class="btn-pri" id="btnParear">Conectar</button>
-  <div class="msg" id="msgPar" role="status"></div>
-  <div class="dica">No computador, abra a plataforma e vá em <b>Ajustes › Controle pelo celular ou tablet</b>. Aponte a câmera para o QR code — ou digite aqui o código de 6 dígitos.</div>
 </section>
 
 <!-- ===================== CONTROLE ===================== -->
 <section id="telaCtl" class="tela" hidden>
   <header class="topo">
     <div class="estado" id="estado" role="status"><i></i><span id="estadoTxt">Conectando…</span></div>
-    <button type="button" class="ico-btn" id="btnTela" aria-label="Tela cheia neste aparelho">
+    <button type="button" class="ico-btn" data-ui="tela" aria-label="Tela cheia neste aparelho">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
     </button>
   </header>
-  <div class="ctx"><div class="l1" id="ctx1"></div><div class="l2" id="ctx2"></div></div>
+
+  <!-- relógios: sempre visíveis -->
+  <div class="hud" id="hud" role="timer" aria-label="Tempo do cartão e da sessão">
+    <div class="cron" aria-hidden="true">
+      <svg viewBox="0 0 100 100"><circle class="trilho" cx="50" cy="50" r="44" fill="none" stroke-width="8"/><circle class="arco" id="hArco" cx="50" cy="50" r="44" fill="none" stroke-width="8" stroke-linecap="round" stroke-dasharray="276.46" stroke-dashoffset="0"/></svg>
+      <div class="cron-n"><b id="hNum">—</b><span id="hNumRot">sem cartão</span></div>
+    </div>
+    <div class="hud-dados">
+      <div class="dado"><span>Cartão</span><b id="hCar">—</b></div>
+      <div class="dado"><span>Sessão</span><b id="hSes">—</b></div>
+      <div class="dado"><span>Falta no bloco</span><b id="hEtapa">—</b><small id="hEtapaSub"></small></div>
+      <div class="dado"><span>Média</span><b id="hMed">—</b><small id="hMedSub"></small></div>
+    </div>
+    <div class="hud-ctx" id="hCtx"></div>
+  </div>
 
   <main class="paineis">
     <!-- CARTÃO -->
     <section class="painel on" id="pCartao" aria-label="Cartão">
-      <div id="cDin" style="display:flex;flex-direction:column;gap:12px"></div>
-      <div id="cPad" hidden>
-        <div class="rot">Mover pelo cartão</div>
-        <div class="pad-area" style="margin-top:10px">
-          <div class="pad" data-pad="1" aria-label="Área de rolagem: arraste para rolar o cartão no computador">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M7 8l5-5 5 5M7 16l5 5 5-5"/></svg>
-            Arraste para rolar
-          </div>
-          <div class="pad-btns">
-            <button type="button" class="b" data-a="rolar_cima" data-rep="1" aria-label="Rolar uma tela para cima">▲</button>
-            <button type="button" class="b" data-a="rolar_baixo" data-rep="1" aria-label="Rolar uma tela para baixo">▼</button>
+      <div class="c-pri" id="cPri"></div>
+      <div class="c-sec">
+        <div id="cSec" style="display:flex;flex-direction:column;gap:12px"></div>
+        <div id="cPad" hidden>
+          <div class="rot">Mover pelo cartão</div>
+          <div class="pad-area" style="margin-top:10px">
+            <div class="pad" data-pad="1" aria-label="Área de rolagem: arraste para rolar o cartão no computador">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M7 8l5-5 5 5M7 16l5 5 5-5"/></svg>
+              Arraste para rolar
+            </div>
+            <div class="pad-btns">
+              <button type="button" class="b" data-a="rolar_cima" data-rep="1" aria-label="Rolar uma tela para cima"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg></button>
+              <button type="button" class="b" data-a="rolar_baixo" data-rep="1" aria-label="Rolar uma tela para baixo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+            </div>
           </div>
         </div>
       </div>
@@ -217,27 +362,31 @@ body.largo .dpad { width: min(40vw, 290px); }
 
     <!-- NAVEGAR -->
     <section class="painel lado" id="pNav" aria-label="Navegar">
-      <div class="dpad">
-        <button type="button" class="b" data-a="cima" data-rep="1" aria-label="Subir">▲</button>
-        <button type="button" class="b" data-a="esq" data-rep="1" aria-label="Esquerda">◀</button>
-        <button type="button" class="b" data-a="confirmar" aria-label="Confirmar / clicar">OK</button>
-        <button type="button" class="b" data-a="dir" data-rep="1" aria-label="Direita">▶</button>
-        <button type="button" class="b" data-a="baixo" data-rep="1" aria-label="Descer">▼</button>
-      </div>
-      <div class="triplo">
-        <button type="button" class="b medio" data-a="voltar">Voltar</button>
-        <button type="button" class="b medio" data-a="subaba_ant">◂ Sub-aba</button>
-        <button type="button" class="b medio" data-a="subaba_prox">Sub-aba ▸</button>
-      </div>
-      <div class="pad-area">
-        <div class="pad" data-pad="1" style="min-height:120px" aria-label="Área de rolagem: arraste para rolar a página no computador">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M7 8l5-5 5 5M7 16l5 5 5-5"/></svg>
-          Arraste para rolar a página
+      <div class="nav-grade">
+        <div class="dpad">
+          <button type="button" class="b" data-a="cima" data-rep="1" aria-label="Subir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg></button>
+          <button type="button" class="b" data-a="esq" data-rep="1" aria-label="Esquerda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg></button>
+          <button type="button" class="b" data-a="confirmar" aria-label="Confirmar / clicar">OK</button>
+          <button type="button" class="b" data-a="dir" data-rep="1" aria-label="Direita"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button>
+          <button type="button" class="b" data-a="baixo" data-rep="1" aria-label="Descer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
         </div>
-        <div class="pad-btns">
-          <button type="button" class="b" data-a="rolar_cima" data-rep="1" aria-label="Rolar uma tela para cima">▲</button>
-          <button type="button" class="b" data-a="topo" aria-label="Topo da página" style="font-size:13px">Topo</button>
-          <button type="button" class="b" data-a="rolar_baixo" data-rep="1" aria-label="Rolar uma tela para baixo">▼</button>
+        <div class="nav-lado">
+          <div class="triplo">
+            <button type="button" class="b medio" data-a="voltar">Voltar</button>
+            <button type="button" class="b medio" data-a="subaba_ant">Sub-aba ‹</button>
+            <button type="button" class="b medio" data-a="subaba_prox">Sub-aba ›</button>
+          </div>
+          <div class="pad-area">
+            <div class="pad" data-pad="1" style="min-height:120px" aria-label="Área de rolagem: arraste para rolar a página no computador">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M7 8l5-5 5 5M7 16l5 5 5-5"/></svg>
+              Arraste para rolar a página
+            </div>
+            <div class="pad-btns">
+              <button type="button" class="b" data-a="rolar_cima" data-rep="1" aria-label="Rolar uma tela para cima"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg></button>
+              <button type="button" class="b" data-a="topo" aria-label="Topo da página">Topo</button>
+              <button type="button" class="b" data-a="rolar_baixo" data-rep="1" aria-label="Rolar uma tela para baixo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+            </div>
+          </div>
         </div>
       </div>
       <div class="rot">Ir para</div>
@@ -250,25 +399,52 @@ body.largo .dpad { width: min(40vw, 290px); }
       <div class="grade">
         <button type="button" class="pilula" data-a="letra_menos" data-rep="1">A− Letra menor</button>
         <button type="button" class="pilula" data-a="letra_mais" data-rep="1">A+ Letra maior</button>
-        <button type="button" class="pilula" data-a="desfazer">↶ Desfazer resposta</button>
-        <button type="button" class="pilula" data-a="info">ⓘ Info do cartão</button>
-        <button type="button" class="pilula" data-a="verso_completo">⇄ Verso rápido/completo</button>
-        <button type="button" class="pilula" data-a="tela_cheia">⛶ Tela cheia (PC)</button>
+        <button type="button" class="pilula" data-a="desfazer">Desfazer resposta</button>
+        <button type="button" class="pilula" data-a="info">Info do cartão</button>
+        <button type="button" class="pilula" data-a="verso_completo">Verso rápido/completo</button>
+        <button type="button" class="pilula" data-a="tela_cheia">Tela cheia no PC</button>
       </div>
       <div class="rot">Plataforma</div>
       <div class="grade">
-        <button type="button" class="pilula" data-a="area_ant">◂ Área anterior</button>
-        <button type="button" class="pilula" data-a="area_prox">Próxima área ▸</button>
+        <button type="button" class="pilula" data-a="area_ant">‹ Área anterior</button>
+        <button type="button" class="pilula" data-a="area_prox">Próxima área ›</button>
         <button type="button" class="pilula" data-a="hoje">Ir para Hoje</button>
-        <button type="button" class="pilula" data-a="tema">◐ Tema claro/escuro</button>
+        <button type="button" class="pilula" data-a="tema">Tema claro/escuro</button>
       </div>
+
+      <div class="rot">Alertas de tempo (45 s por cartão)</div>
+      <div class="opcao"><span>Vibrar nos alertas<small>1ª vibração aos 30 s, contagem nos últimos 15 s e vibração forte aos 45 s</small></span><button type="button" class="chave" data-op="vibAlerta"></button></div>
+      <div class="opcao"><span>Durante a contagem<small>Vibrações entre 30 s e 45 s</small></span>
+        <div class="seg" data-grupo="vibCont"><button type="button" data-val="nao">Nenhuma</button><button type="button" data-val="5">A cada 5 s</button><button type="button" data-val="fim">Últimos 5 s</button><button type="button" data-val="1">Cada segundo</button></div></div>
+      <div class="opcao"><span>Intensidade<small>A vibração forte dura mais</small></span>
+        <div class="seg" data-grupo="vibForca"><button type="button" data-val="suave">Suave</button><button type="button" data-val="forte">Forte</button></div></div>
+      <button type="button" class="pilula" data-ui="testar">Testar os alertas (15 s)</button>
+
+      <div class="rot">Proteção contra toques</div>
+      <div class="opcao"><span>Bloquear o gesto de voltar<small>Arrastar da borda ou voltar não fecha o controle</small></span><button type="button" class="chave" data-op="guarda"></button></div>
+      <div class="opcao"><span>Tela cheia automática<small>Esconde as barras do sistema ao primeiro toque</small></span><button type="button" class="chave" data-op="cheia"></button></div>
+      <div class="opcao"><span>Orientação<small>Travar só funciona com tela cheia</small></span>
+        <div class="seg" data-grupo="orient"><button type="button" data-val="auto">Automática</button><button type="button" data-val="retrato">Em pé</button><button type="button" data-val="paisagem">Deitada</button></div></div>
+      <details class="ajuda">
+        <summary>Fixar o controle na tela (Android)</summary>
+        <ol>
+          <li>Ative uma vez: <b>Configurações › Segurança › Fixação de app</b>. No Samsung: <b>Configurações › Segurança e privacidade › Outras configurações de segurança › Fixar janelas</b>.</li>
+          <li>Abra o controle e toque no botão de <b>apps recentes</b> (ou deslize de baixo para cima e pare).</li>
+          <li>Toque no ícone do Controle no topo do cartão e escolha <b>Fixar</b>.</li>
+          <li>Para soltar: segure <b>Voltar + Recentes</b> juntos (ou deslize para cima e segure).</li>
+        </ol>
+      </details>
+
       <div class="rot">Este aparelho</div>
-      <div class="opcao"><span>Vibrar ao tocar<small>Confirmação no aparelho a cada botão</small></span><button type="button" class="chave" data-op="vibrar"></button></div>
+      <div class="opcao"><span>Vibrar ao tocar<small>Confirmação a cada botão</small></span><button type="button" class="chave" data-op="vibrar"></button></div>
       <div class="opcao"><span>Manter a tela ligada<small>A tela não apaga enquanto o controle está aberto</small></span><button type="button" class="chave" data-op="acesa"></button></div>
       <div class="opcao"><span>Rolagem pelo toque<small>Quanto a página anda no PC a cada arraste</small></span>
-        <div class="seg" id="segSens"><button type="button" data-sens="1.4">Suave</button><button type="button" data-sens="2.4">Média</button><button type="button" data-sens="3.8">Rápida</button></div></div>
-      <button type="button" class="pilula perigo" id="btnEsquecer">Desconectar deste computador</button>
-      <div class="dica" style="padding:0 4px">Dica: no Chrome do Android, toque em <b>⋮ › Instalar app</b> para ter o controle com ícone próprio na tela inicial.</div>
+        <div class="seg" data-grupo="sens"><button type="button" data-val="1.4">Suave</button><button type="button" data-val="2.4">Média</button><button type="button" data-val="3.8">Rápida</button></div></div>
+      <div class="linha">
+        <button type="button" class="pilula perigo segurar" data-segurar="esquecer"><span>Segure para desconectar</span></button>
+        <button type="button" class="pilula perigo segurar" data-segurar="sair"><span>Segure para sair</span></button>
+      </div>
+      <div class="dica" style="padding:0 4px">Dica: no Chrome do Android, toque em <b>⋮ › Instalar app</b> para ter o controle com ícone próprio, em tela cheia.</div>
     </section>
   </main>
 
@@ -279,6 +455,8 @@ body.largo .dpad { width: min(40vw, 290px); }
   </nav>
 </section>
 
+<div id="borda" aria-hidden="true"></div>
+<div id="fim" aria-hidden="true"><b>TEMPO ESGOTADO</b><span id="fimSub">45 s · o cartão vai para Repetir</span></div>
 <div id="aviso" role="status" aria-live="polite"></div>
 
 <script>
@@ -294,16 +472,23 @@ body.largo .dpad { width: min(40vw, 290px); }
 
   /* ---------------- configuração deste aparelho ---------------- */
   function ler() { try { const s = JSON.parse(localStorage.getItem(CH) || 'null'); return s && typeof s === 'object' ? s : {}; } catch (e) { return {}; } }
-  const CFG = Object.assign({ vibrar: true, acesa: true, sens: 2.4 }, ler());
+  const CFG = Object.assign({ vibrar: true, acesa: true, sens: 2.4, vibAlerta: true, vibCont: '5', vibForca: 'forte', guarda: true, cheia: true, orient: 'auto' }, ler());
   if (!CFG.rid) CFG.rid = 'r' + Math.random().toString(36).slice(2, 10);
   const salvar = () => { try { localStorage.setItem(CH, JSON.stringify(CFG)); } catch (e) { /* sem armazenamento */ } };
   salvar();
   const ua = navigator.userAgent || '';
   const NOME = /Android/i.test(ua) ? (/Mobile/i.test(ua) ? 'Celular Android' : 'Tablet Android') : /iPad/i.test(ua) ? 'iPad' : /iPhone/i.test(ua) ? 'iPhone' : 'Navegador';
+  const registro = []; /* últimos comandos enviados (conferência) */
 
   let avisoT = 0;
   function aviso(msg) { const a = $('aviso'); a.textContent = msg; a.classList.add('on'); clearTimeout(avisoT); avisoT = setTimeout(() => a.classList.remove('on'), 2600); }
   function vibrar(ms) { if (CFG.vibrar && navigator.vibrate) tentar(() => navigator.vibrate(ms || 12)); }
+  function vibrarAlerta(padrao) {
+    if (!CFG.vibAlerta || !navigator.vibrate || document.hidden) return;
+    const k = CFG.vibForca === 'suave' ? 0.55 : 1;
+    tentar(() => navigator.vibrate(padrao.map((v, i) => (i % 2 ? v : Math.max(25, Math.round(v * k))))));
+  }
+  const VIB = { inicio: [260, 110, 260], tique: [70], tiqueFinal: [110], fim: [650, 140, 650, 140, 1000] };
 
   /* ---------------- Supabase ---------------- */
   let sb = null;
@@ -370,13 +555,13 @@ body.largo .dpad { width: min(40vw, 290px); }
     ch.subscribe((st) => {
       if (canalPar !== ch) return;
       if (st === 'SUBSCRIBED') {
-        const enviar = () => {
+        const enviarP = () => {
           if (canalPar !== ch) return;
           if (++n > 12) { msgPar('Não encontrei esse código. Confira o número na tela do computador (Ajustes › Controle pelo celular) — ou gere um novo.', true); pararPareamento(); return; }
           const p = ch.send({ type: 'broadcast', event: 'm', payload: { t: 'parear', de: CFG.rid, nome: NOME } }); if (p && p.catch) p.catch(() => {});
-          parT = setTimeout(enviar, 1500);
+          parT = setTimeout(enviarP, 1500);
         };
-        enviar();
+        enviarP();
       } else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT') {
         msgPar('Não consegui falar com o servidor. Verifique a internet e tente de novo.', true); pararPareamento();
       }
@@ -392,6 +577,16 @@ body.largo .dpad { width: min(40vw, 290px); }
   let canal = null, canalOk = false, pcBoot = '', ultimoPong = 0, rtt = 0, pausado = false;
   let pc = null, dc = null, pendCand = [], rtcT = 0, proxRTC = 0;
   let estado = null, estVer = { b: '', v: -1 };
+  /* relógio do PC: diferença entre o relógio do PC e o deste aparelho (medida nos "pong") */
+  let desvio = 0; const amostras = [];
+  function amostrarRelogio(agPC, latencia, confiavel) {
+    if (!agPC) return;
+    const d = agPC + (latencia || 0) / 2 - Date.now();
+    if (!confiavel && amostras.length) return;
+    amostras.push({ d, r: confiavel ? latencia : 9999 });
+    if (amostras.length > 10) amostras.shift();
+    desvio = amostras.reduce((m, a) => (a.r < m.r ? a : m), amostras[0]).d;
+  }
 
   function abrirCanal() {
     if (!CFG.sessao) return;
@@ -417,6 +612,7 @@ body.largo .dpad { width: min(40vw, 290px); }
   const direto = () => !!(dc && dc.readyState === 'open');
   function enviar(m) {
     m.de = CFG.rid; m.para = 'pc';
+    if (m.t !== 'ping') { registro.push({ t: m.t, a: m.a || m.k || m.id || m.p, em: Date.now() }); if (registro.length > 40) registro.shift(); }
     if (direto()) { try { dc.send(JSON.stringify(m)); return true; } catch (e) { /* cai no broadcast */ } }
     enviarBC(m);
     return false;
@@ -432,10 +628,14 @@ body.largo .dpad { width: min(40vw, 290px); }
     ultimoPong = Date.now();
     switch (m.t) {
       case 'ola-pc': if (m.nome) { CFG.nomePC = m.nome; salvar(); } if (!m.para) enviarBC({ t: 'ola', nome: NOME }); break;
-      case 'pong': if (m.ts) rtt = Math.max(1, Math.round(performance.now() - m.ts)); pausado = !!m.pausado; break;
+      case 'pong':
+        if (m.ts) rtt = Math.max(1, Math.round(performance.now() - m.ts));
+        if (m.ag && m.ts) amostrarRelogio(m.ag, performance.now() - m.ts, true);
+        pausado = !!m.pausado; break;
       case 'estado':
         if (m.b === estVer.b && m.v <= estVer.v) break;
         estVer = { b: m.b, v: m.v };
+        if (m.ag) amostrarRelogio(m.ag, rtt, false);
         estado = m.e || null; pausado = !!(estado && estado.pausado);
         render();
         break;
@@ -492,7 +692,11 @@ body.largo .dpad { width: min(40vw, 290px); }
   }
 
   /* ---------- indicador de conexão ---------- */
-  function status(cls, texto) { const e = $('estado'); e.className = 'estado ' + (cls || ''); $('estadoTxt').textContent = texto; }
+  let ultStatus = '';
+  function status(cls, texto) {
+    const k = cls + '|' + texto; if (k === ultStatus) return; ultStatus = k;
+    $('estado').className = 'estado ' + (cls || ''); $('estadoTxt').textContent = texto;
+  }
   function atualizarStatus() {
     if (!CFG.sessao) return;
     if (!navigator.onLine) return status('erro', 'Sem internet neste aparelho');
@@ -503,37 +707,163 @@ body.largo .dpad { width: min(40vw, 290px); }
     status('ok', (CFG.nomePC || 'Computador') + ' · ' + (direto() ? 'direto' : 'internet') + (rtt ? ' · ' + rtt + ' ms' : ''));
   }
 
-  /* ================= COMANDOS ================= */
+  /* ================= TOQUES (proteção contra toques acidentais) =================
+     • O comando sai quando o dedo é SOLTO em cima do mesmo botão em que encostou.
+     • Arrastou mais de 18 px, encostou um segundo dedo ou soltou fora → nada acontece.
+     • Botões que acabaram de aparecer (ex.: Repetir/Difícil/Dominado logo depois de Certo)
+       ignoram toques começados nos primeiros 0,32 s — evita responder duas vezes.
+     • Setas e rolagem (data-rep) respondem na hora e repetem enquanto o dedo fica parado. */
+  const MOVE_MAX = 18, TRAVA_MS = 320;
+  let armadoEm = 0, toque = null; const dedos = new Set();
   function cmd(a) { enviar({ t: 'cmd', a }); }
-  /* toque imediato (pointerdown) + repetição ao segurar nas setas e na rolagem */
   let repT = 0, repBtn = null;
   function pararRep() { clearTimeout(repT); if (repBtn) repBtn.classList.remove('apertado'); repBtn = null; }
+  function cancelarToque() { if (toque) { toque.b.classList.remove('apertado'); toque = null; } }
+
   document.addEventListener('pointerdown', (e) => {
-    const b = e.target.closest('button[data-a][data-rep]');
-    if (!b || b.disabled) return;
-    e.preventDefault();
-    pararRep();
-    repBtn = b; b.classList.add('apertado');
-    vibrar(10); cmd(b.dataset.a);
-    const a = b.dataset.a;
-    const rapido = /^(cima|baixo|esq|dir)$/.test(a);
-    const repetir = () => { if (repBtn !== b) return; cmd(a); repT = setTimeout(repetir, rapido ? 110 : 260); };
-    repT = setTimeout(repetir, 380);
+    /* primeiro dedo na tela (isPrimary) zera a contagem: um "soltar" perdido nunca trava os botões */
+    if (e.isPrimary) dedos.clear();
+    dedos.add(e.pointerId);
+    if (dedos.size > 1) { cancelarToque(); pararRep(); pararSegurar(); return; }
+    const b = e.target.closest('button');
+    if (!b || b.disabled || b.closest('#telaPar')) return;
+    if (b.dataset.segurar !== undefined) { iniciarSegurar(b, e); return; }
+    if (b.dataset.rep !== undefined) {
+      e.preventDefault();
+      pararRep();
+      repBtn = b; b.classList.add('apertado');
+      vibrar(10); cmd(b.dataset.a);
+      const a = b.dataset.a;
+      const rapido = /^(cima|baixo|esq|dir)$/.test(a);
+      const repetir = () => { if (repBtn !== b) return; cmd(a); repT = setTimeout(repetir, rapido ? 110 : 260); };
+      repT = setTimeout(repetir, 380);
+      return;
+    }
+    toque = { b, id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() };
+    b.classList.add('apertado');
   });
-  ['pointerup', 'pointercancel', 'blur'].forEach((t) => window.addEventListener(t, pararRep));
+  document.addEventListener('pointermove', (e) => {
+    if (toque && e.pointerId === toque.id && Math.hypot(e.clientX - toque.x, e.clientY - toque.y) > MOVE_MAX) cancelarToque();
+    if (repBtn && e.pointerType !== 'mouse') {
+      const r = repBtn.getBoundingClientRect();
+      if (e.clientX < r.left - 12 || e.clientX > r.right + 12 || e.clientY < r.top - 12 || e.clientY > r.bottom + 12) pararRep();
+    }
+  }, { passive: true });
+  function fimDedo(e, cancelou) {
+    dedos.delete(e.pointerId);
+    pararRep(); pararSegurar();
+    if (!toque || e.pointerId !== toque.id) return;
+    const t = toque; cancelarToque();
+    if (cancelou || !t.b.isConnected || t.b.disabled) return;
+    if (Math.hypot(e.clientX - t.x, e.clientY - t.y) > MOVE_MAX) return;
+    const alvo = document.elementFromPoint(e.clientX, e.clientY);
+    if (!alvo || alvo.closest('button') !== t.b) return;
+    if (t.t < armadoEm && t.b.closest('#cPri, #cSec')) return; /* botão acabou de aparecer */
+    acionar(t.b);
+  }
+  window.addEventListener('pointerup', (e) => { fimDedo(e, false); aposToque(); });
+  window.addEventListener('pointercancel', (e) => fimDedo(e, true));
+  window.addEventListener('blur', () => { dedos.clear(); pararRep(); cancelarToque(); pararSegurar(); });
+  /* teclado / leitor de tela: click sem ponteiro (detail 0) também funciona */
   document.addEventListener('click', (e) => {
     const b = e.target.closest('button');
-    if (!b || b.disabled) return;
+    if (!b || b.closest('#telaPar')) return;
+    if (e.detail === 0 && !b.disabled && b.dataset.rep === undefined && b.dataset.segurar === undefined) acionar(b);
+  });
+  document.addEventListener('contextmenu', (e) => { if (!e.target.closest('input')) e.preventDefault(); });
+
+  function acionar(b) {
     const d = b.dataset;
-    if (d.a !== undefined && d.rep === undefined) { vibrar(d.a === 'certo' || d.a === 'errado' ? 22 : 12); cmd(d.a); return; }
+    if (d.a !== undefined) { vibrar(d.a === 'certo' || d.a === 'errado' ? 22 : 12); cmd(d.a); return; }
     if (d.sec !== undefined) { vibrar(12); enviar({ t: 'secao', k: d.sec }); return; }
     if (d.alt !== undefined) { vibrar(12); enviar({ t: 'alt', p: Number(d.alt) }); return; }
     if (d.area !== undefined) { vibrar(12); enviar({ t: 'area', id: d.area }); return; }
-    if (d.aba !== undefined) { trocarAba(d.aba); return; }
-    if (d.op !== undefined) { CFG[d.op] = !CFG[d.op]; salvar(); renderMais(); if (d.op === 'acesa') manterAcesa(); return; }
-    if (d.sens !== undefined) { CFG.sens = Number(d.sens); salvar(); renderMais(); return; }
+    if (d.aba !== undefined) { vibrar(8); trocarAba(d.aba); return; }
     if (d.ir !== undefined) { trocarAba(d.ir); return; }
+    if (d.op !== undefined) { CFG[d.op] = !CFG[d.op]; salvar(); renderMais(); aplicarOpcao(d.op); return; }
+    if (d.val !== undefined) {
+      const g = b.closest('[data-grupo]'); if (!g) return;
+      const k = g.dataset.grupo;
+      CFG[k] = k === 'sens' ? Number(d.val) : d.val; salvar(); renderMais(); aplicarOpcao(k); return;
+    }
+    if (d.ui === 'tela') { alternarTelaCheia(); return; }
+    if (d.ui === 'testar') { testarAlertas(); return; }
+  }
+  function aplicarOpcao(k) {
+    if (k === 'acesa') manterAcesa();
+    if (k === 'guarda') { if (CFG.guarda) aviso('Gesto de voltar bloqueado.'); else aviso('Gesto de voltar liberado.'); }
+    if (k === 'orient') aplicarOrientacao(true);
+    if (k === 'vibAlerta' && CFG.vibAlerta) vibrarAlerta(VIB.inicio);
+  }
+
+  /* ---------- botões de segurar (sair / desconectar) ---------- */
+  let segurarT = 0, segurarBtn = null;
+  function iniciarSegurar(b, e) {
+    pararSegurar();
+    segurarBtn = b; b.classList.add('enchendo');
+    segurarT = setTimeout(() => {
+      const acao = b.dataset.segurar;
+      pararSegurar();
+      vibrar(40);
+      if (acao === 'esquecer') esquecer(false);
+      if (acao === 'sair') sair();
+    }, 900);
+  }
+  function pararSegurar() { clearTimeout(segurarT); if (segurarBtn) segurarBtn.classList.remove('enchendo'); segurarBtn = null; }
+
+  /* ---------- gesto de voltar e saída acidental ---------- */
+  let saindo = false;
+  const naGuarda = () => !!(history.state && history.state.gecGuarda);
+  function armarGuarda() {
+    if (!CFG.guarda || saindo || $('telaCtl').hidden || naGuarda()) return;
+    tentar(() => history.pushState({ gecGuarda: 1 }, '', location.href));
+  }
+  window.addEventListener('popstate', () => {
+    if (saindo || !CFG.guarda || $('telaCtl').hidden) return;
+    /* o gesto de voltar consumiu a "guarda": recoloca e avisa — o controle não fecha */
+    tentar(() => history.pushState({ gecGuarda: 1 }, '', location.href));
+    vibrar(25);
+    aviso('Voltar bloqueado. Para sair: Mais › Segure para sair.');
   });
+  window.addEventListener('beforeunload', (e) => {
+    if (saindo || !CFG.guarda || $('telaCtl').hidden || !CFG.sessao) return;
+    e.preventDefault(); e.returnValue = '';
+  });
+  function sair() {
+    saindo = true;
+    tentar(() => document.fullscreenElement && document.exitFullscreen());
+    if (canalOk || direto()) enviar({ t: 'tchau' });
+    setTimeout(() => {
+      tentar(() => window.close());
+      if (history.length > 1) history.go(naGuarda() ? -2 : -1);
+      setTimeout(() => { saindo = false; aviso('Pode fechar o app pelos recentes. Toque em qualquer botão para continuar.'); armarGuarda(); }, 900);
+    }, 150);
+  }
+  /* depois de cada toque (gesto do usuário): recoloca a guarda e a tela cheia, se ligadas */
+  let tentouCheia = 0;
+  function aposToque() {
+    if ($('telaCtl').hidden || saindo) return;
+    armarGuarda();
+    if (CFG.cheia && !document.fullscreenElement && document.documentElement.requestFullscreen && Date.now() - tentouCheia > 4000 && !standaloneCheio()) {
+      tentouCheia = Date.now();
+      tentar(() => document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => aplicarOrientacao(false)).catch(() => {}));
+    }
+  }
+  const standaloneCheio = () => tentar(() => window.matchMedia('(display-mode: fullscreen)').matches) || false;
+  function alternarTelaCheia() {
+    const d = document.documentElement;
+    if (document.fullscreenElement) { CFG.cheia = false; salvar(); renderMais(); tentar(() => document.exitFullscreen()); aviso('Tela cheia desligada.'); }
+    else if (d.requestFullscreen) { CFG.cheia = true; salvar(); renderMais(); tentar(() => d.requestFullscreen({ navigationUI: 'hide' }).then(() => aplicarOrientacao(false)).catch(() => aviso('Este navegador não deixou entrar em tela cheia.'))); }
+  }
+  function aplicarOrientacao(avisar) {
+    const o = screen.orientation;
+    if (!o) return;
+    if (CFG.orient === 'auto') { tentar(() => o.unlock && o.unlock()); return; }
+    if (!o.lock) return;
+    const p = tentar(() => o.lock(CFG.orient === 'retrato' ? 'portrait' : 'landscape'));
+    if (p && p.catch) p.catch(() => { if (avisar) aviso('Para travar a orientação, ligue a tela cheia (ícone no topo).'); });
+  }
+  document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement) aplicarOrientacao(false); });
 
   /* ---------- área de rolagem (touchpad) ---------- */
   let rolY = 0, rolX = 0, ultEnvioRol = 0, inercia = 0;
@@ -584,12 +914,25 @@ body.largo .dpad { width: min(40vw, 290px); }
     pad.addEventListener('pointercancel', soltar);
   });
 
-  /* ================= TELAS ================= */
+  /* ================= LAYOUT (em pé / deitado / tablet) ================= */
   let aba = 'cartao', abaLado = 'nav', abaManual = 0;
-  const mqLargo = window.matchMedia('(min-width: 720px) and (min-aspect-ratio: 1/1), (min-width: 980px)');
-  function largo() { return mqLargo.matches; }
+  const largo = () => document.body.classList.contains('largo');
+  function medirLayout() {
+    const w = window.innerWidth, h = window.innerHeight;
+    const paisagem = w > h && w >= 480;
+    const lg = paisagem && w >= 1000 && h >= 560;
+    const mudou = document.body.classList.contains('paisagem') !== paisagem || largo() !== lg;
+    document.body.classList.toggle('paisagem', paisagem);
+    document.body.classList.toggle('largo', lg);
+    if (mudou) { htmlPri = ''; htmlSec = ''; aplicarLayout(); if (estado) render(); }
+  }
+  let medirT = 0;
+  const medirLogo = () => { cancelAnimationFrame(medirT); medirT = requestAnimationFrame(medirLayout); };
+  window.addEventListener('resize', medirLogo);
+  window.addEventListener('orientationchange', () => setTimeout(medirLayout, 120));
+  tentar(() => screen.orientation && screen.orientation.addEventListener('change', () => setTimeout(medirLayout, 60)));
+
   function aplicarLayout() {
-    document.body.classList.toggle('largo', largo());
     const ativo = largo() ? (aba === 'cartao' ? abaLado : aba) : aba;
     ['cartao', 'nav', 'mais'].forEach((k) => {
       const p = $({ cartao: 'pCartao', nav: 'pNav', mais: 'pMais' }[k]);
@@ -597,7 +940,6 @@ body.largo .dpad { width: min(40vw, 290px); }
     });
     document.querySelectorAll('.abas [data-aba]').forEach((b) => b.classList.toggle('on', b.dataset.aba === (largo() ? ativo : aba)));
   }
-  (mqLargo.addEventListener ? mqLargo.addEventListener('change', aplicarLayout) : mqLargo.addListener(aplicarLayout));
   function trocarAba(k, auto) {
     if (!auto) abaManual = Date.now();
     if (k !== 'cartao') abaLado = k;
@@ -613,9 +955,13 @@ body.largo .dpad { width: min(40vw, 290px); }
     l: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h20v13H2zM8 21h8M12 17v4"/></svg>',
     g: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>',
     i: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5M12 8h.01"/></svg>',
-    c: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/></svg>'
+    c: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/></svg>',
+    desf: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>',
+    vira: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>',
+    ant: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg>',
+    prox: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>'
   };
-  let htmlCartao = '', htmlAreas = '', ultimaCamada = '';
+  let htmlPri = '', htmlSec = '', htmlAreas = '', ultimaCamada = '';
   function render() {
     const e = estado || { camada: 'nav', player: false, ap: {} };
     /* entrou ou saiu do estudo: o celular troca de tela sozinho (a não ser que você tenha acabado de escolher outra) */
@@ -626,57 +972,67 @@ body.largo .dpad { width: min(40vw, 290px); }
       else if (!ehEstudo && eraEstudo && !largo() && aba === 'cartao' && Date.now() - abaManual > 1500) trocarAba('nav', true);
       ultimaCamada = e.camada;
     }
-    $('ctx1').textContent = e.player ? [e.materia, e.prog ? 'Vistos ' + e.prog : ''].filter(Boolean).join(' · ') : '';
-    $('ctx2').innerHTML = e.foco ? 'Destaque no PC: <b>' + esc(e.foco) + '</b>' : (e.player ? (e.verso ? 'Verso do cartão' : 'Frente do cartão') : (e.painel ? 'Ajustes do controle abertos no PC' : ''));
+    const ctx = e.foco ? 'Destaque no PC: <b>' + esc(e.foco) + '</b>'
+      : e.player ? esc([e.materia, e.tm && e.tm.bl && e.tm.bl !== '1/1' ? 'Bloco ' + e.tm.bl : '', e.tm && e.tm.dec ? 'Decoreba' : ''].filter(Boolean).join(' · ')) || (e.verso ? 'Verso do cartão' : 'Frente do cartão')
+      : (e.painel ? 'Ajustes do controle abertos no PC' : '');
+    if ($('hCtx').innerHTML !== ctx) $('hCtx').innerHTML = ctx;
     renderCartao(e);
     renderAreas(e);
+    relogio();
   }
   function renderCartao(e) {
     const ap = e.ap || {};
-    let h = '';
+    let pri = '', sec = '';
     if (!e.player) {
-      h = '<div class="vazio"><b>Nenhum cartão na tela</b>Abra um bloco de cartões no computador — ou use <b style="font-size:inherit">Navegar</b> para chegar lá daqui.' +
-        (largo() ? '' : '<button type="button" class="pilula" data-ir="nav" style="padding:0 20px">Ir para Navegar</button>') + '</div>';
+      pri = '<div class="vazio"><b>Nenhum cartão na tela</b>Abra um bloco de cartões no computador — ou use <b style="font-size:inherit">Navegar</b> para chegar lá daqui.' +
+        (largo() ? '' : '<button type="button" class="pilula" data-ir="nav" style="padding:0 22px">Ir para Navegar</button>') + '</div>';
     } else if (!e.verso) {
-      if (e.frente) h += '<div class="frente">' + esc(e.frente) + '</div>';
+      if (e.frente) pri += '<div class="frente">' + esc(e.frente) + '</div>';
       if (e.interativo && e.alts && e.alts.length) {
-        h += '<div class="rot">Alternativas</div><div class="alts">' + e.alts.map((a, i) => '<button type="button" class="alt' + (a.m ? ' m' : '') + '" data-alt="' + i + '"' + (a.d ? ' disabled' : '') + '><span class="n">' + (i + 1) + '</span><span>' + esc(a.t) + '</span></button>').join('') + '</div>' +
-          '<button type="button" class="b alto b-virar" data-a="virar"' + (e.conferir ? '' : ' disabled') + '>Conferir resposta</button>';
+        pri += '<div class="alts">' + e.alts.map((a, i) => '<button type="button" class="alt' + (a.m ? ' m' : '') + '" data-alt="' + i + '"' + (a.d ? ' disabled' : '') + '><span class="n">' + (i + 1) + '</span><span>' + esc(a.t) + '</span></button>').join('') + '</div>' +
+          '<div class="zona um" style="min-height:96px"><button type="button" class="b alto b-virar" data-a="virar"' + (e.conferir ? '' : ' disabled') + '>Conferir resposta</button></div>';
       } else if (ap.certo || ap.errado || e.ce) {
-        h += '<div class="duplo"><button type="button" class="b gigante b-certo" data-a="certo">CERTO</button><button type="button" class="b gigante b-errado" data-a="errado">ERRADO</button></div>';
+        pri += '<div class="zona dois"><button type="button" class="b gig b-certo" data-a="certo">CERTO</button><button type="button" class="b gig b-errado" data-a="errado">ERRADO</button></div>';
       } else {
-        h += '<button type="button" class="b gigante b-virar" data-a="virar">Virar cartão<small>ver a resposta</small></button>';
+        pri += '<div class="zona um"><button type="button" class="b gig b-virar" data-a="virar">' + IC.vira + 'Virar cartão<small>ver a resposta</small></button></div>';
       }
-      h += '<div class="linha">' +
-        '<button type="button" class="pilula" data-a="desfazer"' + (ap.desfazer ? '' : ' disabled') + '>↶ Desfazer</button>' +
-        '<button type="button" class="pilula" data-sec="glossario"' + (e.glossario ? '' : ' disabled') + '>Glossário</button>' +
-        '<button type="button" class="pilula" data-sec="info">ⓘ Info</button></div>';
+      sec += '<div class="linha">' +
+        '<button type="button" class="pilula" data-a="desfazer"' + (ap.desfazer ? '' : ' disabled') + '>' + IC.desf + 'Desfazer</button>' +
+        '<button type="button" class="pilula" data-sec="glossario"' + (e.glossario ? '' : ' disabled') + '>' + IC.g + 'Glossário</button>' +
+        '<button type="button" class="pilula" data-sec="info">' + IC.i + 'Info</button></div>';
     } else {
-      h += '<div class="triplo">' +
-        '<button type="button" class="b alto b-repetir" data-a="repetir">Repetir<small>volta daqui a pouco</small></button>' +
+      if (e.frente) pri += '<div class="frente">' + esc(e.frente) + '</div>';
+      pri += '<div class="zona tres">' +
+        '<button type="button" class="b alto b-repetir" data-a="repetir">Repetir<small>volta já</small></button>' +
         '<button type="button" class="b alto b-dificil" data-a="dificil">Difícil<small>+1 dificuldade</small></button>' +
         '<button type="button" class="b alto b-dominado" data-a="dominado">Dominado<small>sai da fila</small></button></div>';
       const abas = e.abas || [];
       const abaDe = (k) => abas.find((t) => t.k === k);
-      const sec = (k, rot, ico, prio, on, ok) => '<button type="button" class="sec' + (prio ? ' prio' : '') + (on ? ' on' : '') + '" data-sec="' + k + '"' + (ok ? '' : ' disabled') + '>' + ico + '<span>' + esc(rot) + '</span></button>';
+      const s = (k, rot, ico, prio, on, ok) => '<button type="button" class="sec' + (prio ? ' prio' : '') + (on ? ' on' : '') + '" data-sec="' + k + '"' + (ok ? '' : ' disabled') + '>' + ico + '<span>' + esc(rot) + '</span></button>';
       const d = abaDe('d'), x = abaDe('e'), a = abaDe('a'), l = abaDe('l');
-      h += '<div class="rot">Ir direto para</div><div class="secoes">' +
-        sec('d', d ? d.rot : 'Destrinchar', IC.d, true, d && d.on, !!d) +
-        sec('a', 'Atenção à prova', IC.a, true, a && a.on, !!a) +
-        sec('glossario', 'Glossário', IC.g, true, e.glossarioAberto, e.glossario) +
-        sec('rapido', 'Verso rápido', IC.rap, false, !e.detalhado, e.rapido) +
-        sec('e', x ? x.rot : 'Exemplo', IC.e, false, x && x.on, !!x) +
-        sec('l', l ? l.rot : 'Aulão', IC.l, false, l && l.on, !!l) +
-        abas.filter((t) => ['d', 'e', 'a', 'l'].indexOf(t.k) < 0).map((t) => sec(t.k, t.rot, IC.c, false, t.on, true)).join('') +
-        sec('info', 'Info do cartão', IC.i, false, false, true) +
-        sec('cartao', 'Início do cartão', IC.c, false, false, true) +
-        '</div>' +
-        '<div class="linha">' +
-        '<button type="button" class="pilula" data-a="verso_aba_ant"' + (ap.verso_aba_ant ? '' : ' disabled') + '>◂ Seção</button>' +
-        '<button type="button" class="pilula" data-a="desfazer"' + (ap.desfazer ? '' : ' disabled') + '>↶ Desfazer</button>' +
-        '<button type="button" class="pilula" data-a="verso_aba_prox"' + (ap.verso_aba_prox ? '' : ' disabled') + '>Seção ▸</button></div>';
+      sec += '<div class="linha">' +
+        '<button type="button" class="pilula" data-a="verso_aba_ant"' + (ap.verso_aba_ant ? '' : ' disabled') + '>' + IC.ant + 'Seção</button>' +
+        '<button type="button" class="pilula" data-a="desfazer"' + (ap.desfazer ? '' : ' disabled') + '>' + IC.desf + 'Desfazer</button>' +
+        '<button type="button" class="pilula" data-a="verso_aba_prox"' + (ap.verso_aba_prox ? '' : ' disabled') + '>Seção' + IC.prox + '</button></div>' +
+        '<div class="rot">Ir direto para</div><div class="secoes">' +
+        s('d', d ? d.rot : 'Destrinchar', IC.d, true, d && d.on, !!d) +
+        s('a', 'Atenção à prova', IC.a, true, a && a.on, !!a) +
+        s('glossario', 'Glossário', IC.g, true, e.glossarioAberto, e.glossario) +
+        s('rapido', 'Verso rápido', IC.rap, false, !e.detalhado, e.rapido) +
+        s('e', x ? x.rot : 'Exemplo', IC.e, false, x && x.on, !!x) +
+        s('l', l ? l.rot : 'Aulão', IC.l, false, l && l.on, !!l) +
+        abas.filter((t) => ['d', 'e', 'a', 'l'].indexOf(t.k) < 0).map((t) => s(t.k, t.rot, IC.c, false, t.on, true)).join('') +
+        s('info', 'Info do cartão', IC.i, false, false, true) +
+        s('cartao', 'Início do cartão', IC.c, false, false, true) +
+        '</div>';
     }
-    if (h !== htmlCartao) { htmlCartao = h; $('cDin').innerHTML = h; }
+    if (pri !== htmlPri) {
+      /* a área de resposta mudou (ex.: frente → verso): trava por um instante para o mesmo toque não responder duas vezes */
+      const trocouBotoes = htmlPri.replace(/<div class="frente">[\s\S]*?<\/div>/, '') !== pri.replace(/<div class="frente">[\s\S]*?<\/div>/, '');
+      htmlPri = pri; $('cPri').innerHTML = pri;
+      if (trocouBotoes) { armadoEm = performance.now() + TRAVA_MS; cancelarToque(); }
+    }
+    if (sec !== htmlSec) { htmlSec = sec; $('cSec').innerHTML = sec; }
     $('cPad').hidden = !e.player;
   }
   function renderAreas(e) {
@@ -687,30 +1043,144 @@ body.largo .dpad { width: min(40vw, 290px); }
   }
   function renderMais() {
     document.querySelectorAll('[data-op]').forEach((b) => { const on = !!CFG[b.dataset.op]; b.classList.toggle('on', on); b.textContent = on ? 'Ligado' : 'Desligado'; b.setAttribute('aria-pressed', on); });
-    document.querySelectorAll('[data-sens]').forEach((b) => b.classList.toggle('on', Math.abs(Number(b.dataset.sens) - CFG.sens) < 0.01));
+    document.querySelectorAll('[data-grupo]').forEach((g) => {
+      const k = g.dataset.grupo;
+      g.querySelectorAll('[data-val]').forEach((b) => {
+        const on = k === 'sens' ? Math.abs(Number(b.dataset.val) - CFG.sens) < 0.01 : String(CFG[k]) === b.dataset.val;
+        b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+      });
+    });
   }
 
-  /* ---------- tela ligada e tela cheia ---------- */
+  /* ================= RELÓGIOS E ALERTA DE 45 s =================
+     Os horários vêm do PC (início da sessão e do cartão); este aparelho conta sozinho,
+     corrigindo a diferença entre os dois relógios. Fases:
+     normal (< 30 s) · alerta (30–45 s: borda vermelha piscando + contagem −15…−1) · fim (45 s: tela toda vermelha). */
+  const CIRC = 2 * Math.PI * 44;
+  let cardKey = '', segAnt = -1, fimKey = '', fimFlashAte = 0, faseAtual = '', teste = null;
+  const set = (id, v) => { const el = $(id); if (el && el.textContent !== v) el.textContent = v; };
+  function fmtCurto(s) {
+    s = Math.max(0, Math.floor(s));
+    if (s < 60) return s + ' s';
+    if (s < 3600) return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+    return Math.floor(s / 3600) + 'h' + String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+  }
+  function fmtSessao(s) {
+    s = Math.max(0, Math.floor(s));
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), ss = String(s % 60).padStart(2, '0');
+    return h ? h + 'h' + String(m).padStart(2, '0') + ':' + ss : String(m).padStart(2, '0') + ':' + ss;
+  }
+  function fase(f, urgente) {
+    if (f !== faseAtual) {
+      document.body.classList.remove('f-sem', 'f-normal', 'f-alerta', 'f-fim', 'f-livre');
+      document.body.classList.add('f-' + f);
+      faseAtual = f;
+    }
+    document.body.classList.toggle('urgente', !!urgente);
+  }
+  function arco(frac) { const off = String((CIRC * (1 - Math.max(0, Math.min(1, frac)))).toFixed(2)); const a = $('hArco'); if (a.getAttribute('stroke-dashoffset') !== off) a.setAttribute('stroke-dashoffset', off); }
+  function mostrarFim(on) {
+    if (on) {
+      document.body.classList.add('esgotado');
+      $('fim').classList.add('on');
+      fimFlashAte = performance.now() + 1600;
+    } else {
+      document.body.classList.remove('esgotado');
+      $('fim').classList.remove('on');
+    }
+  }
+  /* cruzou o instante "lim" agora (não vibra por eventos antigos ao reabrir o app) */
+  const cruzou = (lim, ant, agora) => ant >= 0 && ant < lim && agora >= lim && agora - lim < 1.5;
+
+  function relogio() {
+    const agoraLocal = performance.now();
+    if ($('fim').classList.contains('on') && agoraLocal > fimFlashAte) $('fim').classList.remove('on');
+    const e = estado;
+    let tm = e && e.player && e.tm && e.tm.c ? e.tm : null;
+    if (teste) tm = teste;
+    if (!tm) {
+      fase('sem'); arco(0);
+      set('hNum', '—'); set('hNumRot', estado && estado.player ? 'cartão' : 'sem cartão');
+      set('hCar', '—'); set('hSes', '—'); set('hEtapa', '—'); set('hEtapaSub', ''); set('hMed', '—'); set('hMedSub', '');
+      if (document.body.classList.contains('esgotado') && agoraLocal > fimFlashAte) mostrarFim(false);
+      cardKey = ''; segAnt = -1;
+      return;
+    }
+    const agora = teste ? Date.now() : Date.now() + desvio;
+    const seg = Math.max(0, (agora - tm.c) / 1000);
+    const ses = tm.s ? Math.max(0, (agora - tm.s) / 1000) : 0;
+    const chave = tm.id + '@' + tm.c;
+    if (chave !== cardKey) {
+      cardKey = chave; segAnt = -1;
+      /* cartão novo: a tela vermelha sai (depois de ficar pelo menos 1,6 s) */
+      if (document.body.classList.contains('esgotado')) {
+        const falta = fimFlashAte - agoraLocal;
+        if (falta <= 0) mostrarFim(false); else setTimeout(() => { if (cardKey === chave) mostrarFim(false); }, falta);
+      }
+    }
+    set('hCar', fmtCurto(seg));
+    set('hSes', tm.s ? fmtSessao(ses) : '—');
+    set('hEtapa', tm.rest || '—');
+    set('hEtapaSub', e && e.prog ? String(e.prog).replace(/\s*•.*$/, '') + ' vistos' : '');
+    set('hMed', tm.med || '—'); set('hMedSub', tm.med ? 'por cartão' : '');
+
+    if (!tm.lim) {
+      fase('livre'); arco(Math.min(1, seg / 45));
+      set('hNum', String(Math.floor(seg))); set('hNumRot', 'sem limite');
+      if (document.body.classList.contains('esgotado') && agoraLocal > fimFlashAte) mostrarFim(false);
+      segAnt = seg; return;
+    }
+    const av = tm.av || 30, li = tm.li || 45;
+    const resta = li - seg;
+    if (seg >= li) {
+      fase('fim'); arco(0);
+      set('hNum', '0'); set('hNumRot', 'esgotado');
+      if (fimKey !== chave) {
+        fimKey = chave;
+        set('fimSub', li + ' s · ' + (teste ? 'teste dos alertas' : 'o cartão vai para Repetir'));
+        mostrarFim(true);
+        if (segAnt >= 0 && seg - li < 2.5) vibrarAlerta(VIB.fim);
+      }
+    } else if (seg >= av) {
+      const r = Math.ceil(resta);
+      fase('alerta', r <= 5); arco(resta / li);
+      set('hNum', '−' + r); set('hNumRot', 'últimos ' + (li - av) + ' s');
+      if (cruzou(av, segAnt, seg)) vibrarAlerta(VIB.inicio);
+      else if (segAnt >= 0 && Math.ceil(li - segAnt) !== r) {
+        /* mudou o segundo da contagem */
+        const c = CFG.vibCont;
+        if (c === '1') vibrarAlerta(r <= 5 ? VIB.tiqueFinal : VIB.tique);
+        else if (c === 'fim' && r <= 5) vibrarAlerta(VIB.tiqueFinal);
+        else if (c === '5' && r % 5 === 0 && r > 0) vibrarAlerta(r <= 5 ? VIB.tiqueFinal : VIB.tique);
+      }
+      if (document.body.classList.contains('esgotado') && agoraLocal > fimFlashAte) mostrarFim(false);
+    } else {
+      fase('normal'); arco(resta / li);
+      set('hNum', String(Math.ceil(resta))); set('hNumRot', 'restam');
+      if (document.body.classList.contains('esgotado') && agoraLocal > fimFlashAte) mostrarFim(false);
+    }
+    segAnt = seg;
+  }
+  setInterval(() => { if (!document.hidden && !$('telaCtl').hidden) relogio(); }, 200);
+
+  /* teste: contagem curta (de 28 s a 46 s) só neste aparelho, sem mexer no PC */
+  function testarAlertas() {
+    const agora = Date.now();
+    teste = { c: agora - 28000, s: agora - 600000, id: 'teste', lim: true, av: 30, li: 45, rest: 'teste', med: '—', bl: '1/1' };
+    cardKey = ''; segAnt = 27.9; fimKey = '';
+    aviso('Teste: alerta em 2 s, tela vermelha em 17 s.');
+    setTimeout(() => { teste = null; cardKey = ''; relogio(); }, 19500);
+  }
+
+  /* ---------- tela ligada ---------- */
   let wl = null;
   async function manterAcesa() {
     if (!CFG.acesa) { if (wl) { tentar(() => wl.release()); wl = null; } return; }
     if (!('wakeLock' in navigator) || document.hidden || wl) return;
     try { wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release', () => { wl = null; }); } catch (e) { wl = null; }
   }
-  $('btnTela').addEventListener('click', () => {
-    const d = document.documentElement;
-    if (document.fullscreenElement) tentar(() => document.exitFullscreen());
-    else if (d.requestFullscreen) tentar(() => d.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}));
-  });
 
   /* ---------- desconectar ---------- */
-  let confEsq = 0;
-  $('btnEsquecer').addEventListener('click', () => {
-    const b = $('btnEsquecer');
-    if (Date.now() < confEsq) { esquecer(false); return; }
-    confEsq = Date.now() + 4000; b.classList.add('conf'); b.textContent = 'Toque de novo para confirmar';
-    setTimeout(() => { b.classList.remove('conf'); b.textContent = 'Desconectar deste computador'; }, 4000);
-  });
   function esquecer(peloPC) {
     if (!peloPC) enviar({ t: 'tchau' });
     setTimeout(() => {
@@ -726,16 +1196,17 @@ body.largo .dpad { width: min(40vw, 290px); }
   /* ---------- telas ---------- */
   function mostrarPareamento() {
     $('telaCtl').hidden = true; $('telaPar').hidden = false;
+    fase('sem'); mostrarFim(false);
     inputs.forEach((i) => { i.value = ''; });
   }
   function mostrarControle() {
     $('telaPar').hidden = true; $('telaCtl').hidden = false;
-    aplicarLayout(); renderMais(); render(); manterAcesa();
+    medirLayout(); aplicarLayout(); renderMais(); render(); manterAcesa();
     status('', 'Conectando…');
     abrirCanal();
   }
 
-  /* voltar ao app / rede voltou: reconecta */
+  /* voltar ao app / rede voltou: reconecta (a sessão de estudo no PC nunca é encerrada daqui) */
   function reconectar() {
     if (!CFG.sessao || $('telaCtl').hidden) return;
     manterAcesa();
@@ -743,11 +1214,13 @@ body.largo .dpad { width: min(40vw, 290px); }
     if (!canal || st === 'closed' || st === 'errored') abrirCanal();
     else { enviarBC({ t: 'ola', nome: NOME }); ping(); }
     if (pc && !direto()) { fecharRTC(); proxRTC = 0; }
+    segAnt = -1; /* não vibra por alertas que passaram enquanto o app estava fechado */
+    relogio();
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) reconectar(); });
   window.addEventListener('online', () => { atualizarStatus(); setTimeout(reconectar, 800); });
   window.addEventListener('offline', atualizarStatus);
-  window.addEventListener('pagehide', () => { if (canalOk) enviar({ t: 'tchau' }); });
+  window.addEventListener('pagehide', () => { if (canalOk && saindo) enviar({ t: 'tchau' }); });
 
   /* app instalável (Android) */
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
@@ -755,6 +1228,7 @@ body.largo .dpad { width: min(40vw, 290px); }
   }
 
   /* ---------- início ---------- */
+  medirLayout();
   const hash = new URLSearchParams(location.hash.replace(/^#/, ''));
   if (hash.get('u') && hash.get('k')) { CFG.u = hash.get('u'); CFG.k = hash.get('k'); salvar(); }
   const codHash = (hash.get('p') || '').replace(/\D/g, '');
@@ -771,7 +1245,7 @@ body.largo .dpad { width: min(40vw, 290px); }
     mostrarPareamento();
     setTimeout(() => tentar(() => inputs[0].focus()), 250);
   }
-  window.__gecControle = { estado: () => estado, direto, cfg: () => CFG };
+  window.__gecControle = { estado: () => estado, direto, cfg: () => CFG, registro, _receber: receber, _relogio: relogio };
 })();
 </script>
 </body>
