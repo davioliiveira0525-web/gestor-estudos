@@ -23945,6 +23945,8 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
           if (!data || data > ate) return;
           (m.subtopicos || []).forEach(function (st, i) {
             if (!exigida(st, n, p)) return;
+            /* (17/12/2026) lei seca fora do Paizão: só a leitura da apostila vira tarefa */
+            if (ehLeiSeca(st)) return;
             var cel = (st.partesStatus || [])[p] || {};
             /* passado: só o que ainda está pendente (atrasado) ou foi concluído hoje */
             if (data < hoje && cel.concluida && cel.data !== hoje) return;
@@ -23953,7 +23955,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
             var ini = 0; for (var k = 0; k < p; k++) ini += cota(st, n, k);
             itens.push({
               id: 'L|' + m.id + '|' + p + '|' + i,
-              tipo: ehLeiSeca(st) ? 'leitura_lei' : 'leitura_pdf',
+              tipo: 'leitura_pdf',
               data: data,
               materia: m.materia || '',
               meta: m.topico || '',
@@ -23981,7 +23983,8 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
       var feita = a.situacao === 'Realizada';
       /* Metodologia 09/12/2026: sem aquecimento. O Paizão monta a Folha em branco (F|) logo antes de cada bateria (Q|). */
       itens.push({
-        id: 'Q|' + a.idRevisao, tipo: 'questoes', data: a.dataPlanejada || hoje,
+        /* (17/12/2026) a bateria está na fila de HOJE: a data é hoje (antes ia a data antiga e o Paizão a via como atrasada) */
+        id: 'Q|' + a.idRevisao, tipo: 'questoes', data: (a.dataPlanejada && a.dataPlanejada > hoje) ? a.dataPlanejada : hoje,
         materia: a.materia || '', idMateria: a.idMateria || null, nome: a.topico || '', idTopico: a.idTopico || null,
         etapa: a.etapaLabel || '', questoes: Number(a.questoesPlanejadas || 0), ordem: a.ordemNoDia || null,
         concluida: feita
@@ -24867,6 +24870,7 @@ O banco recusa qualquer cartão fora deste padrão.`;
     const itens = [];
     (m.subtopicos || []).forEach((st, i) => {
       if (typeof exig === 'function' && !exig(st, m.totalPartes, p)) return;
+      if (st.categoria === 'LEI_SECA') return; /* (17/12/2026) o dia mostra só a apostila */
       const f = faixaPaginas(st, m.totalPartes, p) || { de: 0, ate: 0, q: 0 };
       itens.push({ st, i, nome: String(st.nome || '').replace(/\s+/g, ' '), lei: st.categoria === 'LEI_SECA', ...f, feito: !!(st.partesStatus && st.partesStatus[p] && st.partesStatus[p].concluida) });
     });
@@ -25666,7 +25670,7 @@ O banco recusa qualquer cartão fora deste padrão.`;
     if (m) {
       const n = m.totalPartes;
       const rasc = editando && rascunho && rascunho.id === m.id ? rascunho : null;
-      const itens = (m.subtopicos || []).map((st, i) => ({ st, i })).filter(({ st }) => exigida(st, n, p) || Number(st.paginas || 0) > 0);
+      const itens = (m.subtopicos || []).map((st, i) => ({ st, i })).filter(({ st }) => st.categoria !== 'LEI_SECA' && (exigida(st, n, p) || Number(st.paginas || 0) > 0)); /* (17/12) sem lei seca */
       const linhas = itens.map(({ st, i }) => {
         const total = rasc ? rasc.ap[i].total : Number(st.paginas || 0);
         const cotas = rasc ? rasc.ap[i].cotas : Array.from({ length: n }, (_, j) => cota(st, n, j));
@@ -25693,7 +25697,7 @@ O banco recusa qualquer cartão fora deste padrão.`;
       let destaque = totalHoje + ' páginas', sub = 'soma das ' + apostilasComPag.length + ' apostilas';
       if (umaSo) { const st = unica.st, i = unica.i; const cotas = rasc ? rasc.ap[i].cotas : Array.from({ length: n }, (_, j) => cota(st, n, j)); const de = cotas.slice(0, p).reduce((a, x) => a + x, 0) + 1; destaque = 'Pág. ' + de + ' a ' + (de + cotas[p] - 1); sub = totalHoje + ' páginas'; }
       if (!apostilasComPag.length) { destaque = 'Leitura'; sub = 'sem contagem de páginas'; }
-      const leiSeca = String(m.leiSeca || '').trim();
+      const leiSeca = ''; /* (17/12/2026) lei seca fora do estudo do dia */
       h += '<section class="l2-card" style="padding:0;overflow:hidden;margin-bottom:14px"><div style="display:flex;flex-wrap:wrap">' +
         '<div class="l2-card-escuro" style="flex:1 1 260px;border-radius:0;display:flex;flex-direction:column;gap:6px"><span class="l2-eyebrow" style="color:#AEB5C6">Meta de leitura hoje</span>' +
         '<span style="font-size:13px;font-weight:700;color:#F5222D">META ' + esc(m.numeroMeta) + ' · PARTE ' + (p + 1) + ' DE ' + n + '</span>' +
@@ -25717,7 +25721,7 @@ O banco recusa qualquer cartão fora deste padrão.`;
     daSemana.forEach((mt) => (mt.detalhesPartes || []).forEach((pt, j) => {
       const n = mt.totalPartes, d = dataParte(mt, j), feita = parteFeita(mt, j);
       const ehHoje = m && mt.id === m.id && j === p;
-      const linhas = (mt.subtopicos || []).filter((st) => exigida(st, n, j)).map((st) => { const q = cota(st, n, j); const a0 = ini(st, n, j); const lei = st.categoria === 'LEI_SECA';
+      const linhas = (mt.subtopicos || []).filter((st) => st.categoria !== 'LEI_SECA' && exigida(st, n, j)).map((st) => { const q = cota(st, n, j); const a0 = ini(st, n, j); const lei = st.categoria === 'LEI_SECA';
         return '<div style="display:flex;justify-content:space-between;gap:10px;' + (lei ? 'font-size:12px;color:var(--lu-txt2)' : '') + '"><span style="min-width:0">' + (lei ? 'Lei seca · ' : '') + esc(st.nome) + '</span>' + (q > 0 ? '<b style="white-space:nowrap;font-variant-numeric:tabular-nums">Pág. ' + a0 + ' a ' + (a0 + q - 1) + '</b>' : '') + '</div>'; });
       const tot = (mt.subtopicos || []).reduce((a, st) => a + (exigida(st, n, j) ? cota(st, n, j) : 0), 0);
       cartoes.push({ ord: d || '9999', html: '<div class="l2c-dia' + (ehHoje ? ' hoje' : '') + (feita ? ' feita' : '') + '" style="--mc:' + (Number(mt.numeroMeta) % 2 ? 'var(--m1)' : 'var(--m4)') + '"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><span class="l2-chip" style="background:' + (ehHoje ? '#F5222D;color:#0B0D13' : 'var(--lu-sup2);color:var(--lu-txt)') + ';font-size:11px">META ' + esc(mt.numeroMeta) + ' — PARTE ' + (j + 1) + '</span><span style="font-size:12px;font-weight:600;color:var(--lu-txt2)">' + (ehHoje ? 'Hoje · ' : '') + (d ? semNome(d) + ' ' + ddmm(d) : '') + (feita ? ' · feita' : '') + '</span></div>' +

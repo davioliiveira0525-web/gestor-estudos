@@ -901,7 +901,8 @@ html.dark .ap-status.ok { background: #EEF1F7; color: #0B0D13; }
     const casa = (t) => norm(t.leitura && t.leitura.material) === alvo || norm(t.titulo).indexOf(alvo) >= 0;
     const c = PZ.cfg, out = [];
     const sessDe = (id) => PZ.sessoes.filter((x) => x.tarefa_id === id).sort((a, b) => String(a.inicio).localeCompare(String(b.inicio)));
-    const ts = PZ.tarefas.filter((t) => !t.dividida && t.horario && casa(t)).sort((a, b) => String(a.horario).localeCompare(String(b.horario)));
+    /* (17/12) também as leituras de hoje ainda sem horário (remarcadas ou na bandeja do dia): os pomodoros batem com o Paizão antes de você posicionar */
+    const ts = PZ.tarefas.filter((t) => !t.dividida && casa(t)).sort((a, b) => (a.horario ? 0 : 1) - (b.horario ? 0 : 1) || String(a.horario || '').localeCompare(String(b.horario || '')));
     const planos = ts.map((t) => {
       const livre = t.modo_tempo === 'livre';
       const est = livre ? 1 : Math.max(1, Number(t.pomodoros_est || Math.round((Number(t.estimado_min || 25) + c.pausaCurtaMin) / (c.focoMin + c.pausaCurtaMin)) || 1));
@@ -925,7 +926,8 @@ html.dark .ap-status.ok { background: #EEF1F7; color: #0B0D13; }
       const dur = livre ? Number(t.estimado_min || c.focoMin) : c.focoMin;
       const L = t.leitura || {};
       const pIni = Number(L.pagina_inicial || 0), pFim = Number(L.pagina_final || 0);
-      let ini = minDe(t.horario);
+      const semHora = !t.horario;
+      let ini = semHora ? null : minDe(t.horario);
       for (let k = 0; k < n; k++) {
         const s = ss[k];
         if (s) {
@@ -933,8 +935,9 @@ html.dark .ap-status.ok { background: #EEF1F7; color: #0B0D13; }
           /* (14/12) instante real em que o pomodoro terminou: serve para saber em que página você estava */
           const fimMs = s.fim ? Date.parse(s.fim) : (Date.parse(s.inicio) + dur * 60000);
           out.push({ ini: a, fim: b, feito: true, pIni, pFim, k, n, tid: t.id, fimMs: Number.isFinite(fimMs) ? fimMs : 0 });
-          ini = Math.max(ini + dur + c.pausaCurtaMin, b + c.pausaCurtaMin);
+          ini = ini == null ? b + c.pausaCurtaMin : Math.max(ini + dur + c.pausaCurtaMin, b + c.pausaCurtaMin);
         }
+        else if (ini == null) out.push({ ini: null, fim: null, feito: false, pIni, pFim, k, n, tid: t.id });
         else { out.push({ ini, fim: ini + dur, feito: false, pIni, pFim, k, n, tid: t.id }); ini += dur + c.pausaCurtaMin; }
       }
     });
@@ -994,8 +997,9 @@ html.dark .ap-status.ok { background: #EEF1F7; color: #0B0D13; }
       let d0 = ant + 1, j = 0;
       faixas = pomos.map((pm, k) => {
         const r = real.get(pm);
-        if (r) return { n: k + 1, de: r.de, ate: r.ate, q: Math.max(0, r.ate - r.de + 1), hora: horaDe(pm.ini), feito: true, real: true };
-        const q = cotas[j++] || 0; const f = { n: k + 1, de: d0, ate: d0 + q - 1, q, hora: horaDe(pm.ini), feito: false }; d0 += q; return f;
+        const faixaH = (pm) => (pm.ini == null ? '' : horaDe(pm.ini) + (pm.fim != null ? '–' + horaDe(pm.fim) : ''));
+        if (r) return { n: k + 1, de: r.de, ate: r.ate, q: Math.max(0, r.ate - r.de + 1), hora: faixaH(pm), feito: true, real: true };
+        const q = cotas[j++] || 0; const f = { n: k + 1, de: d0, ate: d0 + q - 1, q, hora: faixaH(pm), feito: false }; d0 += q; return f;
       });
     }
     faixas = faixas.filter((f) => f.real || f.q > 0);
@@ -1003,7 +1007,8 @@ html.dark .ap-status.ok { background: #EEF1F7; color: #0B0D13; }
     let esperado = null;
     if (pomos.length) {
       esperado = 0;
-      pomos.forEach((pm, k) => { const q = plano[k] || 0; if (pm.feito || agoraMin >= pm.fim) esperado += q; else if (agoraMin > pm.ini) esperado += q * (agoraMin - pm.ini) / (pm.fim - pm.ini); });
+      pomos.forEach((pm, k) => { const q = plano[k] || 0; if (pm.feito || (pm.fim != null && agoraMin >= pm.fim)) esperado += q; else if (pm.ini != null && agoraMin > pm.ini) esperado += q * (agoraMin - pm.ini) / (pm.fim - pm.ini); });
+      if (!pomos.some((pm) => pm.feito || pm.ini != null)) esperado = null; /* nada posicionado na agenda ainda: sem "atrasado" */
       esperado = Math.round(esperado);
     }
     let sit;
@@ -1011,9 +1016,10 @@ html.dark .ap-status.ok { background: #EEF1F7; color: #0B0D13; }
     else if (esperado == null) sit = { cl: 'neu', txt: lidas ? 'Em andamento' : 'Ainda não começou' };
     else if (lidas - esperado >= 2) sit = { cl: 'adi', txt: 'Adiantado · +' + (lidas - esperado) + ' pág.' };
     else if (esperado - lidas >= 2) sit = { cl: 'atr', txt: 'Atrasado · ' + (esperado - lidas) + ' pág.' };
-    else sit = { cl: 'rit', txt: esperado ? 'No ritmo' : 'Começa às ' + horaDe(pomos[0].ini) };
+    else sit = { cl: 'rit', txt: esperado ? 'No ritmo' : (pomos.find((pm) => pm.ini != null) ? 'Começa às ' + horaDe(pomos.find((pm) => pm.ini != null).ini) : 'Ainda não começou') };
     const eta = faltam && media ? faltam * media : 0;
-    const fimPlano = pomos.length ? horaDe(pomos[pomos.length - 1].fim) : '';
+    const ultFim = pomos.filter((pm) => pm.fim != null).pop();
+    const fimPlano = ultFim ? horaDe(ultFim.fim) : '';
     return { ini, fim, meta, lidas, faltam, pct: meta ? lidas * 100 / meta : 0, media, eta, faixas, estimado: !pomos.length, esperado, sit, fimPlano, mapeado: ate && ate !== fim, nPomos: nP, porPom, resto, abertosN, reajustado };
   }
 
@@ -1030,8 +1036,9 @@ html.dark .ap-status.ok { background: #EEF1F7; color: #0B0D13; }
     const chips = x.faixas.map((f) => {
       const feito = f.real || pr.max >= f.ate, vez = !feito && pr.max >= f.de - 1;
       /* (14/12) pomodoro já feito mostra o que você leu nele; os que faltam já vêm reajustados */
-      const pags = f.q > 0 ? 'pág. ' + f.de + (f.ate > f.de ? '–' + f.ate : '') : 'sem avanço';
-      return '<span class="ap-pl-c' + (feito ? ' feito' : vez ? ' vez' : '') + '"' + (f.real ? ' title="Páginas lidas neste pomodoro"' : '') + '>' + f.n + 'º' + (f.hora ? ' · ' + f.hora : '') + ' · <b>' + pags + '</b>' + (feito ? ' ✓' : '') + '</span>';
+      /* (17/12) rótulo por extenso: "Pomodoro 2 · 14:30–14:55 · pág. 9 a 15 · agora" */
+      const pagsTxt = f.q > 0 ? 'pág. ' + f.de + (f.ate > f.de ? ' a ' + f.ate : '') : 'sem avanço';
+      return '<span class="ap-pl-c' + (feito ? ' feito' : vez ? ' vez' : '') + '"' + (f.real ? ' title="Páginas lidas neste pomodoro"' : '') + '>Pomodoro ' + f.n + (f.hora ? ' · ' + f.hora : '') + ' · <b>' + pagsTxt + '</b>' + (feito ? ' ✓' : vez ? ' · agora' : '') + '</span>';
     }).join('');
     const media = x.porPom || (x.faixas.length ? Math.round(x.meta / x.faixas.length) : 0);
     const rotPomo = x.estimado ? 'Por pomodoro (estimado pela sua média) · ~' + media + ' pág. cada'
