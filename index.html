@@ -821,9 +821,10 @@
         (modo !== 'recuperar' ? '<label>Senha</label><input id="grLoginSenha" type="password" minlength="6" autocomplete="' + (modo === 'entrar' ? 'current-password' : 'new-password') + '" required>' : '') +
         '<button class="grl-btn" type="submit">' + titulos[modo] + '</button></form>' +
         '<div class="grl-links">' +
-        (modo === 'entrar' ? '<a data-m="criar">Criar conta</a><a data-m="recuperar">Esqueci a senha</a>' : (modo === 'nova' ? '' : '<a data-m="entrar">Já tenho conta — entrar</a>')) +
+        (modo === 'entrar' ? '<a data-m="criar">Criar conta</a><a data-m="recuperar">Esqueci a senha</a>' : (modo === 'nova' ? (uidAtual && !resolverLogin ? '<a data-cancelar="1">Cancelar</a>' : '') : '<a data-m="entrar">Já tenho conta — entrar</a>')) +
         '</div><div class="grl-msg ' + (msg ? (tipoMsg || 'err') : '') + '" id="grLoginMsg">' + (msg || '') + '</div></div>';
       ov.querySelectorAll('a[data-m]').forEach((a) => { a.onclick = () => telaLogin(a.getAttribute('data-m')); });
+      ov.querySelectorAll('a[data-cancelar]').forEach((a) => { a.onclick = () => fecharLogin(); });
       const em = document.getElementById('grLoginEmail');
       if (em) em.value = LS.raw('GR_SYNC_ULTIMO_EMAIL') || '';
       ov.querySelector('form').onsubmit = async (ev) => {
@@ -849,10 +850,12 @@
             if (error) throw error;
             mostrar('Se o e-mail estiver cadastrado, o link de redefinição foi enviado.', 'ok');
           } else if (modo === 'nova') {
-            const { error } = await cliente.auth.updateUser({ password: senha });
+            const { error } = await cliente.auth.updateUser({ password: senha, data: { aviso_trocar_senha: false } });
             if (error) throw error;
             fecharLogin();
+            fecharAvisoSenha();
             if (resolverLogin) resolverLogin();
+            else avisoRapido('Senha alterada. Use a nova senha no Gestor e no Paizão.');
           }
         } catch (e) {
           const m = String((e && e.message) || e);
@@ -862,6 +865,37 @@
     }
     function fecharLogin() { const ov = document.getElementById('grLoginOverlay'); if (ov) ov.remove(); }
     let resolverLogin = null;
+
+    /* ---- troca de senha com a conta aberta + aviso único (marcado no servidor em user_metadata.aviso_trocar_senha) ---- */
+    function avisoRapido(texto) {
+      const t = document.createElement('div');
+      t.setAttribute('role', 'status');
+      t.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:100000;background:#16a34a;color:#fff;padding:10px 16px;border-radius:10px;font:600 13px Inter,system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35)';
+      t.textContent = texto;
+      document.body.appendChild(t);
+      setTimeout(() => t.remove(), 5000);
+    }
+    function fecharAvisoSenha() { const b = document.getElementById('grAvisoSenha'); if (b) b.remove(); }
+    function mostrarAvisoSenha() {
+      if (document.getElementById('grAvisoSenha')) return;
+      const b = document.createElement('div'); b.id = 'grAvisoSenha';
+      b.setAttribute('role', 'alert');
+      b.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:99999;max-width:min(560px,calc(100vw - 24px));background:#131826;color:#EEF1F7;border:1px solid #3D7BFF;border-radius:12px;padding:14px 16px;font:13px Inter,system-ui,sans-serif;box-shadow:0 12px 32px rgba(0,0,0,.45);display:flex;gap:12px;align-items:center;flex-wrap:wrap';
+      b.innerHTML = '<div style="flex:1;min-width:220px"><div style="font-weight:700;margin-bottom:2px">Defina a sua senha</div><div style="color:#A3AABB">Sua conta agora também abre o Paizão. Troque a senha por uma que só você saiba — vale para os dois.</div></div>' +
+        '<button type="button" data-s="trocar" style="background:#3D7BFF;color:#fff;border:0;border-radius:8px;padding:8px 12px;font-weight:700;cursor:pointer">Alterar senha</button>' +
+        '<button type="button" data-s="depois" style="background:transparent;color:#A3AABB;border:1px solid #2A3142;border-radius:8px;padding:8px 12px;cursor:pointer">Depois</button>';
+      b.addEventListener('click', (ev) => {
+        const s = ev.target.getAttribute && ev.target.getAttribute('data-s');
+        if (s === 'trocar') telaLogin('nova');
+        if (s === 'depois') fecharAvisoSenha(); /* volta a aparecer no próximo acesso até a senha ser trocada */
+      });
+      document.body.appendChild(b);
+    }
+    async function conferirAvisoSenha(user) {
+      let u = user;
+      try { if (navigator.onLine) { const r = await cliente.auth.getUser(); if (r && r.data && r.data.user) u = r.data.user; } } catch (e) { /* offline: usa a sessão guardada */ }
+      if (u && u.user_metadata && u.user_metadata.aviso_trocar_senha === true) mostrarAvisoSenha();
+    }
 
     async function aoEntrar(sessao) {
       const user = sessao.user;
@@ -887,6 +921,7 @@
       atualizarIndicador();
       agendarEnvio(500);
       try { window.dispatchEvent(new CustomEvent('gr-sync-pronto', { detail: { email: emailAtual } })); } catch (e) { /* ignora */ }
+      conferirAvisoSenha(user);
     }
 
     /* chamado pelo carregamento do sistema; só libera depois do login */
@@ -961,7 +996,7 @@
         (falhas.length ? '<pre>' + falhas.slice(-10).map((f) => new Date(f.em).toLocaleString('pt-BR') + ' · ' + f.metodo + ' ' + f.tabela + ' · ' + f.motivo).join('\n').replace(/</g, '&lt;') + '</pre>' : '') +
         '<div class="grs-acoes"><button class="pri" data-a="sync">Sincronizar agora</button>' +
         (falhas.length ? '<button data-a="retentar">Tentar falhas de novo</button><button class="dan" data-a="descartar">Descartar falhas</button>' : '') +
-        '<button data-a="cred">Credenciais Supabase</button><button data-a="sair">Sair da conta</button><button data-a="fechar">Fechar</button></div>' +
+        '<button data-a="cred">Credenciais Supabase</button><button data-a="senha">Alterar senha</button><button data-a="sair">Sair da conta</button><button data-a="fechar">Fechar</button></div>' +
         '<p style="margin-top:10px;color:#6F7789;font-size:10px">Aparelho: ' + s.dispositivo.slice(0, 8) + '</p></div>';
       document.body.appendChild(el);
       el.addEventListener('click', async (ev) => {
@@ -969,6 +1004,7 @@
         const a = ev.target.getAttribute && ev.target.getAttribute('data-a');
         if (!a) return;
         if (a === 'fechar') fecharPainel();
+        if (a === 'senha') { fecharPainel(); telaLogin('nova'); }
         if (a === 'cred') { fecharPainel(); if (typeof abrirModalConexaoSupabase === 'function') abrirModalConexaoSupabase(); }
         if (a === 'sync') { ev.target.disabled = true; await SYNC.sincronizarAgora(); fecharPainel(); abrirPainel(); }
         if (a === 'retentar') { const f = LS.get(K_FALHAS, []); LS.set(K_FALHAS, []); const fila = LS.get(K_FILA, []); LS.set(K_FILA, f.map((x) => { const y = Object.assign({}, x); delete y.motivo; delete y.em; y.uid = uidAtual; return y; }).concat(fila)); agendarEnvio(0); fecharPainel(); }
