@@ -1008,8 +1008,8 @@ html.dark .ap-status.ok { background: #EEF1F7; color: #0B0D13; }
     if (pomos.length) {
       esperado = 0;
       pomos.forEach((pm, k) => { const q = plano[k] || 0; if (pm.feito || (pm.fim != null && agoraMin >= pm.fim)) esperado += q; else if (pm.ini != null && agoraMin > pm.ini) esperado += q * (agoraMin - pm.ini) / (pm.fim - pm.ini); });
-      if (!pomos.some((pm) => pm.feito || pm.ini != null)) esperado = null; /* nada posicionado na agenda ainda: sem "atrasado" */
       esperado = Math.round(esperado);
+      if (!pomos.some((pm) => pm.feito || pm.ini != null)) esperado = null; /* (17/12) nada posicionado na agenda ainda: sem atrasado/adiantado */
     }
     let sit;
     if (meta && lidas >= meta) sit = { cl: 'ok', txt: 'Meta de hoje concluída' };
