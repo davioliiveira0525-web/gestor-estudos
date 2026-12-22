@@ -3477,6 +3477,7 @@
 
                 <!-- CORPO DA FRENTE -->
                 <div id="fcFrontBodyWrapper" class="my-auto py-2">
+                  <p id="fcCardOrigem" class="fc-origem" hidden></p>
                   <div id="fcCardFrente" class="text-sm md:text-base font-bold text-white leading-relaxed text-center"></div>
                 </div>
 
@@ -5041,11 +5042,10 @@
       const amanhaYMD = somarDiasYMD_(hojeYMD, 1);
 
 
-      const [resCfg, resMat, resTop, resQue, resSes, resRev] = await Promise.all([
+      const [resCfg, resMat, resTop, resSes, resRev] = await Promise.all([
         supabaseClient.from('configuracoes').select('*'),
         supabaseClient.from('materias').select('*').order('ordem', { ascending: true }),
         supabaseClient.from('topicos').select('*').order('id', { ascending: true }),
-        supabaseClient.from('questoes').select('*'),
         supabaseClient.from('sessoes').select('*').order('ordem_insercao', { ascending: true }),
         supabaseClient.from('revisoes').select('*').order('ordem_insercao', { ascending: true })
       ]);
@@ -5103,28 +5103,6 @@
       materias.forEach((m, idx) => { m.ordem = idx + 1; });
       const mapaMaterias = {};
       materias.forEach(m => { mapaMaterias[m.id] = m; });
-
-      const questoes = [];
-      const questoesPorTopico = {};
-      (resQue.data || []).forEach((r, idx) => {
-        const q = {
-          rowIndex: idx + 1,
-          id: String(r.id).trim(),
-          idTopico: String(r.id_topico || '').trim(),
-          idMateria: String(r.id_materia || '').trim(),
-          materia: String(r.materia || '').trim(),
-          topico: String(r.topico || '').trim(),
-          fonteBanca: String(r.fonte_banca || '').trim(),
-          codigoExterno: String(r.codigo_externo || '').trim(),
-          statusRodada: String(r.status_rodada || 'Inedita').trim(),
-          ultimoResultado: String(r.ultimo_resultado || '-').trim(),
-          rodadaResolvida: Number(r.rodada_resolvida || 0),
-          dataCadastro: formatarDataYMD_(r.data_cadastro) || hojeYMD
-        };
-        questoes.push(q);
-        if (!questoesPorTopico[q.idTopico]) questoesPorTopico[q.idTopico] = [];
-        questoesPorTopico[q.idTopico].push(q);
-      });
 
       const sessoes = [];
       const datasSessoesPorTopico = {};
@@ -5189,12 +5167,9 @@
         const nomeTopico = String(r.topico || '').trim();
         const statusTopico = String(r.status || 'Ativo').trim();
         const rodadaAtual = Math.max(1, Number(r.rodada_atual || 1));
-        let totalBancoInformado = Math.max(0, Number(r.total_banco || 0));
+        const totalBancoInformado = Math.max(0, Number(r.total_banco || 0));
         let blocoPlanilha = String(r.bloco || '').trim();
 
-        const listaQIndiv = questoesPorTopico[idTopico] || [];
-        const modoBanco = listaQIndiv.length > 0 ? 'Individual' : 'Agregado';
-        if (listaQIndiv.length > totalBancoInformado) totalBancoInformado = listaQIndiv.length;
 
         /* sessões de ajuste manual (Gerenciar Tópicos) podem ter valores negativos: entram nos totais, mas não viram "última sessão" */
         const ehAjusteSessao = (s) => /^\[AJUSTE MANUAL/.test(String(s.observacoes || ''));
@@ -5321,7 +5296,7 @@
           scorePrioridade,
           situacao,
           motivoPrioridade: motivoExplicito,
-          modoBanco,
+          modoBanco: 'Agregado',
           primeiraDataEstudo: primeiraDataEstudo || ultimaData || formatarDataYMD_(r.ultima_data) || hojeYMD,
           ultimaData,
           diasSemEstudo,
@@ -5661,8 +5636,6 @@
         config,
         materias,
         topicos,
-        questoes: questoes.slice().reverse().slice(0, 300),
-        totalQuestoesIndividuais: questoes.length,
         sessoes: sessoes.slice().sort((a, b) => b.dataSessao.localeCompare(a.dataSessao) || b.rowIndex - a.rowIndex),
         revisoes,
         programacaoCompleta: resultadoCiclo.programacaoCompleta,
@@ -10136,6 +10109,14 @@
       const lblMatTop = document.getElementById('fcCardMateriaTopicoLabel');
       if (lblMatTop) {
         lblMatTop.textContent = topObj ? `${topObj.materia} • ${topObj.topico}` : '';
+      }
+      /* (22/12/2026) De onde vem o cartão: matéria · tópico, discreto, na frente de TODOS os cartões */
+      const elOrigem = document.getElementById('fcCardOrigem');
+      if (elOrigem) {
+        const matObj = (ESTADO?.materias || []).find(m => m.id === (c.idMateria || topObj?.idMateria));
+        const partes = [topObj?.materia || matObj?.nome, topObj?.topico].filter(Boolean);
+        elOrigem.innerHTML = partes.map((t, i) => `<span class="${i ? 'top' : 'mat'}">${esc(t)}</span>`).join('');
+        elOrigem.hidden = !partes.length;
       }
 
 
@@ -18369,6 +18350,12 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
 <style>
   /* 1. cabeçalho do cartão limpo */
   #fcCardTags, #fcCardHistoricoBadge, #fcCardMateriaTopicoLabel { display: none !important; }
+  /* matéria · tópico na frente do cartão (some no verso) */
+  .fc-origem { margin: 0 auto 18px; max-width: 780px; padding: 0 8px; text-align: center; text-wrap: balance; font: 400 13px/1.45 Arial, Helvetica, sans-serif; color: #6B6B6B; }
+  html.dark #fcCardShell:not(.fmx) .fc-origem { color: #A3A3A3; } /* o modo escuro inverte as cores deste modelo: na tela vira cinza-escuro */
+  .fc-origem .top { font-weight: 700; }
+  .fc-origem .mat + .top::before { content: "·"; margin: 0 6px; font-weight: 400; }
+  #fcCardShell.fc-mode-back .fc-origem, .fc-origem[hidden] { display: none; }
   #fcCardShell { position: relative; }
   #fcCardBadgeTipo.fcx-tipo-discreto { background: transparent !important; border: 0 !important; padding: 0 !important; font-size: 10px !important; letter-spacing: .09em; opacity: .85; }
   #fcCardShell > div:first-child { border-bottom-color: rgba(42, 48, 64, .45) !important; }
