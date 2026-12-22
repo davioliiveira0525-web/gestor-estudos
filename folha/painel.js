@@ -1567,9 +1567,6 @@
     const el = $('pxMundo').querySelector('[data-id="' + id + '"],[data-omi="' + id + '"]');
     if (el && el.animate) el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.08)' }, { transform: 'scale(1)' }], { duration: 450 });
   }
-  function copiarTexto(t, msg) {
-    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => aviso(msg)).catch(() => { prompt('Copie o texto:', t); });
-  }
   /* link do caderno TEC: mesmo armazenamento da parte de Cartões/Questões (GR_TEC_LINKS_V1) */
   function salvarLinkTec() {
     const inp = $('pxLinkIn'); if (!inp || !P.top || !P.top.id) return;
