@@ -23,7 +23,7 @@
   const FORA = '#fcSessaoPlayer, .lpdf, .lpdf-salvos, .lpdf-modal, #pnx, #fbx, #grLoginOverlay, #grSyncPainel, #gcApp, textarea';
 
   /* ---------------- 1) a luz ---------------- */
-  let luz = null, corR, corB, focos, alvo = null, rolos = [], quadro = 0, px = 0, py = 0, cx = 0, cy = 0, pulsos = [], tCalma = 0, tMede = [], tToque = 0;
+  let luz = null, corR, corB, focos, alvo = null, rolos = [], quadro = 0, px = 0, py = 0, cx = 0, cy = 0, pulsos = [], tCalma = 0, tMede = [], tSegue = 0, ultMed = '', tToque = 0;
   function criar() {
     if (luz) return;
     luz = document.createElement('div'); luz.id = 'gfx'; luz.setAttribute('aria-hidden', 'true');
@@ -50,6 +50,7 @@
     if (!alvo.isConnected) { apagar(); return; }
     const b = alvo.getBoundingClientRect();
     if (!b.width || !b.height) { apagar(); return; }
+    const m = [b.left, b.top, b.width, b.height].map((v) => v.toFixed(1)).join(); if (m === ultMed) return; ultMed = m;
     luz.style.width = b.width + 'px'; luz.style.height = b.height + 'px';
     luz.style.transform = 'translate3d(' + b.left + 'px,' + b.top + 'px,0)';
     /* não deixa a luz sair de dentro de uma lista que rola */
@@ -60,7 +61,7 @@
   }
   function acender(el) {
     criar();
-    const novo = !alvo; alvo = el; rolos = rolaveis(el);
+    const novo = !alvo; alvo = el; ultMed = ''; rolos = rolaveis(el);
     luz.classList.toggle('cola', novo || calmo.matches);
     const mini = el.matches(BOTOES), linha = !mini && el.matches(LINHAS);
     luz.classList.toggle('mini', mini); luz.classList.toggle('linha', linha);
@@ -68,12 +69,13 @@
     medir();
     if (novo) { void luz.offsetWidth; }
     luz.classList.add('on'); raiz.classList.add('gfx-acesa');
-    tMede.forEach(clearTimeout); tMede = [140, 330].map((ms) => setTimeout(medir, ms)); /* o bloco pode subir ao receber o mouse */
+    tMede.forEach(clearTimeout); tMede = [90, 180, 330, 520].map((ms) => setTimeout(medir, ms)); /* o bloco pode subir ao receber o mouse */
+    clearInterval(tSegue); tSegue = setInterval(medir, 400); /* e a tela pode se redesenhar com o mouse parado */
     pulsar(); pedir();
   }
   function apagar() {
     if (!alvo) return;
-    alvo = null; rolos = []; clearTimeout(tCalma); tMede.forEach(clearTimeout);
+    alvo = null; rolos = []; clearTimeout(tCalma); tMede.forEach(clearTimeout); clearInterval(tSegue);
     luz.classList.remove('on'); raiz.classList.remove('gfx-acesa');
     setTimeout(() => { if (!alvo) { pulsos.forEach((a) => a.cancel()); pulsos = []; } }, 240);
   }
@@ -106,7 +108,7 @@
     if (e.pointerType !== 'touch' || modo === 'desligada' || calmo.matches || !e.target.closest || e.target.closest('#fcSessaoPlayer, .lpdf, #pnx, #fbx')) return;
     const a = e.target.closest(TOQUE); if (!a || a.disabled) return;
     criar(); clearTimeout(tToque);
-    alvo = a; rolos = rolaveis(a); luz.classList.add('toque', 'mini'); luz.classList.remove('linha', 'cola');
+    alvo = a; ultMed = ''; rolos = rolaveis(a); luz.classList.add('toque', 'mini'); luz.classList.remove('linha', 'cola');
     luz.style.setProperty('--gfx-raio', getComputedStyle(a).borderTopLeftRadius || '10px'); medir();
     pulsos.forEach((p) => p.cancel());
     pulsos = [corR.animate([{ opacity: 0 }, { opacity: 1, offset: .25 }, { opacity: 0, offset: .6 }, { opacity: 0 }], 460), corB.animate([{ opacity: 0 }, { opacity: 0, offset: .35 }, { opacity: 1, offset: .65 }, { opacity: 0 }], 460)];
