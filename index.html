@@ -14081,9 +14081,13 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
       const badge = document.getElementById('badgeSubnavCartoesPendentes');
       if (!badge) return;
       const ind = obterIndicadoresCartoesPendentes_(montarSituacaoCartoesPendentes_());
-      badge.textContent = ind.semBase;
-      badge.title = `${ind.semBase} tópico(s) estudado(s) sem cartões-base de PDF`;
-      badge.classList.toggle('hidden', ind.semBase === 0);
+      /* (22/12/2026) conta o que falta criar. Antes somava "sem cartões-base de PDF", modalidade retirada em 07/12, e contava tópicos em dobro */
+      badge.textContent = ind.pendentes;
+      badge.title = `${ind.pendentes} tópico(s) estudado(s) com cartões por criar`;
+      badge.classList.toggle('hidden', ind.pendentes === 0);
+      window.__cpPendentes = ind.pendentes;
+      const noHoje = document.getElementById('l2CpPend');
+      if (noHoje) noHoje.textContent = ind.pendentes;
     }
 
     function popularFiltroMateriasCP_(lista) {
@@ -21551,8 +21555,8 @@ O banco recusa qualquer cartão fora deste padrão.`;
     const qFeitas = (questoesPorDia()[hoje()] || { q: 0 }).q;
     const badge = $('badgeMenuDecoreba');
     const nCart = badge ? parseInt((badge.textContent || '').replace(/\D+/g, ''), 10) || 0 : 0;
-    const cpPend = $('cpKpiPendentes') ? parseInt($('cpKpiPendentes').textContent, 10) || 0 : 0;
-    const cpSem = $('cpKpiSemBase') ? parseInt($('cpKpiSemBase').textContent, 10) || 0 : 0;
+    const cpPend = window.__cpPendentes == null ? '…' : num(window.__cpPendentes); /* chega logo depois, junto com o selo da aba */
+    if (window.__cpPendentes == null) tentar(() => atualizarBadgeCartoesPendentes_());
     const pagHoje = L.itens.reduce((s, x) => s + x.q, 0);
 
     let topico = '';
@@ -21596,7 +21600,7 @@ O banco recusa qualquer cartão fora deste padrão.`;
       '<div class="l2-grid l2-g3" style="margin-bottom:14px">' +
       '<button type="button" class="l2-kpi" onclick="irParaAreaPrincipal(\'questoes\')"><span>Questões para hoje</span><b>' + num(qTot) + '<small>' + num(qFeitas) + ' já feitas</small></b><div class="l2-barra"><i style="width:' + Math.min(100, qTot ? Math.round(qFeitas * 100 / (qTot + qFeitas)) : 0) + '%"></i></div></button>' +
       '<button type="button" class="l2-kpi" onclick="irParaAreaPrincipal(\'cartoes\')"><span>Cartões do dia</span><b>' + num(nCart) + '<small>para hoje</small></b><em>Aquecimento, matéria de hoje e decoreba</em></button>' +
-      '<button type="button" class="l2-kpi" onclick="irParaAreaPrincipal(\'cartoes\');irParaSubAbaCartoes(\'pendentes\')"><span>Cartões pendentes de criação</span><b>' + num(cpPend + cpSem) + '<small>tópicos</small></b><em class="lu-link">Ver pendentes →</em></button></div>' +
+      '<button type="button" class="l2-kpi" onclick="irParaAreaPrincipal(\'cartoes\');irParaSubAbaCartoes(\'pendentes\')"><span>Cartões pendentes de criação</span><b><span id="l2CpPend">' + cpPend + '</span><small>tópicos</small></b><em class="lu-link">Ver pendentes →</em></button></div>' +
       '<section class="l2-card" id="l2Freq"></section></div>' +
       '<aside class="pl-paizao" id="plPaizao" aria-label="Cronograma do dia no Paizão"></aside></div>';
     el.querySelectorAll('[data-reg]').forEach((b) => b.addEventListener('click', () => {
