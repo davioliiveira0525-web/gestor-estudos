@@ -214,7 +214,7 @@
     const passo = Math.max(1, Math.ceil(n / 12));
     pontos.forEach((p, i) => {
       const cor = p.v >= 80 ? '#2E9E62' : '#F5222D';
-      s += '<g><title>' + esc((p.dica || p.rot) + ': ' + fmtPct(p.v)) + '</title><circle cx="' + x(i).toFixed(1) + '" cy="' + y(p.v).toFixed(1) + '" r="4.5" fill="' + cor + '" stroke="#0A0C13" stroke-width="1.5"/></g>';
+      s += '<g><title>' + esc((p.dica || p.rot) + ': ' + fmtPct(p.v)) + '</title><circle cx="' + x(i).toFixed(1) + '" cy="' + y(p.v).toFixed(1) + '" r="4.5" fill="' + cor + '" stroke="#111624" stroke-width="1.5"/></g>';
       if (n <= 16) s += '<text x="' + x(i).toFixed(1) + '" y="' + (y(p.v) - 9).toFixed(1) + '" text-anchor="middle" font-size="11" font-weight="700" fill="#EEF1F7">' + esc(num(p.v)) + '%</text>';
       if (i % passo === 0 || i === n - 1) s += '<text x="' + x(i).toFixed(1) + '" y="' + (H - 9) + '" text-anchor="middle" font-size="10.5" fill="#8C93A5">' + esc(p.rot) + '</text>';
     });
@@ -236,7 +236,7 @@
   /* ------------------------------------------------------------------ janelas */
   const CSS = `
   .fav-fundo{position:fixed;inset:0;z-index:9300;background:rgba(2,3,7,.72);display:flex;align-items:flex-start;justify-content:center;padding:4vh 16px;overflow:auto;font-family:var(--pl-fonte,'Manrope',Arial,sans-serif);color:#EEF1F7}
-  .fav-dlg{width:min(760px,100%);background:#0C0F17;border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:22px 24px;display:flex;flex-direction:column;gap:14px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+  .fav-dlg{width:min(760px,100%);background:#141A29;border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:22px 24px;display:flex;flex-direction:column;gap:14px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
   .fav-dlg *{box-sizing:border-box}
   .fav-dlg h3{margin:0;font-family:var(--pl-titulo,'Chakra Petch',sans-serif);font-weight:600;font-size:21px;color:#fff}
   .fav-dlg .sub{font-size:13px;color:#A3AABB;margin-top:2px}
@@ -268,7 +268,7 @@
   .fav-pct{display:flex;align-items:center;gap:10px}
   .fav-pct input{font-size:28px !important;font-weight:700;text-align:center;font-family:var(--pl-titulo,'Chakra Petch',sans-serif) !important;max-width:140px}
   .fav-pct span{font-size:24px;font-weight:700;color:#8C93A5}
-  .fav-toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:9400;background:#111521;color:#EEF1F7;border:1px solid rgba(255,255,255,.14);border-left:3px solid #3D7BFF;border-radius:8px;padding:11px 16px;font:600 13.5px var(--pl-fonte,'Manrope',Arial,sans-serif);box-shadow:0 12px 40px rgba(0,0,0,.5);max-width:min(560px,92vw)}
+  .fav-toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:9400;background:#191F2F;color:#EEF1F7;border:1px solid rgba(255,255,255,.14);border-left:3px solid #3D7BFF;border-radius:8px;padding:11px 16px;font:600 13.5px var(--pl-fonte,'Manrope',Arial,sans-serif);box-shadow:0 12px 40px rgba(0,0,0,.5);max-width:min(560px,92vw)}
   .fav-toast.err{border-left-color:#F5222D}
   .fav-mats{display:flex;flex-direction:column;gap:4px;max-height:260px;overflow:auto}
   .fav-mat{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:6px;border:1px solid rgba(255,255,255,.07);cursor:pointer}

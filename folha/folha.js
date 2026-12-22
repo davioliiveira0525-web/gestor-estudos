@@ -54,12 +54,12 @@
 
   /* ------------------------------------------------------------------ estilos */
   const CSS = `
-  #fbx{position:fixed;inset:0;z-index:9000;background:#0f1218;color:#e7e9ee;font-family:Inter,system-ui,sans-serif;display:flex;flex-direction:column}
+  #fbx{position:fixed;inset:0;z-index:9000;background:#161B29;color:#e7e9ee;font-family:Inter,system-ui,sans-serif;display:flex;flex-direction:column}
   #fbx *{box-sizing:border-box}
   #fbx button{font:inherit;cursor:pointer}
   #fbx .fb-top{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid #262b36;background:#141821;flex-wrap:wrap}
   #fbx .fb-top h2{margin:0;font-size:16px;font-weight:700;flex:1;min-width:180px}
-  #fbx .fb-btn{border:1px solid #333a48;background:#1c2230;color:#e7e9ee;border-radius:8px;padding:8px 12px;font-size:13px;font-weight:600;min-height:38px}
+  #fbx .fb-btn{border:1px solid #333a48;background:#262E41;color:#e7e9ee;border-radius:8px;padding:8px 12px;font-size:13px;font-weight:600;min-height:38px}
   #fbx .fb-btn:hover{background:#252d3e}
   #fbx .fb-pri{background:#2b5bd7;border-color:#2b5bd7;color:#fff}
   #fbx .fb-pri:hover{background:#2450bf}
@@ -68,7 +68,7 @@
   #fbx .fb-wrap{max-width:1100px;margin:0 auto}
   #fbx .fb-muted{color:#9aa3b2;font-size:12.5px}
   #fbx table{width:100%;border-collapse:collapse;font-size:13px}
-  #fbx th,#fbx td{padding:8px 10px;border-bottom:1px solid #232937;text-align:left;vertical-align:middle}
+  #fbx th,#fbx td{padding:8px 10px;border-bottom:1px solid #2C3447;text-align:left;vertical-align:middle}
   #fbx th{color:#9aa3b2;font-weight:600;font-size:12px}
   #fbx .fb-tag{display:inline-block;padding:2px 7px;border-radius:6px;font-size:11px;font-weight:700}
   #fbx .t-hoje{background:#3a2a06;color:#f7c948}
@@ -77,23 +77,23 @@
   #fbx .fb-acts{display:flex;gap:6px;flex-wrap:wrap}
   #fbx .fb-acts .fb-btn{min-height:32px;padding:5px 10px;font-size:12px}
   #fbx .papel{background:#fdfcf8;color:#111;border-radius:10px;min-height:60vh;padding:28px 32px;font-size:17px;line-height:1.65;outline:none;border:0;width:100%;resize:none;font-family:Inter,system-ui,sans-serif}
-  #fbx .fb-timer{font-variant-numeric:tabular-nums;font-size:20px;font-weight:700;padding:4px 10px;border-radius:8px;background:#1c2230}
+  #fbx .fb-timer{font-variant-numeric:tabular-nums;font-size:20px;font-weight:700;padding:4px 10px;border-radius:8px;background:#262E41}
   #fbx .fb-timer.fim{background:#b42318;color:#fff}
-  #fbx .fb-dicas{background:#151a24;border:1px solid #262b36;border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:13px}
+  #fbx .fb-dicas{background:#1D2433;border:1px solid #262b36;border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:13px}
   #fbx .fb-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px}
   #fbx .fb-grid > div:first-child{position:sticky;top:0;align-self:start}
   @media (max-width:900px){#fbx .fb-grid{grid-template-columns:minmax(0,1fr)}#fbx .fb-grid > div:first-child{position:static}}
-  #fbx .fb-card{background:#151a24;border:1px solid #262b36;border-radius:10px;padding:12px}
-  #fbx .fb-ponto{border-top:1px solid #232937;padding:9px 0}
+  #fbx .fb-card{background:#1D2433;border:1px solid #262b36;border-radius:10px;padding:12px}
+  #fbx .fb-ponto{border-top:1px solid #2C3447;padding:9px 0}
   #fbx .fb-ponto .tt{font-weight:700;font-size:13.5px}
   #fbx .fb-ponto .ct{font-size:13px;color:#c9ced8;margin:3px 0 7px;white-space:pre-wrap}
   #fbx .fb-seg{display:inline-flex;border:1px solid #333a48;border-radius:8px;overflow:hidden}
-  #fbx .fb-seg button{border:0;background:#1c2230;color:#cfd4de;padding:6px 10px;font-size:12px;font-weight:600;min-height:32px}
+  #fbx .fb-seg button{border:0;background:#262E41;color:#cfd4de;padding:6px 10px;font-size:12px;font-weight:600;min-height:32px}
   #fbx .fb-seg button.on-l{background:#1f7a4a;color:#fff}
   #fbx .fb-seg button.on-p{background:#a06a00;color:#fff}
   #fbx .fb-seg button.on-e{background:#b42318;color:#fff}
   #fbx .fb-cap{margin:14px 0 2px;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#8fb0ff}
-  #fbx textarea.fb-obs,#fbx textarea.fb-biz{width:100%;background:#0f1218;color:#e7e9ee;border:1px solid #333a48;border-radius:8px;padding:10px;font-size:13.5px;line-height:1.5;font-family:inherit}
+  #fbx textarea.fb-obs,#fbx textarea.fb-biz{width:100%;background:#161B29;color:#e7e9ee;border:1px solid #333a48;border-radius:8px;padding:10px;font-size:13.5px;line-height:1.5;font-family:inherit}
   #fbx textarea.fb-biz{min-height:55vh;font-family:ui-monospace,Menlo,monospace;font-size:13px}
   #fbx .fb-pct{font-size:28px;font-weight:800}
   #fbx .fb-aviso{background:#3a2a06;color:#f7c948;border-radius:8px;padding:8px 12px;font-size:13px;margin-bottom:10px}
@@ -102,7 +102,7 @@
   /* checklist do bizuário (lado a lado com a folha) */
   #fbx .fb-lista{max-height:calc(100vh - 150px);overflow:auto;padding-right:4px}
   @media (max-width:900px){#fbx .fb-lista{max-height:none}}
-  #fbx .fb-item{display:flex;gap:10px;align-items:flex-start;border-top:1px solid #232937;padding:9px 6px;border-radius:6px}
+  #fbx .fb-item{display:flex;gap:10px;align-items:flex-start;border-top:1px solid #2C3447;padding:9px 6px;border-radius:6px}
   #fbx .fb-item.ok{background:rgba(31,122,74,.12)}
   #fbx .fb-item.ok .tt{color:#9fe3bd}
   #fbx .fb-item.ver{background:rgba(200,30,30,.14)}
@@ -111,7 +111,7 @@
   #fbx .fb-item .tt{font-weight:700;font-size:13.5px}
   #fbx .fb-item .ct{font-size:13px;color:#c9ced8;margin-top:3px;white-space:pre-wrap}
   #fbx .fb-mk{display:flex;gap:6px;flex-shrink:0}
-  #fbx .fb-mk button{width:36px;height:36px;border-radius:8px;border:1.5px solid #3a4152;background:#1c2230;color:#8a93a4;display:flex;align-items:center;justify-content:center;padding:0}
+  #fbx .fb-mk button{width:36px;height:36px;border-radius:8px;border:1.5px solid #3a4152;background:#262E41;color:#8a93a4;display:flex;align-items:center;justify-content:center;padding:0}
   #fbx .fb-mk button svg{width:18px;height:18px}
   #fbx .fb-mk button.b-ok.on{background:#1f7a4a;border-color:#1f7a4a;color:#fff}
   #fbx .fb-mk button.b-ver.on{background:#c81e1e;border-color:#c81e1e;color:#fff}

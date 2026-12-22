@@ -44,11 +44,11 @@
   const ico = (n, s) => '<svg width="' + (s || 18) + '" height="' + (s || 18) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICO[n] + '</svg>';
 
   const CSS = `
-  #gcx{position:fixed;inset:0;z-index:9050;display:flex;font-family:var(--pl-fonte,'Manrope',system-ui,sans-serif);color:#EEF1F7;background:radial-gradient(800px 420px at 90% -10%,rgba(245,34,45,.13),transparent 70%),radial-gradient(700px 420px at 105% 40%,rgba(61,123,255,.12),transparent 70%),#04050A}
+  #gcx{position:fixed;inset:0;z-index:9050;display:flex;font-family:var(--pl-fonte,'Manrope',system-ui,sans-serif);color:#EEF1F7;background:radial-gradient(800px 420px at 90% -10%,rgba(245,34,45,.13),transparent 70%),radial-gradient(700px 420px at 105% 40%,rgba(61,123,255,.12),transparent 70%),#0B0F1A}
   #gcx *{box-sizing:border-box}
   #gcx button{font:inherit;cursor:pointer}
   #gcx .gc-eb{font-family:var(--pl-mono,'JetBrains Mono',monospace);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:#8C93A5}
-  #gcx aside{width:248px;flex-shrink:0;padding:20px 14px;border-right:1px solid rgba(255,255,255,.07);background:rgba(6,7,12,.95);display:flex;flex-direction:column;gap:20px;overflow:auto}
+  #gcx aside{width:248px;flex-shrink:0;padding:20px 14px;border-right:1px solid rgba(255,255,255,.07);background:rgba(14, 18, 30,.95);display:flex;flex-direction:column;gap:20px;overflow:auto}
   #gcx .gc-marca b{display:block;font-family:var(--pl-titulo,'Chakra Petch',sans-serif);font-weight:600;letter-spacing:.14em;font-size:13px}
   #gcx .gc-marca span{font-size:12px;color:#8C93A5}
   #gcx .gc-nav{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border:0;border-radius:8px;background:none;color:#C9CEDA;font-size:13.5px;font-weight:600;text-align:left;min-height:40px}
@@ -66,8 +66,8 @@
   #gcx .gc-fi.atual{border-color:rgba(245,34,45,.5);background:rgba(245,34,45,.08)}
   #gcx main{flex:1;min-width:0;overflow:auto;padding:26px 30px 40px;display:flex;flex-direction:column;gap:18px}
   #gcx h1{margin:4px 0 0;font-family:var(--pl-titulo,'Chakra Petch',sans-serif);font-weight:600;font-size:32px;color:#fff}
-  #gcx .gc-cd{border:1px solid rgba(255,255,255,.08);border-radius:6px;padding:18px;display:flex;flex-direction:column;gap:12px;background:linear-gradient(#F5222D,#F5222D) left top/14px 2px no-repeat,linear-gradient(#F5222D,#F5222D) left top/2px 14px no-repeat,linear-gradient(#3D7BFF,#3D7BFF) right bottom/14px 2px no-repeat,linear-gradient(#3D7BFF,#3D7BFF) right bottom/2px 14px no-repeat,rgba(10,12,19,.84)}
-  #gcx .gc-hero{background:linear-gradient(135deg,rgba(220,28,40,.22),rgba(9,11,18,.94) 42%,rgba(9,11,18,.94) 62%,rgba(47,95,224,.22));padding:22px}
+  #gcx .gc-cd{border:1px solid rgba(255,255,255,.08);border-radius:6px;padding:18px;display:flex;flex-direction:column;gap:12px;background:linear-gradient(#F5222D,#F5222D) left top/14px 2px no-repeat,linear-gradient(#F5222D,#F5222D) left top/2px 14px no-repeat,linear-gradient(#3D7BFF,#3D7BFF) right bottom/14px 2px no-repeat,linear-gradient(#3D7BFF,#3D7BFF) right bottom/2px 14px no-repeat,rgba(20, 26, 41,.84)}
+  #gcx .gc-hero{background:linear-gradient(135deg,rgba(220,28,40,.22),rgba(18, 24, 38,.94) 42%,rgba(18, 24, 38,.94) 62%,rgba(47,95,224,.22));padding:22px}
   #gcx .gc-h2{margin:0;font-family:var(--pl-titulo,'Chakra Petch',sans-serif);font-weight:600;font-size:17px;color:#fff}
   #gcx .gc-g2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px}
   #gcx .gc-rv{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid rgba(255,255,255,.07)}
@@ -92,7 +92,7 @@
   #gcx .gc-kp small{font-size:11.5px;color:#A3AABB}
   #gcx .ok{color:#7FD6A4}#gcx .er{color:#FF5C63}
   #gcx .gc-hm{display:grid;grid-template-columns:repeat(7,16px);gap:5px}
-  #gcx .gc-hm span{width:16px;height:16px;border-radius:3px;background:#1B1F2B}
+  #gcx .gc-hm span{width:16px;height:16px;border-radius:3px;background:#232A3B}
   #gcx .gc-vazio{padding:16px;border-radius:8px;background:rgba(255,255,255,.035);color:#A3AABB;font-size:13.5px;line-height:1.5}
   #gcx .gc-x{border:1px solid rgba(255,255,255,.14);background:none;color:#EEF1F7;width:38px;height:38px;border-radius:9px;display:flex;align-items:center;justify-content:center}
   #gcx details.gc-mat{border-top:1px solid rgba(255,255,255,.07)}
@@ -281,8 +281,8 @@
     for (let i = 0; i < 28; i++) {
       const dd = new Date(ini); dd.setDate(ini.getDate() + i); const k = iso(dd);
       const l = dia[k] || []; const v = media(l.map((x) => Number(x.percentual)));
-      const cor = v == null ? '#1B1F2B' : v >= 80 ? '#2E9E62' : '#DC1C28';
-      h += '<span title="' + dataBR(k) + (v == null ? ' · sem revisão registrada' : ' · ' + l.length + ' revis' + (l.length === 1 ? 'ão' : 'ões') + ', média ' + pct(v)) + '" style="background:' + cor + (k === d.hoje ? ';box-shadow:0 0 0 2px #0C0F17,0 0 0 3.5px #FF5C63' : '') + '"></span>';
+      const cor = v == null ? '#232A3B' : v >= 80 ? '#2E9E62' : '#DC1C28';
+      h += '<span title="' + dataBR(k) + (v == null ? ' · sem revisão registrada' : ' · ' + l.length + ' revis' + (l.length === 1 ? 'ão' : 'ões') + ', média ' + pct(v)) + '" style="background:' + cor + (k === d.hoje ? ';box-shadow:0 0 0 2px #141A29,0 0 0 3.5px #FF5C63' : '') + '"></span>';
     }
     const ind = FA() ? FA().indicadores(avs()) : { consecutivos: 0, recorde: 0 };
     return '<div style="display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:6px;background:rgba(255,255,255,.035)"><span class="gc-eb">Últimas 4 semanas · revisões</span><div class="gc-hm" role="img" aria-label="Dias com revisão registrada nas últimas 4 semanas">' + h + '</div>' +

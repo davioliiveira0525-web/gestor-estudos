@@ -11,12 +11,12 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.webmanifest">
   <meta name="apple-mobile-web-app-title" content="Gestor de Estudo">
-  <meta name="theme-color" content="#05060B">
+  <meta name="theme-color" content="#0C101B">
 
   <!-- Chart.js CDN -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3"></script>
   <!-- Supabase JS v2 CDN -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
   <!-- ==========================================================================
        SINCRONIZAÇÃO ENTRE DISPOSITIVOS + LOGIN (RLS)
        - fila offline persistente (nada se perde sem internet)
@@ -25,12 +25,12 @@
        - outros aparelhos se atualizam sozinhos (verificação de alterações)
        ========================================================================== -->
   <style>
-    #grLoginOverlay{position:fixed;inset:0;z-index:100000;background:rgba(5, 6, 11,.96);display:flex;align-items:center;justify-content:center;padding:16px;font-family:inherit}
-    #grLoginOverlay .grl-box{width:100%;max-width:380px;background:#0B0E16;border:1px solid #2A3040;border-radius:16px;padding:22px;color:#DDE1EA;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+    #grLoginOverlay{position:fixed;inset:0;z-index:100000;background:rgba(12, 16, 27,.96);display:flex;align-items:center;justify-content:center;padding:16px;font-family:inherit}
+    #grLoginOverlay .grl-box{width:100%;max-width:380px;background:#131927;border:1px solid #343D53;border-radius:16px;padding:22px;color:#DDE1EA;box-shadow:0 20px 50px rgba(0,0,0,.5)}
     #grLoginOverlay h2{font-size:16px;font-weight:800;margin:0 0 4px;color:#F7F8FB}
     #grLoginOverlay p{font-size:12px;color:#98A0B3;margin:0 0 14px;line-height:1.45}
     #grLoginOverlay label{display:block;font-size:11px;font-weight:700;color:#C2C8D6;margin:10px 0 4px}
-    #grLoginOverlay input{width:100%;-webkit-text-fill-color:#EEF1F7;box-sizing:border-box;background:#05060B;border:1px solid #2A3040;border-radius:10px;padding:9px 11px;color:#EEF1F7;font-size:14px}
+    #grLoginOverlay input{width:100%;-webkit-text-fill-color:#EEF1F7;box-sizing:border-box;background:#0C101B;border:1px solid #343D53;border-radius:10px;padding:9px 11px;color:#EEF1F7;font-size:14px}
     #grLoginOverlay .grl-btn{width:100%;margin-top:14px;padding:10px;border-radius:10px;font-weight:800;font-size:13px;border:0;cursor:pointer;background:#2B63E8;color:#fff}
     #grLoginOverlay .grl-btn:disabled{opacity:.6;cursor:wait}
     #grLoginOverlay .grl-links{display:flex;justify-content:space-between;margin-top:12px;font-size:11px}
@@ -39,15 +39,15 @@
     #grLoginOverlay .grl-msg.err{display:block;background:#460811;color:#FFBEC6;border:1px solid #951219}
     #grLoginOverlay .grl-msg.ok{display:block;background:#0F1C42;color:#BCD2FF;border:1px solid #1D4199}
     #grSyncPainel{position:fixed;inset:0;z-index:99990;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}
-    #grSyncPainel .grs-box{width:100%;max-width:440px;background:#0B0E16;border:1px solid #2A3040;border-radius:14px;padding:18px;color:#DDE1EA;font-size:12px}
+    #grSyncPainel .grs-box{width:100%;max-width:440px;background:#131927;border:1px solid #343D53;border-radius:14px;padding:18px;color:#DDE1EA;font-size:12px}
     #grSyncPainel h3{font-size:14px;font-weight:800;margin:0 0 10px;color:#F7F8FB}
-    #grSyncPainel .grs-lin{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid #161A26}
+    #grSyncPainel .grs-lin{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid #1E2535}
     #grSyncPainel .grs-lin span:last-child{font-weight:700;text-align:right}
     #grSyncPainel .grs-acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-    #grSyncPainel button{padding:7px 10px;border-radius:8px;font-weight:700;border:1px solid #2A3040;background:#161A26;color:#DDE1EA;cursor:pointer}
+    #grSyncPainel button{padding:7px 10px;border-radius:8px;font-weight:700;border:1px solid #343D53;background:#1E2535;color:#DDE1EA;cursor:pointer}
     #grSyncPainel button.pri{background:#2B63E8;border-color:#2B63E8;color:#fff}
     #grSyncPainel button.dan{background:#460811;border-color:#951219;color:#FFBEC6}
-    #grSyncPainel pre{max-height:140px;overflow:auto;background:#05060B;border-radius:8px;padding:8px;font-size:10px;white-space:pre-wrap;word-break:break-all}
+    #grSyncPainel pre{max-height:140px;overflow:auto;background:#0C101B;border-radius:8px;padding:8px;font-size:10px;white-space:pre-wrap;word-break:break-all}
       /* referência de 60s do cronômetro do cartão: linha fina que enche; depois avermelha aos poucos */
     .fc-ref60 { height: 2px; margin-top: 2px; border-radius: 2px; background: rgba(152, 160, 179, 0.15); overflow: hidden; }
     .fc-ref60 > i { display: block; height: 100%; width: 0; border-radius: 2px; background: rgba(152, 160, 179, 0.55); transition: width .5s linear, background-color .8s linear; }
@@ -55,7 +55,7 @@
     /* relógio do cartão no cantinho (quando você sai do player para ler o conteúdo) */
     .fc-relogio-canto { position: fixed; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 70;
       display: inline-flex; align-items: center; gap: 5px; padding: 5px 9px 7px; border-radius: 10px;
-      background: rgba(5, 6, 11, 0.88); border: 1px solid #2A3040; color: #DDE1EA; cursor: pointer;
+      background: rgba(12, 16, 27, 0.88); border: 1px solid #343D53; color: #DDE1EA; cursor: pointer;
       font: 800 12px ui-monospace, SFMono-Regular, Menlo, monospace; box-shadow: 0 4px 14px rgba(0, 0, 0, .35);
       transition: color .8s linear, border-color .8s linear; }
     .fc-relogio-canto[hidden] { display: none; }
@@ -896,17 +896,30 @@
       if (u && u.user_metadata && u.user_metadata.aviso_trocar_senha === true) mostrarAvisoSenha();
     }
 
+    const DO_APARELHO = /^GR_(SYNC_(DISPOSITIVO_ID|UID|FILA_V1|FALHAS|COPIA_CONTA_|ULTIMO_EMAIL)|THEME_MODE|PLANTAO_V1|GIROFLEX|SUPABASE_|SB_AUTH|USO_)/;
+    const DA_CONTA = /^(GR_|L2_FREQ_|PMAT_|APOST_|FOLHA_|FB_|PNX_|PN_|PAINEL_)/;
+    function trocarContaLocal(de, para) {
+      const K_COPIA = 'GR_SYNC_COPIA_CONTA_', copia = {};
+      const chaves = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (DA_CONTA.test(k) && !DO_APARELHO.test(k)) chaves.push(k); }
+      chaves.forEach((k) => { copia[k] = LS.raw(k); });
+      const guardou = LS.setRaw(K_COPIA + de, JSON.stringify(copia)); /* primeiro guarda, depois limpa */
+      chaves.forEach((k) => LS.del(k));
+      if (!guardou) LS.setRaw(K_COPIA + de, JSON.stringify(copia));
+      const volta = LS.get(K_COPIA + para, null);
+      if (volta && typeof volta === 'object') { LS.del(K_COPIA + para); Object.keys(volta).forEach((k) => { if (typeof volta[k] === 'string') LS.setRaw(k, volta[k]); }); }
+    }
     async function aoEntrar(sessao) {
       const user = sessao.user;
       const uidAnterior = LS.raw(K_UID);
       if (uidAnterior && uidAnterior !== user.id) {
-        /* outra conta neste aparelho: guarda o progresso local da conta anterior e começa limpo */
-        const copia = {};
-        ['GR_FCX_CICLO_V2', 'GR_FC_TELEMETRIA_V2', 'GR_CARTOES_PENDENTES_REGISTRO', 'GR_PERFIL_V1'].forEach((k) => { copia[k] = LS.raw(k); LS.del(k); });
-        LS.setRaw('GR_SYNC_COPIA_CONTA_' + uidAnterior, JSON.stringify(copia));
-        DOCS.chaves().forEach((c) => { LS.del(PREFIXO_BASE + c); LS.del(PREFIXO_VER + c); });
-        LS.del(K_SUJOS);
+        /* outra conta neste aparelho (22/12/2026): TODO o progresso local da conta anterior é guardado à parte e o que
+           já era desta conta volta. A página recarrega para nenhuma tela ficar com dados da outra pessoa na memória.
+           Antes só 4 chaves eram guardadas: decoreba, histórico, links e domínio dos cartões passavam de uma conta para a outra. */
+        trocarContaLocal(uidAnterior, user.id);
+        LS.setRaw(K_UID, user.id);
         await cacheLimpar();
+        location.reload();
+        await new Promise(() => {}); /* nada mais roda até a página voltar */
       }
       uidAtual = user.id; emailAtual = user.email || '';
       LS.setRaw(K_UID, user.id);
@@ -1071,7 +1084,7 @@
      * 1. GERENCIADOR DE TEMA ESCURO E MODO CLARO SUAVIZADO (CONFORTO VISUAL)
      * ========================================================================== */
     html.dark body {
-      background-color: #05060B;
+      background-color: #0C101B;
       color: #EEF1F7;
     }
 
@@ -1229,10 +1242,10 @@
       border-color: #2B63E8 !important;
     }
     .main-area-inactive {
-      background-color: rgba(22, 26, 38, 0.6);
+      background-color: rgba(30, 37, 53, 0.6);
       color: #98A0B3;
       font-weight: 600;
-      border-color: #2A3040;
+      border-color: #343D53;
     }
     html:not(.dark) .main-area-inactive {
       background-color: #eceae4;
@@ -1240,7 +1253,7 @@
       border-color: #d2d0c8;
     }
     .main-area-inactive:hover {
-      background-color: #161A26;
+      background-color: #1E2535;
       color: #F7F8FB;
     }
     html:not(.dark) .main-area-inactive:hover {
@@ -1254,7 +1267,7 @@
       font-weight: 700;
     }
     .subtab-inactive {
-      background-color: #161A26;
+      background-color: #1E2535;
       color: #98A0B3;
       font-weight: 600;
     }
@@ -1264,7 +1277,7 @@
       border: 1px solid #d5d3cb;
     }
     .subtab-inactive:hover {
-      background-color: #2A3040;
+      background-color: #343D53;
       color: #F7F8FB;
     }
     html:not(.dark) .subtab-inactive:hover {
@@ -1281,9 +1294,9 @@
     html.dark input[type="password"],
     html.dark select,
     html.dark textarea {
-      background-color: #0B0E16 !important;
+      background-color: #131927 !important;
       color: #F7F8FB !important;
-      border-color: #2A3040 !important;
+      border-color: #343D53 !important;
     }
     html:not(.dark) input[type="text"],
     html:not(.dark) input[type="number"],
@@ -1329,7 +1342,7 @@
       justify-self: start;
       width: 100%;
       max-width: 19rem;
-      background: rgba(5, 6, 11, 0.7);
+      background: rgba(12, 16, 27, 0.7);
       border: 1px solid rgb(22, 26, 38);
       border-radius: 0.75rem;
       padding: 0.6rem 0.75rem;
@@ -1364,14 +1377,14 @@
     /* ===== Cartões interativos: Omissão com alternativas e Seleção de alternativas ===== */
     .fcx-int-frase { font-size: 1.05rem; font-weight: 700; line-height: 2.2; text-align: center; color: #F7F8FB; }
     .fcx-int-pergunta { font-size: 1.05rem; font-weight: 800; text-align: center; color: #F7F8FB; }
-    .fcx-lac { display: inline-block; min-width: 7rem; margin: 0 .2rem; padding: 0 .6rem; border: 0; border-bottom: 2px dashed #6F7789; border-radius: .4rem; color: #98A0B3; font-weight: 800; background: rgba(22, 26, 38, .6); line-height: 1.7; cursor: pointer; }
+    .fcx-lac { display: inline-block; min-width: 7rem; margin: 0 .2rem; padding: 0 .6rem; border: 0; border-bottom: 2px dashed #6F7789; border-radius: .4rem; color: #98A0B3; font-weight: 800; background: rgba(30, 37, 53, .6); line-height: 1.7; cursor: pointer; }
     .fcx-lac.ativa { border-bottom-color: #F26722; box-shadow: 0 0 0 2px rgba(242, 103, 34, .35); }
     .fcx-lac.cheia { border-bottom-style: solid; border-bottom-color: #6B96FF; color: #fff; }
     .fcx-lac.ok { border-bottom-color: #3D7BFF; background: rgba(28, 56, 119, .55); color: #DCE7FF; cursor: default; }
     .fcx-lac.erro { border-bottom-color: #F5222D; background: rgba(70, 8, 17, .55); color: #FFDDE1; cursor: default; }
     .fcx-lac .fcx-certa { color: #6B96FF; margin-left: .4rem; }
     .fcx-alts { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .5rem; margin-top: 1rem; }
-    .fcx-alt { display: flex; align-items: center; gap: .5rem; text-align: left; padding: .55rem .7rem; border-radius: .75rem; border: 1px solid #2A3040; background: #0B0E16; color: #DDE1EA; font-weight: 700; font-size: .82rem; transition: border-color .15s, background .15s; }
+    .fcx-alt { display: flex; align-items: center; gap: .5rem; text-align: left; padding: .55rem .7rem; border-radius: .75rem; border: 1px solid #343D53; background: #131927; color: #DDE1EA; font-weight: 700; font-size: .82rem; transition: border-color .15s, background .15s; }
     .fcx-alt:hover:not(:disabled) { border-color: #3D7BFF; }
     .fcx-alt.marcada { border-color: #6B96FF; background: rgba(15, 28, 66, .75); color: #fff; }
     .fcx-alt.usada { opacity: .55; }
@@ -1379,17 +1392,17 @@
     .fcx-alt.erro { border-color: #F5222D; background: rgba(70, 8, 17, .6); color: #fff; opacity: 1; }
     .fcx-alt.faltou { border-color: #F26722; background: rgba(66, 17, 14, .6); color: #fff; opacity: 1; }
     .fcx-alt:disabled { cursor: default; }
-    .fcx-num { flex: none; width: 1.35rem; height: 1.35rem; border-radius: .4rem; display: inline-flex; align-items: center; justify-content: center; background: #161A26; color: #93B4FF; font-size: .7rem; font-family: ui-monospace, monospace; }
+    .fcx-num { flex: none; width: 1.35rem; height: 1.35rem; border-radius: .4rem; display: inline-flex; align-items: center; justify-content: center; background: #1E2535; color: #93B4FF; font-size: .7rem; font-family: ui-monospace, monospace; }
     .fcx-res { margin-left: auto; font-size: .62rem; font-weight: 800; text-transform: uppercase; white-space: nowrap; }
     .fcx-int-dica { text-align: center; font-size: .7rem; color: #98A0B3; margin-top: .6rem; }
     .fcx-conferir { display: block; margin: 1rem auto 0; min-width: 240px; padding: .6rem 1.2rem; border-radius: .75rem; background: #2B63E8; color: #fff; font-weight: 800; font-size: .8rem; }
     .fcx-conferir:hover:not(:disabled) { background: #3D7BFF; }
     .fcx-conferir:disabled { opacity: .4; cursor: not-allowed; }
-    html:not(.dark) .fcx-int-frase, html:not(.dark) .fcx-int-pergunta { color: #0B0E16; }
+    html:not(.dark) .fcx-int-frase, html:not(.dark) .fcx-int-pergunta { color: #131927; }
     html:not(.dark) .fcx-lac { background: #EEF1F7; color: #4A5164; }
     html:not(.dark) .fcx-lac.cheia { color: #0F1C42; }
-    html:not(.dark) .fcx-alt { background: #fff; color: #0B0E16; border-color: #C2C8D6; }
-    html:not(.dark) .fcx-alt.marcada { background: #DCE7FF; color: #0B0E16; }
+    html:not(.dark) .fcx-alt { background: #fff; color: #131927; border-color: #C2C8D6; }
+    html:not(.dark) .fcx-alt.marcada { background: #DCE7FF; color: #131927; }
     html:not(.dark) .fcx-alt.ok { background: #DCE7FF; color: #1C3877; }
     html:not(.dark) .fcx-alt.erro { background: #FFDDE1; color: #7E1626; }
     html:not(.dark) .fcx-alt.faltou { background: #FFE3DE; color: #7A2924; }
@@ -1443,7 +1456,7 @@
     .fc-analise-c { background: rgba(43, 99, 232,.18); color: rgb(147, 180, 255); border-color: rgba(61, 123, 255,.6); }
     .fc-analise-e { background: rgba(220, 28, 40,.18); color: rgb(255, 148, 160); border-color: rgba(245, 34, 45,.6); }
     .fc-analise-expl { opacity: .9; }
-    .fc-analise-frase { margin-top: 10px; padding: 9px 11px; border-radius: 8px; border: 1px solid rgba(61, 123, 255,.55); background: rgba(5, 6, 11,.6); }
+    .fc-analise-frase { margin-top: 10px; padding: 9px 11px; border-radius: 8px; border: 1px solid rgba(61, 123, 255,.55); background: rgba(12, 16, 27,.6); }
     .fc-analise-frase b { color: rgb(107, 150, 255); }
     html:not(.dark) .fc-face-btn { color: rgb(33, 79, 194); border-color: rgb(188, 210, 255); background: #fff; }
     html:not(.dark) .fc-face-btn-on { background: rgb(43, 99, 232); color: #fff; border-color: rgb(43, 99, 232); }
@@ -1480,7 +1493,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: space-between;
-      background-color: #05060B;
+      background-color: #0C101B;
       color: #F7F8FB;
     }
     html:not(.dark) #fcSessaoPlayer:fullscreen {
@@ -1506,7 +1519,7 @@
       justify-content: space-between !important;
     }
     html.dark .fc-pseudo-fullscreen {
-      background-color: #05060B !important;
+      background-color: #0C101B !important;
       color: #F7F8FB !important;
     }
     html:not(.dark) .fc-pseudo-fullscreen {
@@ -1619,7 +1632,7 @@
         page-break-inside: avoid;
         border: 1px solid #C2C8D6 !important;
         background: #ffffff !important;
-        color: #0B0E16 !important;
+        color: #131927 !important;
         margin-bottom: 10px !important;
         padding: 10px !important;
       }
@@ -1631,14 +1644,14 @@
       #appHeaderPrincipal nav > button { flex-shrink: 0; }
     }
     ::-webkit-scrollbar { width: 7px; height: 7px; }
-    html.dark ::-webkit-scrollbar-track { background: #0B0E16; }
-    html.dark ::-webkit-scrollbar-thumb { background: #2A3040; border-radius: 4px; }
+    html.dark ::-webkit-scrollbar-track { background: #131927; }
+    html.dark ::-webkit-scrollbar-thumb { background: #343D53; border-radius: 4px; }
     html:not(.dark) ::-webkit-scrollbar-track { background: #eae8e1; }
     html:not(.dark) ::-webkit-scrollbar-thumb { background: #c5c2b8; border-radius: 4px; }
   </style>
   <!-- Tailwind pré-compilado (antes vinha do CDN, que recalculava o CSS a cada mudança na tela e travava o site).
        Fica no fim do <head>, na mesma posição em que o CDN inseria o CSS. Paleta e instruções: tailwind.config.js -->
-  <link rel="stylesheet" href="/tailwind.css?v=20261205">
+  <link rel="stylesheet" href="/tailwind.css?v=20261222">
   <!-- Gestor de Estudo · tipografia da identidade Plantão -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -4251,7 +4264,7 @@
 
       if (typeof Chart !== 'undefined') {
         Chart.defaults.color = isDark ? '#98A0B3' : '#3a3f45';
-        Chart.defaults.borderColor = isDark ? '#161A26' : '#dcdad3';
+        Chart.defaults.borderColor = isDark ? '#1E2535' : '#dcdad3';
         const abaEst = document.getElementById('aba-estatisticas');
         if (ESTADO && abaEst && !abaEst.classList.contains('hidden')) {
           renderizarEstatisticas();
@@ -7788,7 +7801,7 @@
             data: somaResolvidas > 0 ? [somaAcertos, somaErros] : [1, 0],
             backgroundColor: somaResolvidas > 0 ? ['#3D7BFF', '#F5222D'] : ['#6F7789', '#6F7789'],
             borderWidth: 2,
-            borderColor: isDark ? '#0B0E16' : '#faf9f6'
+            borderColor: isDark ? '#131927' : '#faf9f6'
           }]
         },
         options: {
@@ -9372,7 +9385,7 @@
       if (antigo) antigo.remove();
       const fundo = document.createElement('div');
       fundo.id = 'fcxEscolhaBloco';
-      fundo.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(5, 6, 11,.75);display:flex;align-items:center;justify-content:center;padding:16px';
+      fundo.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(12, 16, 27,.75);display:flex;align-items:center;justify-content:center;padding:16px';
       fundo.innerHTML = `
         <div class="bg-slate-900 border border-emerald-700 rounded-2xl p-4 w-full max-w-sm space-y-3 shadow-2xl">
           <div class="text-sm font-extrabold text-white">Bloco ${numBloco} já está concluído ✓</div>
@@ -10687,7 +10700,7 @@
       const qtd = ctx.ids.length;
       const fundo = document.createElement('div');
       fundo.id = 'fcPerguntaReserva';
-      fundo.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(5, 6, 11,.75);display:flex;align-items:center;justify-content:center;padding:16px';
+      fundo.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(12, 16, 27,.75);display:flex;align-items:center;justify-content:center;padding:16px';
       fundo.innerHTML = `
         <div class="bg-slate-900 border border-amber-600 rounded-2xl p-4 w-full max-w-sm space-y-3 shadow-2xl">
           <div class="text-sm font-extrabold text-white">Você ainda tem cartões não dominados.</div>
@@ -11316,7 +11329,7 @@
               data: totalCad > 0 ? [dominados.length, emAprendizadoCount, naoEstudados.length] : [0, 0, 1],
               backgroundColor: ['#3D7BFF', '#3D7BFF', '#F26722'],
               borderWidth: 2,
-              borderColor: isDark ? '#0B0E16' : '#faf9f6'
+              borderColor: isDark ? '#131927' : '#faf9f6'
             }]
           },
           options: {
@@ -16701,7 +16714,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
     }).join('') || '<p class="text-[11px] text-slate-400">Nenhuma meta em aberto.</p>';
     const box = document.createElement('div');
     box.id = 'fcxModalDatas';
-    box.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(5, 6, 11,.88);display:flex;align-items:center;justify-content:center;padding:12px';
+    box.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(12, 16, 27,.88);display:flex;align-items:center;justify-content:center;padding:12px';
     box.innerHTML = '<div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-2xl max-h-[92vh] overflow-y-auto p-5 space-y-3">' +
       '<div class="flex items-start justify-between gap-3"><div><h3 class="text-base font-extrabold text-white">Ajustar datas do cronograma</h3>' +
       '<p class="text-[11px] text-slate-400 mt-1">Hoje: <b class="text-amber-300">' + fmt(hoje) + ' (' + dsem(hoje) + ')</b>. Escolha a data de cada meta (reajusta as metas seguintes) ou de cada parte. As datas escolhidas ficam fixas.</p></div>' +
@@ -17334,7 +17347,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
     const eNome = (e) => 'Sem ' + String(e.sem).padStart(2, '0') + ' • ' + esc((e.materia ? e.materia.nome : e.materiaRaw)) + ' — ' + esc(e.nome);
     const box = document.createElement('div');
     box.id = 'fcxModalLeiSeca';
-    box.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(5, 6, 11,.88);display:flex;align-items:center;justify-content:center;padding:12px';
+    box.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(12, 16, 27,.88);display:flex;align-items:center;justify-content:center;padding:12px';
     const ativa = ciclo.trilha && ciclo.trilha.ativo;
     box.innerHTML = '<div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-3xl max-h-[92vh] overflow-y-auto p-5 space-y-3">' +
       '<div class="flex items-start justify-between gap-3"><div><h3 class="text-base font-extrabold text-white">Trilha de estudos — fonte única da Teoria</h3>' +
@@ -17789,7 +17802,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
     }).join('');
     const box = document.createElement('div');
     box.id = 'fcxModalPad';
-    box.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(5, 6, 11,.88);display:flex;align-items:center;justify-content:center;padding:12px';
+    box.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(12, 16, 27,.88);display:flex;align-items:center;justify-content:center;padding:12px';
     box.innerHTML = '<div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-4xl max-h-[92vh] overflow-y-auto p-5 space-y-3">' +
       '<div class="flex items-start justify-between gap-3"><div><h3 class="text-base font-extrabold text-white">Padronizar tópicos e recuperar desempenho</h3>' +
       '<p class="text-[11px] text-slate-400 mt-1">Pré-visualização: nada foi alterado ainda. Duplicados são mesclados no tópico com mais dados (cartões, sessões e questões migram junto; o duplicado fica inativo, nada é apagado). Questões resolvidas e totais vêm do curso (exatos). Acertos/erros por caderno são <strong>estimados pela barra</strong> e fecham em 517 C / 198 E; ficam marcados como estimativa na sessão criada. Só entra o que faltar em relação ao que já existe — nunca se reduz nem duplica histórico.</p></div>' +
@@ -18365,12 +18378,12 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
   html:not(.dark) .fcx-simb.n3 { color: #2B63E8; }
 
   /* painel ⓘ */
-  .fcx-btn-info { width: 22px; height: 22px; border-radius: 999px; border: 1px solid #2A3040; color: #98A0B3; font: italic 700 12px/1 Georgia, serif; display: inline-flex; align-items: center; justify-content: center; background: transparent; transition: all .15s; }
+  .fcx-btn-info { width: 22px; height: 22px; border-radius: 999px; border: 1px solid #343D53; color: #98A0B3; font: italic 700 12px/1 Georgia, serif; display: inline-flex; align-items: center; justify-content: center; background: transparent; transition: all .15s; }
   .fcx-btn-info:hover, .fcx-btn-info.on { border-color: #6B96FF; color: #BCD2FF; background: rgba(43, 99, 232, .18); }
   html:not(.dark) .fcx-btn-info { border-color: #C2C8D6; color: #6F7789; }
   html:not(.dark) .fcx-btn-info:hover, html:not(.dark) .fcx-btn-info.on { border-color: #3D7BFF; color: #214FC2; background: #EEF4FF; }
   .fcx-info { position: absolute; top: 46px; right: 14px; z-index: 40; width: min(23rem, calc(100% - 28px)); max-height: 62vh; overflow-y: auto;
-    background: #0b1222; border: 1px solid #2A3040; border-radius: 14px; box-shadow: 0 18px 40px rgba(0, 0, 0, .45); padding: 12px 14px; font-size: 12px; color: #C2C8D6; text-align: left; }
+    background: #0b1222; border: 1px solid #343D53; border-radius: 14px; box-shadow: 0 18px 40px rgba(0, 0, 0, .45); padding: 12px 14px; font-size: 12px; color: #C2C8D6; text-align: left; }
   .fcx-info.hidden { display: none; }
   .fcx-info h4 { font-size: 10px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; color: #6B96FF; margin: 10px 0 5px; }
   .fcx-info h4:first-child { margin-top: 0; }
@@ -18378,26 +18391,26 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
   .fcx-info dt { color: #6F7789; font-weight: 700; }
   .fcx-info dd { margin: 0; color: #DDE1EA; word-break: break-word; }
   .fcx-info .fcx-leg { display: grid; grid-template-columns: 1.1rem 1fr; gap: 3px 6px; align-items: center; }
-  .fcx-info .fcx-chip { display: inline-block; margin: 0 4px 3px 0; padding: 1px 7px; border-radius: 6px; background: #161A26; color: #C2C8D6; font-size: 11px; }
+  .fcx-info .fcx-chip { display: inline-block; margin: 0 4px 3px 0; padding: 1px 7px; border-radius: 6px; background: #1E2535; color: #C2C8D6; font-size: 11px; }
   .fcx-info .fcx-fechar { position: absolute; top: 8px; right: 10px; color: #6F7789; font-size: 16px; line-height: 1; }
-  html:not(.dark) .fcx-info { background: #ffffff; border-color: #C2C8D6; color: #2A3040; box-shadow: 0 18px 40px rgba(11, 14, 22, .16); }
+  html:not(.dark) .fcx-info { background: #ffffff; border-color: #C2C8D6; color: #343D53; box-shadow: 0 18px 40px rgba(20, 26, 40, .16); }
   html:not(.dark) .fcx-info h4 { color: #2B63E8; }
   html:not(.dark) .fcx-info dt { color: #6F7789; }
-  html:not(.dark) .fcx-info dd { color: #0B0E16; }
-  html:not(.dark) .fcx-info .fcx-chip { background: #EEF1F7; color: #2A3040; }
+  html:not(.dark) .fcx-info dd { color: #131927; }
+  html:not(.dark) .fcx-info .fcx-chip { background: #EEF1F7; color: #343D53; }
 
   /* 3. Lei Seca */
   .fcl-lei { max-width: 46rem; margin: 0 auto; text-align: center; }
   .fcl-ctx { font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #6B96FF; margin-bottom: .45rem; }
-  .fcl-ref { display: inline-block; font-size: 12px; font-weight: 700; color: #C2C8D6; border: 1px solid #2A3040; border-radius: 999px; padding: .12rem .75rem; margin-bottom: 1rem; }
+  .fcl-ref { display: inline-block; font-size: 12px; font-weight: 700; color: #C2C8D6; border: 1px solid #343D53; border-radius: 999px; padding: .12rem .75rem; margin-bottom: 1rem; }
   .fcl-texto { font-family: Georgia, 'Times New Roman', serif; font-size: 1.2rem; line-height: 1.9; color: #EEF1F7; font-weight: 400; text-wrap: pretty; }
   .fcl-lacuna { display: inline-block; min-width: 6.5em; height: 1.05em; border-bottom: 2px solid #6B96FF; margin: 0 .2em; vertical-align: -0.12em; }
   .fcl-resp { color: #93B4FF; font-weight: 700; padding: 0 .2em; border-bottom: 2px solid #3D7BFF; background: rgba(61, 123, 255, .13); border-radius: .25em .25em 0 0; }
   .fcl-revelado .fcl-texto { font-size: 1.08rem; }
   .fcl-revelado { padding-bottom: .25rem; }
   html:not(.dark) .fcl-ctx { color: #2B63E8; }
-  html:not(.dark) .fcl-ref { color: #2A3040; border-color: #C2C8D6; background: #fff; }
-  html:not(.dark) .fcl-texto { color: #161A26; }
+  html:not(.dark) .fcl-ref { color: #343D53; border-color: #C2C8D6; background: #fff; }
+  html:not(.dark) .fcl-texto { color: #1E2535; }
   html:not(.dark) .fcl-lacuna { border-bottom-color: #2B63E8; }
   html:not(.dark) .fcl-resp { color: #214FC2; background: rgba(61, 123, 255, .12); }
   .fcl-feedback-resp { font-family: Georgia, serif; font-size: 15px; font-weight: 700; }
@@ -18417,9 +18430,9 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
   html:not(.dark) #fcCardVersoTexto .text-emerald-400 { color: #214FC2 !important; }
 
   /* 5. botão de tema */
-  .fcx-btn-tema { padding: .38rem .65rem; border-radius: .5rem; border: 1px solid #2A3040; background: #0B0E16; color: #DDE1EA; font-size: 11px; font-weight: 700; transition: all .15s; }
+  .fcx-btn-tema { padding: .38rem .65rem; border-radius: .5rem; border: 1px solid #343D53; background: #131927; color: #DDE1EA; font-size: 11px; font-weight: 700; transition: all .15s; }
   .fcx-btn-tema:hover { border-color: #6B96FF; }
-  html:not(.dark) .fcx-btn-tema { background: #fff; border-color: #C2C8D6; color: #161A26; }
+  html:not(.dark) .fcx-btn-tema { background: #fff; border-color: #C2C8D6; color: #1E2535; }
 </style>
 <script>
 (function () {
@@ -19232,14 +19245,14 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
       display: flex !important; flex-wrap: wrap; align-items: center; gap: 0.5rem; width: 100%; max-width: 62rem; margin: 0 auto;
       flex-shrink: 0; min-height: 2.4rem;
       position: sticky; top: 0; z-index: 30;
-      background: #05060B; padding: 0.3rem 0.1rem 0.4rem;
+      background: #0C101B; padding: 0.3rem 0.1rem 0.4rem;
       margin-top: -0.4rem;
     }
-    #fcSessaoPlayer .fc-mob-barra { box-shadow: 0 -1rem 0 #05060B; }
+    #fcSessaoPlayer .fc-mob-barra { box-shadow: 0 -1rem 0 #0C101B; }
     html:not(.dark) #fcSessaoPlayer .fc-mob-barra { background: #f3f2ee; box-shadow: 0 -1rem 0 #f3f2ee; }
 
     /* abas Frente / Verso / Detalhado (só depois de virar o cartão) */
-    .fcm-abas { display: flex; width: 100%; gap: 0.25rem; padding: 0.2rem; border-radius: 0.7rem; background: rgba(22, 26, 38,.7); }
+    .fcm-abas { display: flex; width: 100%; gap: 0.25rem; padding: 0.2rem; border-radius: 0.7rem; background: rgba(30, 37, 53,.7); }
     .fcm-abas[hidden] { display: none; }
     .fcm-abas button { flex: 1 1 0; padding: 0.45rem 0.3rem; border-radius: 0.55rem; font-size: 0.75rem; font-weight: 800; color: #98A0B3; background: transparent; }
     .fcm-abas button.fcm-on { background: #2B63E8; color: #fff; }
@@ -19277,26 +19290,26 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
       padding: 0.35rem 0.6rem; border-radius: 999px; border: 1px solid rgba(111, 119, 137,.45);
       background: transparent; color: #98A0B3; font-size: 0.72rem; font-weight: 700;
     }
-    html:not(.dark) .fc-mob-timer { color: #161A26; }
+    html:not(.dark) .fc-mob-timer { color: #1E2535; }
     html:not(.dark) .fc-mob-btn-stats { color: #4A5164; border-color: #C2C8D6; }
 
 
     /* ---------- painel de Estatísticas ---------- */
-    #fcSessaoPlayer .fc-mob-stats-fundo:not([hidden]) { display: block !important; position: fixed; inset: 0; background: rgba(5, 6, 11,.6); z-index: 100000; }
+    #fcSessaoPlayer .fc-mob-stats-fundo:not([hidden]) { display: block !important; position: fixed; inset: 0; background: rgba(12, 16, 27,.6); z-index: 100000; }
     #fcSessaoPlayer .fc-mob-stats-sheet:not([hidden]) {
       display: block !important; position: fixed; left: 0; right: 0; bottom: 0; z-index: 100001;
       max-height: 85dvh; overflow-y: auto; -webkit-overflow-scrolling: touch;
-      background: #0B0E16; color: #DDE1EA; border-top: 1px solid #2A3040; border-radius: 1rem 1rem 0 0;
+      background: #131927; color: #DDE1EA; border-top: 1px solid #343D53; border-radius: 1rem 1rem 0 0;
       padding: 0.8rem 0.8rem calc(1rem + env(safe-area-inset-bottom));
       box-shadow: 0 -10px 30px rgba(0,0,0,.45);
     }
-    html:not(.dark) #fcSessaoPlayer .fc-mob-stats-sheet:not([hidden]) { background: #fff; color: #161A26; border-top-color: #DDE1EA; }
+    html:not(.dark) #fcSessaoPlayer .fc-mob-stats-sheet:not([hidden]) { background: #fff; color: #1E2535; border-top-color: #DDE1EA; }
     .fc-mob-stats-cab { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.6rem; }
     .fc-mob-stats-titulo { font-size: 0.8rem; font-weight: 900; text-transform: uppercase; letter-spacing: .06em; color: #93B4FF; }
     html:not(.dark) .fc-mob-stats-titulo { color: #214FC2; }
-    .fc-mob-stats-fechar { width: 2rem; height: 2rem; border-radius: 999px; border: 1px solid #2A3040; font-weight: 800; }
+    .fc-mob-stats-fechar { width: 2rem; height: 2rem; border-radius: 999px; border: 1px solid #343D53; font-weight: 800; }
     .fc-mob-stats-resumo { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 0.4rem; margin-bottom: 0.6rem; }
-    .fc-mob-stats-kpi { border: 1px solid #2A3040; border-radius: 0.6rem; padding: 0.4rem 0.5rem; }
+    .fc-mob-stats-kpi { border: 1px solid #343D53; border-radius: 0.6rem; padding: 0.4rem 0.5rem; }
     .fc-mob-stats-kpi b { display: block; font-size: 0.95rem; font-family: ui-monospace, monospace; }
     .fc-mob-stats-kpi span { font-size: 0.6rem; font-weight: 800; text-transform: uppercase; color: #98A0B3; }
     html:not(.dark) .fc-mob-stats-kpi, html:not(.dark) .fc-mob-stats-fechar { border-color: #DDE1EA; }
@@ -19530,8 +19543,8 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
      IDENTIDADE LUMEN + PERFIL DO USUÁRIO (nome, plataforma, ambiente)
      ===================================================================== -->
 <style>
-  :root { --lumen-grafite: #0B0D13; --lumen-grafite-2: #161A26; --lumen-ambar: #F5222D; --lumen-ambar-escuro: #CC1B27; }
-  html.dark #appHeaderPrincipal { background-color: rgba(31, 31, 29, 0.96) !important; border-color: #232838 !important; }
+  :root { --lumen-grafite: #121725; --lumen-grafite-2: #1E2535; --lumen-ambar: #F5222D; --lumen-ambar-escuro: #CC1B27; }
+  html.dark #appHeaderPrincipal { background-color: rgba(31, 31, 29, 0.96) !important; border-color: #2C3448 !important; }
   .lumen-logo { flex-shrink: 0; border-radius: 9px; }
   .lumen-marca { letter-spacing: -0.3px; }
   .lumen-ambiente::before { content: "·"; margin-right: 6px; color: #6F7789; }
@@ -19633,8 +19646,8 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
   #mainContainerDemaisAreas .rounded-xl:not(#fcSessaoPlayer *) { border-radius: 14px !important; }
 
   /* ---------- paleta Lumen: índigo/azul/roxo viram grafite (claro) ou âmbar (escuro) ---------- */
-  html:not(.dark) :is(.bg-indigo-600, .bg-indigo-700, .bg-blue-600, .bg-purple-600, .bg-violet-600, .subtab-active):not(#fcSessaoPlayer *) { background-color: #0B0D13 !important; color: #fff !important; border-color: #0B0D13 !important; }
-  html:not(.dark) :is(.hover\:bg-indigo-500, .hover\:bg-indigo-700, .hover\:bg-blue-500, .hover\:bg-purple-500):hover:not(#fcSessaoPlayer *) { background-color: #232838 !important; }
+  html:not(.dark) :is(.bg-indigo-600, .bg-indigo-700, .bg-blue-600, .bg-purple-600, .bg-violet-600, .subtab-active):not(#fcSessaoPlayer *) { background-color: #121725 !important; color: #fff !important; border-color: #121725 !important; }
+  html:not(.dark) :is(.hover\:bg-indigo-500, .hover\:bg-indigo-700, .hover\:bg-blue-500, .hover\:bg-purple-500):hover:not(#fcSessaoPlayer *) { background-color: #2C3448 !important; }
   html.dark :is(.bg-indigo-600, .bg-indigo-700, .bg-blue-600, .bg-purple-600, .bg-violet-600, .subtab-active):not(#fcSessaoPlayer *) { background-color: #DC1C28 !important; color: #fff !important; border-color: #DC1C28 !important; }
   html.dark :is(.hover\:bg-indigo-500, .hover\:bg-blue-500, .hover\:bg-purple-500):hover:not(#fcSessaoPlayer *) { background-color: #FF5A6A !important; }
   html:not(.dark) :is(.text-indigo-300, .text-indigo-400, .text-indigo-500, .text-indigo-600, .text-indigo-700, .text-purple-300, .text-purple-400):not(#fcSessaoPlayer *):not(.subtab-active):not(.bg-indigo-600) { color: #CC1B27 !important; }
@@ -19644,20 +19657,20 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
   html:not(.dark) :is(.border-indigo-500, .border-indigo-600, .border-indigo-700, .border-indigo-800, .border-indigo-800\/60):not(#fcSessaoPlayer *) { border-color: #3D7BFF !important; }
   html.dark :is(.border-indigo-500, .border-indigo-600, .border-indigo-700, .border-indigo-800, .border-indigo-800\/60):not(#fcSessaoPlayer *) { border-color: rgba(255,59,78, 0.35) !important; }
   :is(.ring-indigo-500, .ring-indigo-500\/60):not(#fcSessaoPlayer *) { --tw-ring-color: rgba(255,59,78, 0.55) !important; }
-  html.dark body { background-color: #04050A; }
-  html.dark #mainContainerDemaisAreas :is(.bg-slate-900):not(#fcSessaoPlayer *) { background-color: rgba(10, 12, 19, .86) !important; }
-  html.dark #mainContainerDemaisAreas :is(.bg-slate-950, .bg-slate-950\/80, .bg-slate-950\/90):not(#fcSessaoPlayer *) { background-color: rgba(6, 7, 12, .72) !important; }
-  html.dark #mainContainerDemaisAreas :is(.border-slate-800, .border-slate-700):not(#fcSessaoPlayer *) { border-color: #232838 !important; }
+  html.dark body { background-color: #0B0F1A; }
+  html.dark #mainContainerDemaisAreas :is(.bg-slate-900):not(#fcSessaoPlayer *) { background-color: rgba(20, 26, 41, .86) !important; }
+  html.dark #mainContainerDemaisAreas :is(.bg-slate-950, .bg-slate-950\/80, .bg-slate-950\/90):not(#fcSessaoPlayer *) { background-color: rgba(14, 18, 30, .72) !important; }
+  html.dark #mainContainerDemaisAreas :is(.border-slate-800, .border-slate-700):not(#fcSessaoPlayer *) { border-color: #2C3448 !important; }
 
   /* modo escuro: tons grafite no lugar do azul-marinho (menu, sub-abas, botões neutros) */
-  html.dark .lumen-logo rect { fill: #121521; }
-  html.dark #appHeaderPrincipal :is(.bg-slate-800, .bg-slate-900) { background-color: #12151F !important; border-color: #232838 !important; }
-  html.dark #appHeaderPrincipal :is(.hover\:bg-slate-700, .hover\:bg-slate-800):hover { background-color: #232838 !important; }
-  html.dark #dropdownSubmenuAcoes { background-color: #0B0D13 !important; border-color: #232838 !important; }
-  html.dark .subtab-inactive:not(#fcSessaoPlayer *) { background-color: #12151F !important; color: #98A0B3 !important; border-color: #232838 !important; }
-  html.dark .subtab-inactive:not(#fcSessaoPlayer *):hover { background-color: #232838 !important; color: #EEF1F7 !important; }
-  html.dark #mainContainerDemaisAreas :is(.bg-slate-800):not(#fcSessaoPlayer *) { background-color: #12151F !important; }
-  html.dark :is(#modalPerfil, #modalTeoriaHoje, #modalConexaoSupabase) > div { background-color: #0B0D13 !important; border-color: #232838 !important; }
+  html.dark .lumen-logo rect { fill: #1A2031; }
+  html.dark #appHeaderPrincipal :is(.bg-slate-800, .bg-slate-900) { background-color: #191F2F !important; border-color: #2C3448 !important; }
+  html.dark #appHeaderPrincipal :is(.hover\:bg-slate-700, .hover\:bg-slate-800):hover { background-color: #2C3448 !important; }
+  html.dark #dropdownSubmenuAcoes { background-color: #121725 !important; border-color: #2C3448 !important; }
+  html.dark .subtab-inactive:not(#fcSessaoPlayer *) { background-color: #191F2F !important; color: #98A0B3 !important; border-color: #2C3448 !important; }
+  html.dark .subtab-inactive:not(#fcSessaoPlayer *):hover { background-color: #2C3448 !important; color: #EEF1F7 !important; }
+  html.dark #mainContainerDemaisAreas :is(.bg-slate-800):not(#fcSessaoPlayer *) { background-color: #191F2F !important; }
+  html.dark :is(#modalPerfil, #modalTeoriaHoje, #modalConexaoSupabase) > div { background-color: #121725 !important; border-color: #2C3448 !important; }
   @media print { body { padding-left: 0 !important; padding-bottom: 0 !important; } }
 
   /* ---------- componentes próprios ---------- */
@@ -19677,8 +19690,8 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
   .lu-tab th { text-align: left; font-weight: 500; color: var(--lu-txt3); padding: 8px 10px; border-bottom: 1px solid var(--lu-borda); }
   .lu-tab td { padding: 9px 10px; border-bottom: 1px solid var(--lu-borda); color: var(--lu-txt); }
   .lu-tab td.n, .lu-tab th.n { text-align: right; font-variant-numeric: tabular-nums; }
-  :root { --lu-txt: #1c1c1a; --lu-txt2: #5f5e5a; --lu-txt3: #7D8597; --lu-borda: #e6e4dd; --lu-sup: #ffffff; --lu-sup2: #f3f2ee; --lu-acento: #F5222D; --lu-acento-txt: #CC1B27; --lu-grafite: #0B0D13; }
-  html.dark { --lu-txt: #EEF1F7; --lu-txt2: #98A0B3; --lu-txt3: #7D8597; --lu-borda: #232838; --lu-sup: #0B0D13; --lu-sup2: #12151F; --lu-acento-txt: #FF7A80; }
+  :root { --lu-txt: #1c1c1a; --lu-txt2: #5f5e5a; --lu-txt3: #7D8597; --lu-borda: #e6e4dd; --lu-sup: #ffffff; --lu-sup2: #f3f2ee; --lu-acento: #F5222D; --lu-acento-txt: #CC1B27; --lu-grafite: #121725; }
+  html.dark { --lu-txt: #EEF1F7; --lu-txt2: #98A0B3; --lu-txt3: #7D8597; --lu-borda: #2C3448; --lu-sup: #121725; --lu-sup2: #191F2F; --lu-acento-txt: #FF7A80; }
 
   /* barra de ações do cronograma: botões neutros (menos cor, mesma função) */
   div:has(> div > #cronInputDiasPorMeta) > button { background: var(--lu-sup) !important; color: var(--lu-txt) !important; border: 1px solid var(--lu-borda) !important; font-weight: 500 !important; box-shadow: none !important; }
@@ -19730,7 +19743,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
   #luTabbar button svg { width: 23px; height: 23px; }
   #luTabbar button.on { color: var(--lu-txt); }
   #luTabbar button.on svg { color: #F5222D; }
-  #luTabbar .lu-bolinha { position: absolute; top: 3px; left: calc(50% + 6px); min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: #F5222D; color: #0B0D13; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  #luTabbar .lu-bolinha { position: absolute; top: 3px; left: calc(50% + 6px); min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: #F5222D; color: #121725; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
   .lu-mob { padding: 18px 16px 24px; max-width: 560px; margin: 0 auto; }
   .lu-mob-data { font-size: 13px; color: var(--lu-txt3); }
   /* celular · aba Cartões: só o essencial para estudar (o completo continua em Mais › Gerenciar cartões e no PC) */
@@ -19754,13 +19767,13 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
   .lu-check { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--lu-borda); display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: transparent; }
   .lu-check.on { background: #3D7BFF; border-color: #3D7BFF; color: #fff; }
   .lu-check svg { width: 22px; height: 22px; }
-  .lu-btn-grande { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 56px; border-radius: 16px; font-size: 16px; font-weight: 600; background: #0B0D13; color: #fff; margin-top: 6px; }
-  html.dark .lu-btn-grande { background: #F5222D; color: #0B0D13; }
+  .lu-btn-grande { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 56px; border-radius: 16px; font-size: 16px; font-weight: 600; background: #121725; color: #fff; margin-top: 6px; }
+  html.dark .lu-btn-grande { background: #F5222D; color: #121725; }
   .lu-btn-sec { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; border-radius: 16px; font-size: 15px; font-weight: 500; border: 1px solid var(--lu-borda); color: var(--lu-txt); background: var(--lu-sup); margin-top: 10px; }
   .lu-mob-secao { font-size: 13px; font-weight: 600; color: var(--lu-txt2); margin: 20px 2px 8px; }
   .lu-mob-vazio { text-align: center; padding: 28px 12px; color: var(--lu-txt2); font-size: 14px; background: var(--lu-sup2); border-radius: 16px; }
-  .lu-mob-acao { min-height: 44px; padding: 0 16px; border-radius: 12px; font-size: 14px; font-weight: 600; background: #0B0D13; color: #fff; flex-shrink: 0; }
-  html.dark .lu-mob-acao { background: #F5222D; color: #0B0D13; }
+  .lu-mob-acao { min-height: 44px; padding: 0 16px; border-radius: 12px; font-size: 14px; font-weight: 600; background: #121725; color: #fff; flex-shrink: 0; }
+  html.dark .lu-mob-acao { background: #F5222D; color: #121725; }
   .lu-mob-menu button { display: flex; width: 100%; align-items: center; justify-content: space-between; min-height: 54px; padding: 0 16px; font-size: 15px; color: var(--lu-txt); border-bottom: 1px solid var(--lu-borda); text-align: left; }
   .lu-mob-menu button:last-child { border-bottom: 0; }
   .lu-mob-menu { background: var(--lu-sup); border: 1px solid var(--lu-borda); border-radius: 16px; overflow: hidden; margin-bottom: 14px; }
@@ -19919,7 +19932,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
       const cor = escuro ? '#7D8597' : '#7D8597', grade = escuro ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
       const dados = { labels: diasG.map(fmtBR), datasets: [
         { type: 'bar', label: 'Respostas de cartões', data: cart, backgroundColor: '#F5222D', borderRadius: 4, maxBarThickness: 22, yAxisID: 'y' },
-        { type: 'line', label: 'Questões resolvidas', data: ques, borderColor: escuro ? '#EEF1F7' : '#0B0D13', backgroundColor: 'transparent', borderWidth: 2, pointRadius: 2, tension: 0, yAxisID: 'y' }
+        { type: 'line', label: 'Questões resolvidas', data: ques, borderColor: escuro ? '#EEF1F7' : '#121725', backgroundColor: 'transparent', borderWidth: 2, pointRadius: 2, tension: 0, yAxisID: 'y' }
       ] };
       const opcoes = { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { mode: 'index', intersect: false } },
         scales: { x: { grid: { display: false }, ticks: { color: cor, maxRotation: 0, autoSkip: true, maxTicksLimit: 10, font: { size: 11 } } }, y: { beginAtZero: true, grid: { color: grade }, ticks: { color: cor, precision: 0, font: { size: 11 } } } } };
@@ -20460,8 +20473,8 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
 </script>
 <script>
 /* ========================================================================
- * PONTE LUMEN → LUMEN FOCO
- * Publica o plano de execução que o Lumen já calcula (leitura por PDF e parte,
+ * PONTE GESTOR → PAIZÃO
+ * Publica o plano de execução que o Gestor já calcula (leitura por PDF e parte,
  * baterias de questões e cartões do dia) na chave LUMEN_FOCO_PLANO_JSON.
  * Só lê o estado do Lumen; não altera nenhum dado dele.
  * ======================================================================== */
@@ -20576,13 +20589,14 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
       if (!plano) return;
       var ass = JSON.stringify([plano.hoje, plano.itens]);
       if (!forcar && ass === ultimaAssinatura) return;
-      ultimaAssinatura = ass;
-      await supabaseClient.from('configuracoes').upsert(
-        { chave: CHAVE, valor: JSON.stringify(plano), descricao: 'Plano de execução publicado para o Lumen Foco' },
+      const { error } = await supabaseClient.from('configuracoes').upsert(
+        { chave: CHAVE, valor: JSON.stringify(plano), descricao: 'Plano de execução publicado para o Paizão' },
         { onConflict: 'chave' }
       );
+      if (error) throw error;
+      ultimaAssinatura = ass; /* (22/12/2026) só depois da confirmação: se falhar, tenta de novo em 30 s */
       window.__LUMEN_FOCO_ULTIMO__ = { em: plano.geradoEm, itens: plano.itens.length };
-    } catch (e) { console.warn('[Lumen Foco] ponte: falha ao publicar', e); }
+    } catch (e) { console.warn('[Paizão] plano do dia não publicado; nova tentativa em 30 s', e); }
   }
   function agendar() { clearTimeout(timer); timer = setTimeout(publicar, 2500); }
 
@@ -20627,9 +20641,9 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
   .fc3-bloco + .fc3-bloco { margin-top: .9rem; }
   /* origem dupla */
   .fc3-origem { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .55rem; }
-  .fc3-origem span { font-size: .7rem; font-weight: 800; padding: .2rem .55rem; border-radius: 999px; border: 1px solid rgba(111, 119, 137, .5); color: #C2C8D6; background: rgba(11, 14, 22, .6); }
+  .fc3-origem span { font-size: .7rem; font-weight: 800; padding: .2rem .55rem; border-radius: 999px; border: 1px solid rgba(111, 119, 137, .5); color: #C2C8D6; background: rgba(20, 26, 40, .6); }
   .fc3-origem span b { color: #93B4FF; }
-  html:not(.dark) .fc3-origem span { color: #2A3040; background: #EEF1F7; border-color: #C2C8D6; }
+  html:not(.dark) .fc3-origem span { color: #343D53; background: #EEF1F7; border-color: #C2C8D6; }
   html:not(.dark) .fc3-origem span b { color: #214FC2; }
   /* Atenção em Prova: bancas + transversal */
   .fc3-bancas { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .55rem; }
@@ -21177,14 +21191,14 @@ O banco recusa qualquer cartão fora deste padrão.`;
   .l2-acoes { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
   .l2-btn { height: 42px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--lu-borda); background: var(--lu-sup); color: var(--lu-txt); font-size: 14px; font-weight: 500; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
   .l2-btn:hover { background: var(--lu-sup2); }
-  .l2-btn-pri { background: #F5222D; border-color: #F5222D; color: #0B0D13; font-weight: 600; }
+  .l2-btn-pri { background: #F5222D; border-color: #F5222D; color: #121725; font-weight: 600; }
   .l2-btn-pri:hover { background: #FF5A6A; }
   .l2-btn-sm { height: 34px; padding: 0 12px; font-size: 13px; border-radius: 8px; }
   .l2-btn-ico { width: 42px; padding: 0; justify-content: center; font-weight: 700; }
   .l2-card { background: var(--lu-sup); border: 1px solid var(--lu-borda); border-radius: 16px; padding: 18px 20px; }
   /* ===== (2026-12-03) cor com propósito: cada matéria tem sua cor; títulos com marca; quadros de destaque com acento ===== */
-  .l2 { --m1: #0B0D13; --m2: #CC1B27; --m3: #F5222D; --m4: #2A3040; --m2bg: #f6efe2; }
-  html.dark .l2 { --m1: #e8e6df; --m2: #FF5C63; --m3: #F5222D; --m4: #2A3040; --m2bg: rgba(214,163,85,.10); }
+  .l2 { --m1: #121725; --m2: #CC1B27; --m3: #F5222D; --m4: #343D53; --m2bg: #f6efe2; }
+  html.dark .l2 { --m1: #e8e6df; --m2: #FF5C63; --m3: #F5222D; --m4: #343D53; --m2bg: rgba(214,163,85,.10); }
   .l2-rot-qtd { display: block; font-style: normal; font-size: 12px; font-weight: 700; color: var(--lu-txt); margin-top: 2px; font-variant-numeric: tabular-nums; }
   .l2-h2::before { content: ''; display: inline-block; width: 4px; height: 15px; border-radius: 2px; background: var(--m3); margin-right: 10px; vertical-align: -2px; }
   .l2-row-mat td:first-child { box-shadow: inset 4px 0 0 var(--mc); padding-left: 16px !important; }
@@ -21197,13 +21211,13 @@ O banco recusa qualquer cartão fora deste padrão.`;
   html.dark .l2-cab-cor { background: rgba(255,59,78,.08); border-bottom-color: rgba(255,59,78,.22); }
   .l2-tile { padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb, var(--tc) 9%, var(--lu-sup)); border: 1px solid color-mix(in srgb, var(--tc) 25%, transparent); }
   .l2-tile > span:first-child { display: block; font-size: 12px; font-weight: 600; letter-spacing: .03em; color: var(--lu-txt2); }
-  .l2-tile.escuro { background: #0B0D13; border-color: #0B0D13; } .l2-tile.escuro > span:first-child { color: #F5222D; } .l2-tile.escuro > b { color: #EEF1F7; } .l2-tile.escuro > span:last-child { color: #98A0B3; }
-  html.dark .l2-tile.escuro { background: #121521; border-color: #232838; }
+  .l2-tile.escuro { background: #121725; border-color: #121725; } .l2-tile.escuro > span:first-child { color: #F5222D; } .l2-tile.escuro > b { color: #EEF1F7; } .l2-tile.escuro > span:last-child { color: #98A0B3; }
+  html.dark .l2-tile.escuro { background: #1A2031; border-color: #2C3448; }
   .l2-tile > b { font-size: 16px; color: var(--lu-txt); }
   .l2-tile > span:last-child { display: block; font-size: 12px; color: var(--lu-txt2); }
 
-  .l2-card-escuro { background: #0B0D13; color: #EEF1F7; border-radius: 16px; padding: 22px 24px; }
-  html.dark .l2-card-escuro { background: #05060A; border: 1px solid #232838; }
+  .l2-card-escuro { background: #121725; color: #EEF1F7; border-radius: 16px; padding: 22px 24px; }
+  html.dark .l2-card-escuro { background: #05060A; border: 1px solid #2C3448; }
   .l2-h2 { margin: 0; font-size: 16px; font-weight: 600; color: var(--lu-txt); }
   .l2-sub { font-size: 13px; color: var(--lu-txt2); }
   .l2-grid { display: grid; gap: 14px; }
@@ -21244,7 +21258,7 @@ O banco recusa qualquer cartão fora deste padrão.`;
   .l2-aviso { background: #fff7e6; border: 1px solid #f3dca8; border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; color: #5f4a1c; }
   html.dark .l2-aviso { background: rgba(255,59,78,.08); border-color: rgba(255,59,78,.35); color: #FF7A80; }
   .l2-dica { position: relative; display: inline-block; cursor: default; }
-  .l2-dica .l2-dica-box { display: none; position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); z-index: 20; width: 180px; padding: 10px 12px; border-radius: 10px; background: #0B0D13; color: #EEF1F7; box-shadow: 0 8px 20px rgba(0,0,0,.2); text-align: left; font-size: 12px; }
+  .l2-dica .l2-dica-box { display: none; position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); z-index: 20; width: 180px; padding: 10px 12px; border-radius: 10px; background: #121725; color: #EEF1F7; box-shadow: 0 8px 20px rgba(0,0,0,.2); text-align: left; font-size: 12px; }
   .l2-dica:hover .l2-dica-box, .l2-dica:focus .l2-dica-box { display: flex; flex-direction: column; gap: 4px; }
   .l2-dica-box b.t { color: #F5222D; }
   .l2-dica-box span { display: flex; justify-content: space-between; gap: 8px; } .l2-dica-box span em { font-style: normal; color: #98A0B3; }
@@ -21256,11 +21270,11 @@ O banco recusa qualquer cartão fora deste padrão.`;
   .l2-cal button:disabled { cursor: default; background: transparent; color: var(--lu-txt3); box-shadow: inset 0 0 0 1px var(--lu-borda); opacity: .7; }
   .l2-cal button.vazio { visibility: hidden; }
   .l2-cal button.sel { outline: 2px solid var(--lu-txt); outline-offset: 2px; }
-  .l2-n0 { background: var(--lu-sup2); color: var(--lu-txt3); } .l2-n1 { background: #23345E; color: #5f4a1c; } .l2-n2 { background: #F5222D; color: #0B0D13; } .l2-n3 { background: #3D7BFF; color: #fff; }
+  .l2-n0 { background: var(--lu-sup2); color: var(--lu-txt3); } .l2-n1 { background: #23345E; color: #5f4a1c; } .l2-n2 { background: #F5222D; color: #121725; } .l2-n3 { background: #3D7BFF; color: #fff; }
   .l2-dias7 { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
   .l2-dias7 button { height: 60px; border-radius: 10px; border: 1px solid var(--lu-borda); background: var(--lu-sup); color: var(--lu-txt); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; font-size: 13px; }
-  .l2-dias7 button.on { background: #0B0D13; color: #EEF1F7; border-color: #0B0D13; }
-  html.dark .l2-dias7 button.on { background: #F5222D; color: #0B0D13; border-color: #F5222D; }
+  .l2-dias7 button.on { background: #121725; color: #EEF1F7; border-color: #121725; }
+  html.dark .l2-dias7 button.on { background: #F5222D; color: #121725; border-color: #F5222D; }
   .l2-dias7 button i { width: 6px; height: 6px; border-radius: 99px; background: transparent; }
   .l2-dias7 button i.on { background: #F5222D; }
 
@@ -21430,7 +21444,7 @@ O banco recusa qualquer cartão fora deste padrão.`;
   }
 
   /* ================= NAVEGAÇÃO ================= */
-  const AREAS_NOVAS = ['hoje', 'ajustes'];
+  const AREAS_NOVAS = ['hoje', 'ajustes', 'usuarios'];
   let areaL2 = null;
   const ICO = {
     hoje: '<path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" fill="none"/>',
@@ -21474,7 +21488,7 @@ O banco recusa qualquer cartão fora deste padrão.`;
         ['organizacao', 'questoes', 'cartoes', 'desempenho'].forEach((a) => { const b = $('nav-area-' + a); if (b) { b.classList.remove('main-area-active'); b.classList.add('main-area-inactive'); } });
         marcarNovas(area);
         areaL2 = area;
-        if (area === 'hoje') renderHoje(); else renderAjustes();
+        if (area === 'hoje') renderHoje(); else if (area === 'usuarios') tentar(() => window.GUsuarios && window.GUsuarios.mostrar($('l2-area-usuarios'))); else renderAjustes();
         try { window.scrollTo(0, 0); } catch (e) { /* ignora */ }
         return;
       }
@@ -21547,14 +21561,14 @@ O banco recusa qualquer cartão fora deste padrão.`;
       topico = '<section class="l2-card-escuro" style="display:flex;flex-direction:column;gap:14px">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span class="l2-eyebrow" style="color:#AEB5C6">Tópico de hoje</span>' +
         '<button type="button" class="l2-btn-link" style="border:0;background:none;color:#F5222D;font-size:13px;font-weight:600;cursor:pointer" onclick="irParaAreaPrincipal(\'organizacao\');irParaSubAbaOrganizacao(\'cronograma\')">Abrir no cronograma →</button></div>' +
-        '<div style="display:flex;gap:8px;flex-wrap:wrap"><span class="l2-chip" style="background:#F5222D;color:#0B0D13;font-size:14px">META ' + esc(m.numeroMeta) + '</span>' +
-        '<span class="l2-chip" style="background:#1A1E2B;color:#EEF1F7;font-size:14px">PARTE ' + (L.p + 1) + ' de ' + esc(m.totalPartes) + '</span>' +
-        (pagHoje ? '<span class="l2-chip" style="background:#1A1E2B;color:#EEF1F7;font-size:14px;font-weight:600">' + pagHoje + ' páginas</span>' : '') +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap"><span class="l2-chip" style="background:#F5222D;color:#121725;font-size:14px">META ' + esc(m.numeroMeta) + '</span>' +
+        '<span class="l2-chip" style="background:#232A3C;color:#EEF1F7;font-size:14px">PARTE ' + (L.p + 1) + ' de ' + esc(m.totalPartes) + '</span>' +
+        (pagHoje ? '<span class="l2-chip" style="background:#232A3C;color:#EEF1F7;font-size:14px;font-weight:600">' + pagHoje + ' páginas</span>' : '') +
         (L.concluida ? '<span class="l2-pill ok" style="width:auto;padding:6px 12px">✓ Leitura de hoje concluída</span>' : '') + '</div>' +
         '<b style="font-size:22px;letter-spacing:-.01em">' + esc(m.materia) + '</b>' +
         (m.topico ? '<span style="font-size:14px;color:#C9CEDB;line-height:1.45;margin-top:-8px">' + esc(m.topico) + '</span>' : '') +
-        (L.itens.length ? '<div style="display:flex;flex-direction:column;border-radius:12px;background:#121521">' + L.itens.map((x, k) =>
-          '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 14px;' + (k ? 'border-top:1px solid #232838;' : '') + (x.feito ? 'opacity:.55;' : '') + '">' +
+        (L.itens.length ? '<div style="display:flex;flex-direction:column;border-radius:12px;background:#1A2031">' + L.itens.map((x, k) =>
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 14px;' + (k ? 'border-top:1px solid #2C3448;' : '') + (x.feito ? 'opacity:.55;' : '') + '">' +
           '<span style="font-size:14px;color:#C9CEDB">' + (x.lei ? '<em style="font-style:normal;color:#FF7A80">Lei seca · </em>' : '') + esc(x.nome) + (x.feito ? ' ✓' : '') + '</span>' +
           '<b style="font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap">' + (x.q ? 'Pág. ' + x.de + ' a ' + x.ate : 'leitura') + '</b></div>').join('') + '</div>' : '') +
         (amanha ? '<span style="font-size:13px;color:#98A0B3">Próxima: ' + esc(amanha.m.materia) + ' · Meta ' + esc(amanha.m.numeroMeta) + ', parte ' + (amanha.p + 1) + ' · ' + ddmm(amanha.data) + '</span>' : '') +
@@ -21565,16 +21579,15 @@ O banco recusa qualquer cartão fora deste padrão.`;
 
     const revs = pend.length ? pend.map((a) => {
       const p = Number(a.resolvidasTotal || 0) > 0 ? Math.round(Number(a.aproveitamentoAcumulado || 0)) : null;
-      return '<div class="l2-lista-item l2-item-mat" style="--mc:' + mcor(a.materia) + '">' + pill(p) +
-        '<div style="flex:1;min-width:0"><b style="display:block;font-size:14px">' + esc(a.topico) + (a.situacao === 'Atrasada' ? ' <span class="l2-er" style="font-size:12px;font-weight:600">· atrasada</span>' : '') + '</b><span class="l2-sub l2-matnome">' + esc(a.materia) + '</span></div>' +
-        '<span style="font-size:13px;white-space:nowrap">' + num(a.questoesPlanejadas) + ' q.</span>' +
-        '<span style="display:inline-flex;gap:6px">' + (window.TEC ? window.TEC.botao(a.idTopico, { semEditar: true }) : '') + '<button type="button" class="l2-btn l2-btn-sm" data-reg="' + esc(a.idMateria) + '|' + esc(a.idTopico) + '|' + Number(a.questoesPlanejadas || 0) + '">Registrar</button></span></div>';
+      return '<div class="l2-lista-item l2-rev l2-item-mat" style="--mc:' + mcor(a.materia) + '">' + pill(p) +
+        '<div style="min-width:0"><b style="display:block;font-size:14px">' + esc(a.topico) + (a.situacao === 'Atrasada' ? ' <span class="l2-er" style="font-size:12px;font-weight:600">· atrasada</span>' : '') + '</b><span class="l2-sub l2-matnome">' + esc(a.materia) + '</span></div>' +
+        '<span class="l2-rev-ac"><span style="font-size:13px;white-space:nowrap">' + num(a.questoesPlanejadas) + ' q.</span>' + (window.TEC ? window.TEC.botao(a.idTopico, { semEditar: true }) : '') + '<button type="button" class="l2-btn l2-btn-sm" data-reg="' + esc(a.idMateria) + '|' + esc(a.idTopico) + '|' + Number(a.questoesPlanejadas || 0) + '">Registrar</button></span></div>';
     }).join('') : '<div class="l2-vazio">Nenhuma revisão de questões pendente hoje.</div>';
     const materiasRev = new Set(pend.map((a) => a.materia)).size;
 
     el.innerHTML =
       '<div class="l2-topo"><div><div class="l2-eyebrow">' + esc(semanaAtualTxt(m)) + '</div><h1 class="l2-titulo">' + esc(dataLonga()) + '</h1></div>' +
-      '<div class="l2-acoes"><span class="l2-chip" style="height:42px;display:inline-flex;align-items:center;gap:8px;background:#0B0D13;color:#EEF1F7;font-weight:500;font-size:13px;border-radius:10px;padding:0 14px"><b style="font-size:18px;color:#F5222D">' + seq.atual + '</b> ' + (seq.atual === 1 ? 'dia seguido' : 'dias seguidos') + ' <span style="color:#98A0B3">· recorde ' + seq.recorde + '</span></span>' +
+      '<div class="l2-acoes"><span class="l2-chip" style="height:42px;display:inline-flex;align-items:center;gap:8px;background:#121725;color:#EEF1F7;font-weight:500;font-size:13px;border-radius:10px;padding:0 14px"><b style="font-size:18px;color:#F5222D">' + seq.atual + '</b> ' + (seq.atual === 1 ? 'dia seguido' : 'dias seguidos') + ' <span style="color:#98A0B3">· recorde ' + seq.recorde + '</span></span>' +
       '<button type="button" class="l2-btn" id="l2VerAmanha">Ver amanhã</button><button type="button" class="l2-btn l2-btn-pri" onclick="abrirModalTeoriaHoje()">+ Teoria hoje</button></div></div>' +
       '<div class="pl-hoje"><div class="pl-hoje-main">' +
       '<div class="l2-grid l2-g2" style="align-items:stretch;margin-bottom:14px">' + topico +
@@ -21658,7 +21671,9 @@ O banco recusa qualquer cartão fora deste padrão.`;
       item('config', 'Configurações avançadas de estudo', 'Metas diárias, revisões, prazos e regras') + '</div></div>' +
       '<div class="l2-aj-grupo"><h2>Aparência e conta</h2><div class="l2-aj-lista">' +
       item('perfil', 'Meu perfil e personalização', 'Nome, avatar e nome da plataforma', nome.trim() && nome.trim() !== 'Meu perfil' ? nome.trim() : '') +
-      item('tema', 'Tema', 'Alternar entre modo claro e escuro', escuro ? 'Escuro' : 'Claro') + '</div></div>' +
+      (tentar(() => window.GUsuarios.estado().situacao.admin) ? item('usuarios', 'Usuários e tempo de uso', 'Quem está online e quanto cada conta usou') : item('usuarios', 'Tempo de uso', 'Quanto você usou o Gestor por dia, semana e mês')) +
+      item('tema', 'Tema', 'Alternar entre modo claro e escuro', escuro ? 'Escuro' : 'Claro') +
+      item('luzes', 'Luzes ao passar o mouse', 'Vermelho e azul acompanhando o cursor: viva, suave ou desligada', (window.GIROFLEX && window.GIROFLEX.status()) || '') + '</div></div>' +
       '<div class="l2-aj-grupo"><h2>Controle</h2><div class="l2-aj-lista">' +
       item('controle', 'Controle de PS4', 'Mapa visual dos botões: responder, virar cartões, navegar pelos menus e rolar os textos pelo controle', (window.gpControle && window.gpControle.status()) || '') +
       item('remoto', 'Controle pelo celular ou tablet', 'Use o Android como controle remoto: responder, avaliar, abrir Destrinchar, Atenção à prova e Glossário e navegar de longe', (window.rcRemoto && window.rcRemoto.status()) || '') + '</div></div>' +
@@ -21673,6 +21688,8 @@ O banco recusa qualquer cartão fora deste padrão.`;
       config: () => { window.irParaAba('config'); },
       perfil: () => window.abrirModalPerfil(),
       tema: () => { window.alternarTemaGlobal(); setTimeout(renderAjustes, 80); },
+      luzes: () => { if (window.GIROFLEX) window.GIROFLEX.alternar(); renderAjustes(); },
+      usuarios: () => window.irParaAreaPrincipal('usuarios'),
       sync: () => window.carregarSistema(),
       supabase: () => window.abrirModalConexaoSupabase(),
       excel: () => window.exportarRelatorioExcel(),
@@ -21772,7 +21789,7 @@ O banco recusa qualquer cartão fora deste padrão.`;
       '<div class="l2-grid l2-g3" style="margin-bottom:16px">' +
       '<div class="l2-kpi"><span>Aproveitamento da semana</span><b class="' + corTxt(s0.p) + '" style="font-size:30px">' + (s0.p == null ? '—' : s0.p + '%') + '</b><em>' + (s1.p == null ? 'sem dados da semana passada' : 'semana passada: ' + s1.p + '%') + '</em></div>' +
       '<div class="l2-kpi"><span>Questões nesta semana</span><b style="font-size:30px">' + num(s0.q) + '</b><em>últimos 7 dias</em></div>' +
-      (atras.length ? '<div class="l2-aviso"><b style="font-size:14px">' + atras.length + (atras.length === 1 ? ' revisão atrasada' : ' revisões atrasadas') + '</b><span style="font-size:12px">Ao colocar em dia, a fila se reorganiza.</span><button type="button" class="l2-btn l2-btn-sm" style="align-self:flex-start;background:#0B0D13;color:#F5222D;border-color:#0B0D13" id="l2QReorg">Colocar em dia</button></div>'
+      (atras.length ? '<div class="l2-aviso"><b style="font-size:14px">' + atras.length + (atras.length === 1 ? ' revisão atrasada' : ' revisões atrasadas') + '</b><span style="font-size:12px">Ao colocar em dia, a fila se reorganiza.</span><button type="button" class="l2-btn l2-btn-sm" style="align-self:flex-start;background:#121725;color:#F5222D;border-color:#121725" id="l2QReorg">Colocar em dia</button></div>'
         : '<div class="l2-kpi"><span>Revisões atrasadas</span><b class="l2-ok" style="font-size:30px">0</b><em>tudo em dia</em></div>') + '</div>' +
       '<div class="l2-seg" role="tablist" style="margin-bottom:14px">' +
       [['hoje', 'Revisões de hoje', deHoje.length], ['amanha', 'Amanhã', deAmanha.length], ['todas', 'Todas programadas', futuros.length]].map(([k, r, n]) => '<button type="button" role="tab" aria-selected="' + (abaQ === k) + '" class="' + (abaQ === k ? 'on' : '') + '" data-abaq="' + k + '">' + r + '<small>' + n + '</small></button>').join('') + '</div>' +
@@ -22068,7 +22085,7 @@ O banco recusa qualquer cartão fora deste padrão.`;
   .l2c-ajuste .r > span:first-child, .l2c-ajuste label > span:first-child { width: 160px; font-weight: 600; }
   .l2c-ajuste input { width: 72px; height: 36px; border: 2px solid #F5222D; border-radius: 8px; text-align: center; font-weight: 600; font-size: 14px; background: var(--lu-sup); color: var(--lu-txt); }
   .l2c-parte { font-size: 12px; padding: 5px 9px; border-radius: 8px; border: 1px solid var(--lu-borda); background: var(--lu-sup); font-variant-numeric: tabular-nums; }
-  .l2c-parte.hoje { background: #F5222D; border-color: #F5222D; color: #0B0D13; font-weight: 700; }
+  .l2c-parte.hoje { background: #F5222D; border-color: #F5222D; color: #121725; font-weight: 700; }
   .l2c-parte.feita { background: var(--lu-sup2); color: var(--lu-txt3); border-color: transparent; }
   .l2c-dia { display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: 12px; border: 1px solid var(--lu-borda); border-top: 4px solid var(--mc, var(--lu-borda)); background: var(--lu-sup); }
   .l2c-dia.hoje { border-top-width: 4px !important; box-shadow: 0 6px 18px rgba(255,59,78,.18); }
@@ -22082,14 +22099,14 @@ O banco recusa qualquer cartão fora deste padrão.`;
   .l2c-meta { display: flex; align-items: center; gap: 10px; padding: 8px 14px; font-size: 13px; border-top: 1px solid var(--lu-borda); }
   .l2c-meta:first-child { border-top: 0; }
   .l2c-selo { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 99px; white-space: nowrap; background: var(--lu-sup2); color: var(--lu-txt2); }
-  .l2c-selo.ok { background: #0B0D13; color: #EEF1F7; } html.dark .l2c-selo.ok { background: #EEF1F7; color: #0B0D13; }
-  .l2c-selo.hoje { background: #F5222D; color: #0B0D13; }
+  .l2c-selo.ok { background: #121725; color: #EEF1F7; } html.dark .l2c-selo.ok { background: #EEF1F7; color: #121725; }
+  .l2c-selo.hoje { background: #F5222D; color: #121725; }
   .l2c-selo.and { background: #fff3d6; color: #CC1B27; } html.dark .l2c-selo.and { background: rgba(255,59,78,.18); color: #FF7A80; }
   .l2c-selo.atr { background: var(--l2-erbg); color: var(--l2-er); }
   .l2c-blocos { display: flex; gap: 6px; flex-wrap: wrap; }
   .l2c-blocos button { height: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--lu-borda); background: var(--lu-sup); color: var(--lu-txt2); font-size: 12px; font-weight: 600; cursor: pointer; }
-  .l2c-blocos button.on { background: #0B0D13; border-color: #0B0D13; color: #EEF1F7; }
-  html.dark .l2c-blocos button.on { background: #F5222D; border-color: #F5222D; color: #0B0D13; }
+  .l2c-blocos button.on { background: #121725; border-color: #121725; color: #EEF1F7; }
+  html.dark .l2c-blocos button.on { background: #F5222D; border-color: #F5222D; color: #121725; }
 </style>
 <script>
 (function () {
@@ -22205,7 +22222,7 @@ O banco recusa qualquer cartão fora deste padrão.`;
       '<div class="l2-barra" style="height:8px"><i style="width:' + (tot ? Math.round(conc * 100 / tot) : 0) + '%"></i></div>' +
       '<div class="l2-grid" style="grid-template-columns:repeat(5,minmax(0,1fr))">' +
       [[m ? 'Meta atual' : 'Próxima meta', mRef ? 'Meta ' + mRef.numeroMeta + ' · S' + String(mRef.numeroSemana).padStart(2, '0') : '—', mRef ? mRef.materia + (m ? '' : ' · ' + ddmm(dataParte(mRef, 0))) : ''], ['Semana atual', String(semanaAtual).padStart(2, '0') + ' de 50', ultimaData(semanaAtual) ? 'até ' + ddmm(ultimaData(semanaAtual)) : ''], ['Próx. revisão', 'Semana ' + String(proxRev).padStart(2, '0'), ddmmaa(ultimaData(proxRev))], ['Metade · S25', ddmmaa(ultimaData(25)), 'previsão'], ['Fim · S50', ddmmaa(ultimaData(50)), 'previsão']]
-        .map(([r, v, sb], k) => '<div class="l2-tile' + (k === 0 ? ' escuro' : '') + '" style="--tc:' + ['#0B0D13', '#CC1B27', '#CC1B27', '#a8a69d', '#a8a69d'][k] + '"><span>' + r + '</span><b>' + esc(v) + '</b><span>' + esc(sb) + '</span></div>').join('') + '</div></section>';
+        .map(([r, v, sb], k) => '<div class="l2-tile' + (k === 0 ? ' escuro' : '') + '" style="--tc:' + ['#121725', '#CC1B27', '#CC1B27', '#a8a69d', '#a8a69d'][k] + '"><span>' + r + '</span><b>' + esc(v) + '</b><span>' + esc(sb) + '</span></div>').join('') + '</div></section>';
 
     /* ===== estudo do dia ===== */
     if (m) {
@@ -22243,7 +22260,7 @@ O banco recusa qualquer cartão fora deste padrão.`;
         '<div class="l2-card-escuro" style="flex:1 1 260px;border-radius:0;display:flex;flex-direction:column;gap:6px"><span class="l2-eyebrow" style="color:#AEB5C6">Meta de leitura hoje</span>' +
         '<span style="font-size:13px;font-weight:700;color:#F5222D">META ' + esc(m.numeroMeta) + ' · PARTE ' + (p + 1) + ' DE ' + n + '</span>' +
         '<b style="font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.15;font-variant-numeric:tabular-nums">' + destaque + '</b><span style="font-size:13px;color:#98A0B3">' + sub + '</span>' +
-        '<div style="margin-top:10px;padding-top:12px;border-top:1px solid #1A1E2B;display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:#AEB5C6">Matéria e semana em curso</span><b style="font-size:16px">' + esc(m.materia) + '</b><span style="font-size:13px;color:#AEB5C6">Semana ' + String(m.numeroSemana).padStart(2, '0') + ' de 50 · ' + esc(m.topico || '') + '</span></div></div>' +
+        '<div style="margin-top:10px;padding-top:12px;border-top:1px solid #232A3C;display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:#AEB5C6">Matéria e semana em curso</span><b style="font-size:16px">' + esc(m.materia) + '</b><span style="font-size:13px;color:#AEB5C6">Semana ' + String(m.numeroSemana).padStart(2, '0') + ' de 50 · ' + esc(m.topico || '') + '</span></div></div>' +
         '<div style="flex:999 1 420px;min-width:0;padding:20px 24px;display:flex;flex-direction:column;gap:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 class="l2-h2">Leitura de hoje · apostilas</h2>' + (window.APOST && window.APOST.htmlResumoCron ? (tentar(() => window.APOST.htmlResumoCron(m, p, itens.map(({ st }) => st))) || '') : '') + '</div>' +
         '<div style="border:1px solid var(--lu-borda);border-radius:12px;overflow:hidden">' + (linhas || '<div class="l2-vazio">Nenhuma apostila nesta parte.</div>') +
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;background:var(--lu-sup2)"><span style="font-size:13px;font-weight:600;color:var(--lu-txt2)">Total da leitura de hoje</span><b style="font-size:16px;font-variant-numeric:tabular-nums">' + totalHoje + ' páginas</b></div></div>' +
@@ -22265,14 +22282,14 @@ O banco recusa qualquer cartão fora deste padrão.`;
       const linhas = (mt.subtopicos || []).filter((st) => st.categoria !== 'LEI_SECA' && exigida(st, n, j)).map((st) => { const q = cota(st, n, j); const a0 = ini(st, n, j); const lei = st.categoria === 'LEI_SECA';
         return '<div style="display:flex;justify-content:space-between;gap:10px;' + (lei ? 'font-size:12px;color:var(--lu-txt2)' : '') + '"><span style="min-width:0">' + (lei ? 'Lei seca · ' : '') + esc(st.nome) + '</span>' + (q > 0 ? '<b style="white-space:nowrap;font-variant-numeric:tabular-nums">Pág. ' + a0 + ' a ' + (a0 + q - 1) + '</b>' : '') + '</div>'; });
       const tot = (mt.subtopicos || []).reduce((a, st) => a + (exigida(st, n, j) ? cota(st, n, j) : 0), 0);
-      cartoes.push({ ord: d || '9999', html: '<div class="l2c-dia' + (ehHoje ? ' hoje' : '') + (feita ? ' feita' : '') + '" style="--mc:' + (Number(mt.numeroMeta) % 2 ? 'var(--m1)' : 'var(--m4)') + '"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><span class="l2-chip" style="background:' + (ehHoje ? '#F5222D;color:#0B0D13' : 'var(--lu-sup2);color:var(--lu-txt)') + ';font-size:11px">META ' + esc(mt.numeroMeta) + ' — PARTE ' + (j + 1) + '</span><span style="font-size:12px;font-weight:600;color:var(--lu-txt2)">' + (ehHoje ? 'Hoje · ' : '') + (d ? semNome(d) + ' ' + ddmm(d) : '') + (feita ? ' · feita' : '') + '</span></div>' +
+      cartoes.push({ ord: d || '9999', html: '<div class="l2c-dia' + (ehHoje ? ' hoje' : '') + (feita ? ' feita' : '') + '" style="--mc:' + (Number(mt.numeroMeta) % 2 ? 'var(--m1)' : 'var(--m4)') + '"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><span class="l2-chip" style="background:' + (ehHoje ? '#F5222D;color:#121725' : 'var(--lu-sup2);color:var(--lu-txt)') + ';font-size:11px">META ' + esc(mt.numeroMeta) + ' — PARTE ' + (j + 1) + '</span><span style="font-size:12px;font-weight:600;color:var(--lu-txt2)">' + (ehHoje ? 'Hoje · ' : '') + (d ? semNome(d) + ' ' + ddmm(d) : '') + (feita ? ' · feita' : '') + '</span></div>' +
         '<span class="l2matchip-w"><span class="l2-matchip">' + esc(mt.materia) + '</span></span>' +
         '<div style="display:flex;flex-direction:column;gap:4px;font-size:13px;line-height:1.45;color:var(--lu-txt)">' + linhas.join('') + '</div>' +
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:8px;border-top:1px solid var(--lu-borda);font-size:12px"><b>' + tot + ' páginas</b>' +
         '<button type="button" class="l2-btn l2-btn-sm" style="height:30px" data-parte="' + esc(mt.id) + '|' + j + '|' + (!feita) + '">' + (feita ? 'Desfazer' : 'Concluir parte') + '</button></div></div>' });
     }));
     cartoes.sort((a, b) => a.ord.localeCompare(b.ord));
-    h += '<section class="l2-card" style="margin-bottom:14px;display:flex;flex-direction:column;gap:14px"><div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap"><div><div style="display:flex;align-items:center;gap:8px"><h2 class="l2-h2" style="font-size:18px">Semana ' + String(semanaAtual).padStart(2, '0') + ' · divisão diária das metas</h2>' + (ehRev ? '<span class="l2-chip" style="background:#F5222D;color:#0B0D13;font-size:11px">SEMANA DE REVISÃO</span>' : '') + '</div><span class="l2-sub">Cada cartão mostra as páginas de cada apostila naquele dia</span></div>' +
+    h += '<section class="l2-card" style="margin-bottom:14px;display:flex;flex-direction:column;gap:14px"><div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap"><div><div style="display:flex;align-items:center;gap:8px"><h2 class="l2-h2" style="font-size:18px">Semana ' + String(semanaAtual).padStart(2, '0') + ' · divisão diária das metas</h2>' + (ehRev ? '<span class="l2-chip" style="background:#F5222D;color:#121725;font-size:11px">SEMANA DE REVISÃO</span>' : '') + '</div><span class="l2-sub">Cada cartão mostra as páginas de cada apostila naquele dia</span></div>' +
       '</div>' +
       '<div class="l2-grid l2-g3">' + (cartoes.map((c) => c.html).join('') || '<div class="l2-vazio">Sem metas nesta semana.</div>') + '</div>' +
 '</section>';
@@ -22292,7 +22309,7 @@ O banco recusa qualquer cartão fora deste padrão.`;
       const ms = todas.filter((x) => x.numeroSemana === w).sort((a, b) => a.numeroMeta - b.numeroMeta);
       if (!ms.length) return '';
       const c = ms.filter((x) => x.status === 'Concluído').length, pag = ms.reduce((a, x) => a + Number(x.paginasTotal || 0), 0);
-      return '<div class="l2c-semana' + (w % 5 === 0 ? ' rev' : '') + (w === semanaAtual ? ' atual' : '') + '"><div class="l2c-semana-cab"><b style="font-size:14px">Semana ' + String(w).padStart(2, '0') + '</b>' + (w % 5 === 0 ? '<span class="l2-chip" style="background:#F5222D;color:#0B0D13;font-size:11px;padding:2px 7px">REVISÃO</span>' : '') + (w === semanaAtual ? '<span class="l2-chip" style="background:var(--lu-txt);color:var(--lu-sup);font-size:11px;padding:2px 7px">EM CURSO</span>' : '') +
+      return '<div class="l2c-semana' + (w % 5 === 0 ? ' rev' : '') + (w === semanaAtual ? ' atual' : '') + '"><div class="l2c-semana-cab"><b style="font-size:14px">Semana ' + String(w).padStart(2, '0') + '</b>' + (w % 5 === 0 ? '<span class="l2-chip" style="background:#F5222D;color:#121725;font-size:11px;padding:2px 7px">REVISÃO</span>' : '') + (w === semanaAtual ? '<span class="l2-chip" style="background:var(--lu-txt);color:var(--lu-sup);font-size:11px;padding:2px 7px">EM CURSO</span>' : '') +
         '<span class="l2-sub" style="flex:1">' + c + '/' + ms.length + ' metas (' + Math.round(c * 100 / ms.length) + '%) · ' + num(pag) + ' páginas</span><span style="font-size:12px;color:var(--lu-txt2)">término: <b style="color:var(--lu-txt)">' + ddmm(ultimaData(w)) + '</b></span></div>' +
         ms.map((mt) => '<div class="l2c-meta l2-item-mat" style="--mc:' + window.L2Cor(mt.materia) + '"><span style="width:62px;font-weight:700;color:var(--lu-txt2)">META ' + esc(mt.numeroMeta) + '</span><span style="flex:1;min-width:0;font-weight:700;color:var(--lu-txt)">' + esc(mt.topico || '') + '</span><span class="l2-matnome" style="width:200px;font-size:12px;color:var(--lu-txt2)">' + esc(mt.materia) + '</span>' + selo(mt) +
           '<button type="button" class="l2-btn l2-btn-sm" style="height:30px;border:0;background:transparent;color:var(--lu-acento-txt)" data-editar="' + esc(mt.id) + '">Editar</button></div>').join('') + '</div>';
@@ -22405,7 +22422,7 @@ O banco recusa qualquer cartão fora deste padrão.`;
   .l2k-secao { border-left: 4px solid var(--sc, var(--lu-borda)); }
   .l2k-num { background: color-mix(in srgb, var(--sc) 14%, transparent) !important; color: var(--sc) !important; }
   .l2k-secao.ativa .l2k-num { background: var(--sc) !important; color: var(--lu-sup) !important; }
-  .l2k-secao[style*="--m3"].ativa .l2k-num { color: #0B0D13 !important; }
+  .l2k-secao[style*="--m3"].ativa .l2k-num { color: #121725 !important; }
   .l2k-cab { background: var(--lu-sup2); }
   .l2k-meta { display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; color: var(--lu-txt2); margin-top: 4px; }
   .l2k-meta b { color: var(--lu-txt); font-variant-numeric: tabular-nums; }
@@ -22436,7 +22453,7 @@ O banco recusa qualquer cartão fora deste padrão.`;
     .l2s-relogio > div { padding: 6px 14px; display: flex; flex-direction: column; justify-content: center; }
     .l2s-relogio span { font-size: 11px; color: var(--lu-txt3); }
     .l2s-relogio b { font-variant-numeric: tabular-nums; color: var(--lu-txt); }
-    .l2s-relogio .ses { background: #0B0D13; } .l2s-relogio .ses span { color: #98A0B3; } .l2s-relogio .ses b { color: #EEF1F7; font-size: 20px; }
+    .l2s-relogio .ses { background: #121725; } .l2s-relogio .ses span { color: #98A0B3; } .l2s-relogio .ses b { color: #EEF1F7; font-size: 20px; }
     .l2s-relogio .car b { font-size: 16px; } .l2s-relogio .car.passou b, .l2s-relogio .car.passou span { color: var(--l2-er); }
     .l2s-relogio .med { border-left: 1px solid var(--lu-borda); } .l2s-relogio .med b { font-size: 16px; }
     .l2s-ref { height: 3px; background: var(--lu-sup2); border-radius: 99px; margin-top: 3px; } .l2s-ref i { display: block; height: 100%; border-radius: 99px; background: var(--lu-txt3); }
@@ -22840,7 +22857,7 @@ O banco recusa qualquer cartão fora deste padrão.`;
     const atual = link(id);
     const fundo = document.createElement('div');
     fundo.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px';
-    fundo.innerHTML = '<div style="background:var(--lu-sup,#fff);color:var(--lu-txt,#0B0D13);border-radius:14px;padding:18px;width:min(560px,100%);box-shadow:0 10px 40px rgba(0,0,0,.25)">' +
+    fundo.innerHTML = '<div style="background:var(--lu-sup,#fff);color:var(--lu-txt,#121725);border-radius:14px;padding:18px;width:min(560px,100%);box-shadow:0 10px 40px rgba(0,0,0,.25)">' +
       '<b style="font-size:15px;display:block;margin-bottom:4px">Link do caderno no TEC</b>' +
       '<span style="font-size:12px;opacity:.75;display:block;margin-bottom:10px">' + escA(nomeTopico(id)) + '</span>' +
       '<input type="url" placeholder="https://www.tecconcursos.com.br/questoes/cadernos/..." value="' + escA(atual ? atual.url : '') + '" style="width:100%;height:40px;border:1px solid var(--lu-borda,#ccc);border-radius:10px;padding:0 12px;font-size:13px;background:transparent;color:inherit">' +
@@ -22892,19 +22909,19 @@ O banco recusa qualquer cartão fora deste padrão.`;
    Só muda a aparência: nenhuma função, dado ou fluxo foi retirado.
    ===================================================================== */
 :root {
-  --pl-bg: #04050A; --pl-r: #F5222D; --pl-r2: #DC1C28; --pl-rt: #FF5C63; --pl-b: #3D7BFF; --pl-b2: #2F5FE0; --pl-bt: #7FA6FF;
-  --pl-painel: rgba(10, 12, 19, .84);
+  --pl-bg: #0B0F1A; --pl-r: #F5222D; --pl-r2: #DC1C28; --pl-rt: #FF5C63; --pl-b: #3D7BFF; --pl-b2: #2F5FE0; --pl-bt: #7FA6FF;
+  --pl-painel: rgba(20, 26, 41, .84);
   --pl-fonte: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --pl-titulo: 'Chakra Petch', 'Manrope', system-ui, sans-serif;
   --pl-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   --lu-acento: #F5222D; --lu-acento-txt: #B71520; --lumen-ambar: #F5222D; --lumen-grafite: #ffffff;
 }
 html.dark {
-  --lu-txt: #EEF1F7; --lu-txt2: #A3AABB; --lu-txt3: #7D8597; --lu-borda: rgba(255, 255, 255, .09); --lu-sup: #0C0F17; --lu-sup2: rgba(255, 255, 255, .05);
+  --lu-txt: #EEF1F7; --lu-txt2: #A3AABB; --lu-txt3: #7D8597; --lu-borda: rgba(255, 255, 255, .09); --lu-sup: #141A29; --lu-sup2: rgba(255, 255, 255, .05);
   --lu-acento-txt: #FF6A70; --l2-ok: #7FA6FF; --l2-okbg: rgba(61, 123, 255, .16); --l2-er: #FF5C63; --l2-erbg: rgba(245, 34, 45, .15); --l2-erforte: #F5222D;
   background: var(--pl-bg); color-scheme: dark;
 }
-html.dark .l2 { --lu-txt3: #7D8597; --m1: #EEF1F7; --m2: #FF5C63; --m3: #F5222D; --m4: #2A3040; --m2bg: rgba(245, 34, 45, .08); --l2-qtd: #98A0B3; }
+html.dark .l2 { --lu-txt3: #7D8597; --m1: #EEF1F7; --m2: #FF5C63; --m3: #F5222D; --m4: #343D53; --m2bg: rgba(245, 34, 45, .08); --l2-qtd: #98A0B3; }
 html:not(.dark) .l2 { --m2: #B71520; --m3: #DC1C28; }
 body { font-family: var(--pl-fonte); }
 html.dark body { background: transparent !important; }
@@ -22918,7 +22935,7 @@ html.dark #plLuz { display: block; }
   animation: plGiro 26s linear infinite; will-change: transform; transform: translateZ(0); }
 #plLuz .grade { position: absolute; inset: 0; background-image: linear-gradient(rgba(255, 255, 255, .026) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .026) 1px, transparent 1px);
   background-size: 48px 48px; -webkit-mask-image: radial-gradient(ellipse at 60% 26%, #000 12%, transparent 72%); mask-image: radial-gradient(ellipse at 60% 26%, #000 12%, transparent 72%); }
-#plLuz .vinheta { position: absolute; inset: 0; background: radial-gradient(ellipse at 60% 30%, transparent 18%, rgba(4, 5, 10, .84) 86%); }
+#plLuz .vinheta { position: absolute; inset: 0; background: radial-gradient(ellipse at 60% 30%, transparent 18%, rgba(11, 15, 26, .84) 86%); }
 @keyframes plGiro { to { transform: rotate(360deg); } }
 @keyframes plSobe { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes plPulsoR { 0% { box-shadow: 0 0 0 0 rgba(245, 34, 45, .6), 0 0 18px rgba(245, 34, 45, .7); } 100% { box-shadow: 0 0 0 11px rgba(245, 34, 45, 0), 0 0 18px rgba(245, 34, 45, .7); } }
@@ -22935,7 +22952,7 @@ html.dark #plLuz { display: block; }
 #marcaNomePlataforma { font-family: var(--pl-titulo) !important; letter-spacing: .14em !important; text-transform: uppercase; font-size: 14px !important; }
 
 /* ---------- menu lateral (PC) e cabeçalho ---------- */
-html.dark #appHeaderPrincipal { background: rgba(6, 7, 12, .9) !important; border-color: rgba(255, 255, 255, .07) !important; }
+html.dark #appHeaderPrincipal { background: rgba(14, 18, 30, .9) !important; border-color: rgba(255, 255, 255, .07) !important; }
 #appHeaderPrincipal nav button { position: relative; transition: background .25s, color .25s; }
 .main-area-active { background: linear-gradient(110deg, rgba(245, 34, 45, .34), rgba(61, 123, 255, .26)) !important; color: #fff !important; border-color: transparent !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08) !important; }
 .main-area-active span { color: #fff !important; }
@@ -22967,19 +22984,19 @@ html.dark .l2-card:hover, html.dark .l2-kpi:hover, html.dark .lu-card:hover, htm
 html.dark button.l2-kpi:hover { transform: translateY(-2px); }
 .l2-grid > .l2-kpi { border-top: 1px solid var(--lu-borda) !important; }
 html.dark .l2-card-escuro { position: relative; overflow: hidden; border-radius: 6px !important; border: 1px solid rgba(255, 255, 255, .10) !important;
-  background: linear-gradient(135deg, rgba(220, 28, 40, .22), rgba(9, 11, 18, .94) 40%, rgba(9, 11, 18, .94) 62%, rgba(47, 95, 224, .22)) !important; }
+  background: linear-gradient(135deg, rgba(220, 28, 40, .22), rgba(18, 24, 38, .94) 40%, rgba(18, 24, 38, .94) 62%, rgba(47, 95, 224, .22)) !important; }
 .l2-card-escuro::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 26%; pointer-events: none; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .06), transparent); animation: plReflexo 9s ease-in-out infinite; }
 html.dark .l2-tile { border-radius: 6px; }
 html.dark .l2-tile:not(.escuro) { background: rgba(255, 255, 255, .035) !important; border-color: rgba(255, 255, 255, .09) !important; }
 /* cartões: cada modalidade é um bloco de papel sobre a pilha */
 html.dark .l2k-secao { border-radius: 6px; border-left-width: 3px; background: var(--pl-painel); overflow: visible;
-  box-shadow: 5px 6px 0 -1px #0B0E16, 5px 6px 0 0 rgba(255, 255, 255, .06), 10px 12px 0 -2px #090B12, 10px 12px 0 -1px rgba(255, 255, 255, .04); margin-bottom: 22px; transition: transform .3s, box-shadow .3s; }
-html.dark .l2k-secao:hover { transform: translate(-1px, -2px); box-shadow: 7px 9px 0 -1px #0B0E16, 7px 9px 0 0 rgba(255, 255, 255, .07), 14px 17px 0 -2px #090B12, 14px 17px 0 -1px rgba(255, 255, 255, .05), 0 24px 50px -24px rgba(61, 123, 255, .45); }
+  box-shadow: 5px 6px 0 -1px #131927, 5px 6px 0 0 rgba(255, 255, 255, .06), 10px 12px 0 -2px #101522, 10px 12px 0 -1px rgba(255, 255, 255, .04); margin-bottom: 22px; transition: transform .3s, box-shadow .3s; }
+html.dark .l2k-secao:hover { transform: translate(-1px, -2px); box-shadow: 7px 9px 0 -1px #131927, 7px 9px 0 0 rgba(255, 255, 255, .07), 14px 17px 0 -2px #101522, 14px 17px 0 -1px rgba(255, 255, 255, .05), 0 24px 50px -24px rgba(61, 123, 255, .45); }
 html.dark .l2k-cab { background: rgba(255, 255, 255, .03); border-radius: 6px 6px 0 0; }
 html.dark .l2k-top:hover { background: rgba(61, 123, 255, .06); }
 .l2-colunas i, .l2-colunas .l2-par-col i { transform-origin: bottom; animation: plCresce .9s cubic-bezier(.2, .8, .2, 1) both; }
 @keyframes plCresce { from { transform: scaleY(0); } }
-html.dark .l2-tile.escuro { background: linear-gradient(135deg, rgba(220, 28, 40, .28), rgba(12, 15, 23, .95)); border-color: rgba(245, 34, 45, .35); }
+html.dark .l2-tile.escuro { background: linear-gradient(135deg, rgba(220, 28, 40, .28), rgba(22, 28, 44, .95)); border-color: rgba(245, 34, 45, .35); }
 html.dark .l2-tile.escuro > span:first-child { color: #FF7A80; }
 
 /* ---------- botões, barras, abas ---------- */
@@ -22998,7 +23015,7 @@ html.dark .l2-seg button.on { background: linear-gradient(110deg, rgba(245, 34, 
 .l2-abas button.on { border-bottom-color: #F5222D !important; }
 .l2-pill { font-family: var(--pl-mono); font-weight: 500; font-size: 12px; }
 html.dark .l2-aviso { background: rgba(245, 34, 45, .08); border-color: rgba(245, 34, 45, .35); color: #FFB3BA; border-radius: 6px; }
-html.dark .l2-menu-box { background: #0C0F17; border-color: rgba(255, 255, 255, .10); box-shadow: 0 20px 50px -10px rgba(0, 0, 0, .85); }
+html.dark .l2-menu-box { background: #141A29; border-color: rgba(255, 255, 255, .10); box-shadow: 0 20px 50px -10px rgba(0, 0, 0, .85); }
 html.dark .l2-vazio { background: rgba(255, 255, 255, .03); border: 1px dashed rgba(255, 255, 255, .10); border-radius: 6px; }
 .l2-tab tbody tr { transition: background .2s; }
 html.dark .l2-tab tbody tr:hover { background: rgba(61, 123, 255, .05); }
@@ -23007,7 +23024,7 @@ html.dark .l2-tab tbody tr:hover { background: rgba(61, 123, 255, .05); }
 /* frequência: escala azul */
 .l2-n1 { background: rgba(61, 123, 255, .26) !important; color: #C9D7FF !important; }
 .l2-n2 { background: #2F5FE0 !important; color: #fff !important; }
-.l2-n3 { background: #7FA6FF !important; color: #04050A !important; box-shadow: 0 0 10px rgba(127, 166, 255, .55); }
+.l2-n3 { background: #7FA6FF !important; color: #0B0F1A !important; box-shadow: 0 0 10px rgba(127, 166, 255, .55); }
 html.dark .l2-dias7 button { background: rgba(255, 255, 255, .03); border-color: rgba(255, 255, 255, .08); border-radius: 6px; transition: border-color .2s, transform .2s; }
 html.dark .l2-dias7 button:hover { border-color: rgba(61, 123, 255, .5); transform: translateY(-2px); }
 html.dark .l2-dias7 button.on, .l2-dias7 button.on { background: linear-gradient(135deg, #DC1C28, #2F5FE0) !important; color: #fff !important; border-color: transparent !important; }
@@ -23192,7 +23209,7 @@ html.dark #fcCardShell > #fcCardRodape { border-top-color: rgba(22, 24, 29, .15)
 html.dark #fcSessaoPlayer { background: transparent !important; }
 
 /* ---------- celular ---------- */
-html.dark #luTabbar { background: rgba(6, 7, 12, .96); border-top-color: rgba(255, 255, 255, .08); }
+html.dark #luTabbar { background: rgba(14, 18, 30, .96); border-top-color: rgba(255, 255, 255, .08); }
 #luTabbar button.on { color: #fff !important; }
 #luTabbar button.on svg { color: #F5222D !important; filter: drop-shadow(0 0 6px rgba(245, 34, 45, .7)); }
 #luTabbar .lu-bolinha { background: #F5222D !important; color: #fff !important; }
@@ -23202,7 +23219,7 @@ html.dark .lu-mob-resumo > div { background: rgba(255, 255, 255, .04); border: 1
 /* ---------- transição entre abas: passagem de luz vermelha e azul ---------- */
 #plTransicao { position: fixed; inset: 0; z-index: 9500; pointer-events: none; display: none; overflow: hidden; }
 #plTransicao.on { display: block; }
-#plTransicao .veu { position: absolute; inset: 0; background: #04050A; animation: plVeu .65s ease-out both; }
+#plTransicao .veu { position: absolute; inset: 0; background: #0B0F1A; animation: plVeu .65s ease-out both; }
 #plTransicao .faixa { position: absolute; top: -12%; bottom: -12%; left: 0; width: 62%; animation: plVarre .65s cubic-bezier(.6, 0, .3, 1) both; will-change: transform; }
 #plTransicao .faixa.r { background: linear-gradient(90deg, transparent 47%, rgba(255, 255, 255, .14) 50%, transparent 53%), radial-gradient(closest-side, rgba(245, 34, 45, .75), rgba(245, 34, 45, .25) 55%, transparent); }
 #plTransicao .faixa.b { background: linear-gradient(90deg, transparent 47%, rgba(255, 255, 255, .12) 50%, transparent 53%), radial-gradient(closest-side, rgba(61, 123, 255, .8), rgba(61, 123, 255, .25) 55%, transparent); animation-delay: .08s; }
@@ -23253,7 +23270,7 @@ html body :is(#fcCardShell, *) u u {
       ao rolar ela sobe junto (não flutua sobre os cartões). Nas telas largas a contagem passa para a coluna lateral. */
 @media (min-width: 768px) and (hover: hover), (min-width: 768px) and (pointer: fine), (min-width: 768px) and (min-height: 561px) {
   body.l2-ses-on #l2Ses { position: relative !important; top: auto !important; z-index: 1 !important; }
-  html.dark #l2Ses .l2s-barra { background: #0C0F17 !important; }
+  html.dark #l2Ses .l2s-barra { background: #141A29 !important; }
   html.dark #l2Ses .l2s-faixa { background: #0A0D14 !important; }
   html:not(.dark) #l2Ses .l2s-barra { background: #FFFFFF !important; }
   html:not(.dark) #l2Ses .l2s-faixa { background: #F3F2EE !important; }
@@ -23273,7 +23290,7 @@ html body :is(#fcCardShell, *) u u {
 
 /* contagem que desliza para a lateral quando a barra do topo sai da tela */
 .pl-mini { display: none; border-radius: 10px; padding: 11px 13px 12px; font-size: 12px; line-height: 1.35;
-  background: #0C0F17; border: 1px solid rgba(255, 255, 255, .09); color: #EEF1F7; box-shadow: 0 8px 22px rgba(0, 0, 0, .35); }
+  background: #141A29; border: 1px solid rgba(255, 255, 255, .09); color: #EEF1F7; box-shadow: 0 8px 22px rgba(0, 0, 0, .35); }
 html:not(.dark) .pl-mini { background: #FFFFFF; border-color: #e6e4dd; color: #1c1c1a; box-shadow: 0 6px 18px rgba(31, 31, 29, .10); }
 .pl-mini.on { display: block; animation: plMiniEntra .32s cubic-bezier(.2, .8, .2, 1) both; }
 @keyframes plMiniEntra { from { opacity: 0; transform: translateX(22px); } to { opacity: 1; transform: none; } }
@@ -23294,7 +23311,7 @@ html:not(.dark) .pl-mini { background: #FFFFFF; border-color: #e6e4dd; color: #1
   #fcSessaoPlayer .pl-lateral #fcPainelTermos { background: linear-gradient(180deg, #F7F4ED, #EFEBE2) !important; border: 1px solid #DDD6C8 !important;
     border-top: 3px solid #DC1C28 !important; border-radius: 8px !important; box-shadow: 0 6px 18px rgba(0, 0, 0, .28) !important; padding: 10px 12px !important; }
   #fcSessaoPlayer .pl-lateral #fcPainelTermos summary { color: #B71520 !important; }
-  #fcSessaoPlayer .pl-lateral #fcPainelTermos li { color: #1E2230 !important; }
+  #fcSessaoPlayer .pl-lateral #fcPainelTermos li { color: #272F42 !important; }
   #fcSessaoPlayer .pl-lateral #fcPainelTermos li > span:first-child { color: #214FC2 !important; }
   #fcSessaoPlayer .pl-lateral #fcPainelTermos li + li { border-top: 1px dashed rgba(30, 34, 48, .14); padding-top: 6px; }
 }
@@ -23376,8 +23393,8 @@ html:not(.dark) .pl-mini { background: #FFFFFF; border-color: #e6e4dd; color: #1
   }
 
   /* ---------------- 2) transição entre abas ---------------- */
-  const NOMES = { hoje: 'HOJE', organizacao: 'CRONOGRAMA', apostilas: 'APOSTILAS', questoes: 'QUESTÕES', cartoes: 'CARTÕES', desempenho: 'DESEMPENHO', ajustes: 'AJUSTES' };
-  const AREAS = { hoje: 'l2-area-hoje', ajustes: 'l2-area-ajustes', organizacao: 'area-organizacao', apostilas: 'area-apostilas', questoes: 'area-questoes', cartoes: 'area-cartoes', desempenho: 'area-desempenho' };
+  const NOMES = { hoje: 'HOJE', organizacao: 'CRONOGRAMA', apostilas: 'APOSTILAS', questoes: 'QUESTÕES', cartoes: 'CARTÕES', desempenho: 'DESEMPENHO', ajustes: 'AJUSTES', usuarios: 'USUÁRIOS' };
+  const AREAS = { hoje: 'l2-area-hoje', ajustes: 'l2-area-ajustes', organizacao: 'area-organizacao', apostilas: 'area-apostilas', questoes: 'area-questoes', cartoes: 'area-cartoes', desempenho: 'area-desempenho', usuarios: 'l2-area-usuarios' };
   const t0 = Date.now();
   let areaAtual = null, ultimaTransicao = 0;
 
@@ -23418,6 +23435,7 @@ html:not(.dark) .pl-mini { background: #FFFFFF; border-color: #e6e4dd; color: #1
         tocarTransicao(NOMES[area] || '');
         requestAnimationFrame(() => animarEntrada($(AREAS[area])));
       }
+      if (area !== antes) window.dispatchEvent(new CustomEvent('pl-area', { detail: area }));
       return r;
     };
     Object.keys(f).forEach((k) => { try { novo[k] = f[k]; } catch (e) { /* ignora */ } });
@@ -23445,7 +23463,9 @@ html:not(.dark) .pl-mini { background: #FFFFFF; border-color: #e6e4dd; color: #1
   const TIPOS = {
     leitura_pdf: ['Leitura de PDF', '#7FA6FF'], leitura_lei: ['Leitura de legislação', '#9DBDFF'], questoes: ['Questões no TEC', '#3D7BFF'],
     aquecimento: ['Aquecimento', '#FF5C63'], decoreba: ['Decoreba', '#DDE1EA'], revisao: ['Revisão', '#FF8C92'], videoaula: ['Videoaula', '#98A0B3'],
-    simulado: ['Simulado', '#F5222D'], resumo: ['Produção de resumo', '#93B4FF'], cartoes: ['Cartões', '#C2C8D6'], outra: ['Outra atividade', '#98A0B3']
+    simulado: ['Simulado', '#F5222D'], resumo: ['Produção de resumo', '#93B4FF'], cartoes: ['Cartões', '#C2C8D6'], outra: ['Outra atividade', '#98A0B3'],
+    /* (22/12/2026) tipos novos do Paizão que apareciam aqui como "Outra atividade" */
+    folha_branco: ['Folha em branco', '#EEF1F7'], criar_cartoes: ['Criar cartões', '#93B4FF'], criar_pdf: ['Criar PDF', '#93B4FF'], organizar: ['Organizar', '#98A0B3'], execucao: ['Tarefa', '#98A0B3']
   };
   const CFG_PADRAO = { focoMin: 25, pausaCurtaMin: 5, pausaLongaMin: 15, focosAtePausaLonga: 4, desabilitarPausas: false, metaPomodorosDia: 12 };
   /* mesmas regras do Paizão (lib/pomodoro.ts e agenda/regras.ts) */
@@ -23738,11 +23758,12 @@ html:not(.dark) .pl-mini { background: #FFFFFF; border-color: #e6e4dd; color: #1
     tentar(() => {
       tempoReal = sb.channel('plantao-paizao')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'exec_tarefas' }, () => { clearTimeout(debRT); debRT = setTimeout(() => { if (caixasVisiveis().length) carregar(true).then(redesenhar, redesenhar); }, 1500); })
-        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'exec_sessoes' }, () => { clearTimeout(debRT); debRT = setTimeout(() => { if (caixasVisiveis().length) carregar(true).then(redesenhar, redesenhar); }, 1500); })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'exec_sessoes' }, () => { clearTimeout(debRT); debRT = setTimeout(() => { if (caixasVisiveis().length) carregar(true).then(redesenhar, redesenhar); }, 1500); })
         .subscribe();
     });
   }
-  const vigiaRT = setInterval(() => { if (cliente()) { ligarTempoReal(); clearInterval(vigiaRT); } }, 3000);
+  /* só depois do login: antes dele o banco não entrega as mudanças da conta */
+  const vigiaRT = setInterval(() => { if (cliente() && window.SYNC && window.SYNC.uid()) { ligarTempoReal(); clearInterval(vigiaRT); } }, 1500);
 
   /* ---------------- 4) cartões como folhas ---------------- */
   function animarFolha(el, cl) {
@@ -23960,11 +23981,11 @@ window.plAcordeao = function (btn) {
   /* topo: sair · progresso · cronômetro · estatísticas */
   #fcSessaoPlayer .fc-mob-barra { gap: 8px !important; padding: calc(6px + env(safe-area-inset-top)) 2px 8px !important; }
   #plmSair { width: 44px; height: 44px; flex: none; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .04); color: #EEF1F7; font-size: 20px; display: inline-flex; align-items: center; justify-content: center; }
-  html:not(.dark) #plmSair { border-color: #DDD6C8; color: #1E2230; background: #fff; }
+  html:not(.dark) #plmSair { border-color: #DDD6C8; color: #272F42; background: #fff; }
   #plmProg { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
   #plmProg .t > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   #plmProg .t { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: 14px; font-weight: 700; color: #EEF1F7; white-space: nowrap; }
-  html:not(.dark) #plmProg .t { color: #1E2230; }
+  html:not(.dark) #plmProg .t { color: #272F42; }
   #plmProg .t span { font-size: 12.5px; font-weight: 600; color: #98A0B3; overflow: hidden; text-overflow: ellipsis; }
   #plmProg .b { height: 5px; border-radius: 5px; background: rgba(127, 133, 151, .25); overflow: hidden; display: flex; }
   #plmProg .b i { display: block; height: 100%; }
@@ -24038,7 +24059,7 @@ window.plAcordeao = function (btn) {
   /* ---------------------------------------------------------------
      ESTATÍSTICAS (painel que sobe de baixo) — padrão visual do computador
      --------------------------------------------------------------- */
-  #fcSessaoPlayer .fc-mob-stats-sheet:not([hidden]) { --pms-trilho: rgba(127, 133, 151, .22); background: #0B0D13 !important; border-top: 1px solid rgba(255, 255, 255, .09) !important; border-radius: 18px 18px 0 0 !important; padding: 6px 16px calc(18px + env(safe-area-inset-bottom)) !important; color: #EEF1F7 !important; }
+  #fcSessaoPlayer .fc-mob-stats-sheet:not([hidden]) { --pms-trilho: rgba(127, 133, 151, .22); background: #121725 !important; border-top: 1px solid rgba(255, 255, 255, .09) !important; border-radius: 18px 18px 0 0 !important; padding: 6px 16px calc(18px + env(safe-area-inset-bottom)) !important; color: #EEF1F7 !important; }
   html:not(.dark) #fcSessaoPlayer .fc-mob-stats-sheet:not([hidden]) { background: #FFFFFF !important; color: #16181D !important; border-top-color: #E4DFD4 !important; }
   .fc-mob-stats-alca { width: 40px; height: 4px; border-radius: 4px; background: rgba(127, 133, 151, .45); margin: 4px auto 10px; }
   .fc-mob-stats-cab { margin-bottom: 12px !important; }
@@ -24566,12 +24587,12 @@ window.plAcordeao = function (btn) {
 .lu-mob, #plMobCartHero { zoom: var(--l2-zoom, 1); }
 /* voltar ao topo: pequeno, discreto, só aparece depois de rolar */
 #plTopoBtn { position: fixed; right: max(14px, env(safe-area-inset-right)); bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 100000;
-  width: 42px; height: 42px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .16); background: rgba(12, 15, 23, .86); color: #EEF1F7;
+  width: 42px; height: 42px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .16); background: rgba(22, 28, 44, .86); color: #EEF1F7;
   display: flex; align-items: center; justify-content: center; font-size: 20px; cursor: pointer; box-shadow: 0 6px 18px rgba(0, 0, 0, .35);
   -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); opacity: 0; transform: translateY(10px) scale(.9); pointer-events: none; transition: opacity .2s ease, transform .2s ease; }
 #plTopoBtn.on { opacity: .9; transform: none; pointer-events: auto; }
 #plTopoBtn:active { transform: scale(.94); }
-html:not(.dark) #plTopoBtn { background: rgba(255, 255, 255, .94); color: #1E2230; border-color: #DDD6C8; box-shadow: 0 6px 18px rgba(30, 34, 48, .18); }
+html:not(.dark) #plTopoBtn { background: rgba(255, 255, 255, .94); color: #272F42; border-color: #DDD6C8; box-shadow: 0 6px 18px rgba(30, 34, 48, .18); }
 @media (min-width: 768px) and (hover: hover), (min-width: 768px) and (pointer: fine), (min-width: 768px) and (min-height: 561px) {
   #plTopoBtn { right: 28px; bottom: 28px; width: 44px; height: 44px; }
 }
@@ -24586,10 +24607,10 @@ html:not(.dark) #plTopoBtn { background: rgba(255, 255, 255, .94); color: #1E223
 #plmLetraBtn { display: none; }
 @media (max-width: 767px), (hover: none) and (pointer: coarse) and (max-height: 560px) {
   #plmLetraBtn { display: inline-flex; align-items: center; justify-content: center; order: 4; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .14); background: transparent; color: #EEF1F7; font-weight: 700; font-size: 15px; letter-spacing: -.02em; }
-  html:not(.dark) #plmLetraBtn { color: #1E2230; border-color: #C2C8D6; }
+  html:not(.dark) #plmLetraBtn { color: #272F42; border-color: #C2C8D6; }
   #plmLetraBtn[aria-expanded="true"] { background: #DC1C28; border-color: #DC1C28; color: #fff; }
   #plmLetra { order: 12; width: 100%; justify-content: space-between; padding: 6px 8px; border-radius: 12px; background: rgba(127, 133, 151, .14); color: #EEF1F7; font-size: 14px; }
-  html:not(.dark) #plmLetra { color: #1E2230; }
+  html:not(.dark) #plmLetra { color: #272F42; }
   #plmLetra[hidden] { display: none; }
   #plmLetra > span { font-weight: 600; }
 }
@@ -24690,7 +24711,7 @@ html:not(.dark) #plTopoBtn { background: rgba(255, 255, 255, .94); color: #1E223
 @media (max-width: 767px), (hover: none) and (pointer: coarse) and (max-height: 560px) {
   /* faixa de cima: mais fina */
   #fcSessaoPlayer.fc-pseudo-fullscreen { padding-top: max(env(safe-area-inset-top), 2px) !important; padding-bottom: max(env(safe-area-inset-bottom), 2px) !important; }
-  #fcSessaoPlayer .fc-mob-barra { padding: 4px 0 4px !important; row-gap: 4px !important; gap: 6px !important; margin-top: 0 !important; box-shadow: 0 -12px 0 #05060B !important; border-bottom: 1px solid rgba(255, 255, 255, .06); }
+  #fcSessaoPlayer .fc-mob-barra { padding: 4px 0 4px !important; row-gap: 4px !important; gap: 6px !important; margin-top: 0 !important; box-shadow: 0 -12px 0 #0C101B !important; border-bottom: 1px solid rgba(255, 255, 255, .06); }
   html:not(.dark) #fcSessaoPlayer .fc-mob-barra { box-shadow: 0 -12px 0 #f3f2ee !important; border-bottom-color: #E4DFD4; }
   #plmSair { width: 32px !important; height: 32px !important; border-radius: 8px !important; font-size: 16px !important; }
   #fcSessaoPlayer .fc-mob-btn-stats, #plmLetraBtn { min-width: 32px !important; min-height: 32px !important; width: 32px !important; height: 32px !important; font-size: 13px !important; }
@@ -24821,14 +24842,14 @@ body.gp-ativo .gp-foco { outline: 3px solid #3D7BFF !important; outline-offset: 
 body.gp-ativo .gp-foco.gp-ajuste { outline-color: #F5222D !important; box-shadow: 0 0 0 7px rgba(245, 34, 45, .26) !important; }
 html.gp-painel-aberto, html.gp-painel-aberto body { overflow: hidden !important; }
 
-.gp-painel { position: fixed; inset: 0; z-index: 99990; display: flex; align-items: flex-start; justify-content: center; padding: 22px 16px; overflow-y: auto; background: rgba(3, 4, 9, .78); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); font-family: var(--pl-fonte, 'Manrope', system-ui, sans-serif); color: #EEF1F7; }
+.gp-painel { position: fixed; inset: 0; z-index: 99990; display: flex; align-items: flex-start; justify-content: center; padding: 22px 16px; overflow-y: auto; background: rgba(9, 12, 21, .78); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); font-family: var(--pl-fonte, 'Manrope', system-ui, sans-serif); color: #EEF1F7; }
 .gp-painel[hidden] { display: none; }
-.gp-caixa { width: 100%; max-width: 1180px; background: #0A0C13; border: 1px solid rgba(255, 255, 255, .09); border-radius: 18px; box-shadow: 0 30px 80px rgba(0, 0, 0, .6); overflow: hidden; }
+.gp-caixa { width: 100%; max-width: 1180px; background: #111624; border: 1px solid rgba(255, 255, 255, .09); border-radius: 18px; box-shadow: 0 30px 80px rgba(0, 0, 0, .6); overflow: hidden; }
 .gp-topo { display: flex; align-items: center; gap: 14px; padding: 18px 22px; border-bottom: 1px solid rgba(255, 255, 255, .07); background: linear-gradient(90deg, rgba(245, 34, 45, .10), transparent 40%, transparent 60%, rgba(61, 123, 255, .10)); }
-.gp-topo .gp-ico { width: 40px; height: 40px; border-radius: 11px; background: #12151F; border: 1px solid rgba(255, 255, 255, .08); display: grid; place-items: center; flex: none; }
+.gp-topo .gp-ico { width: 40px; height: 40px; border-radius: 11px; background: #191F2F; border: 1px solid rgba(255, 255, 255, .08); display: grid; place-items: center; flex: none; }
 .gp-eyebrow { font: 600 11px var(--pl-mono, ui-monospace, monospace); letter-spacing: .12em; text-transform: uppercase; color: #7D8597; }
 .gp-titulo { margin: 2px 0 0; font: 700 22px var(--pl-titulo, 'Chakra Petch', system-ui, sans-serif); letter-spacing: .01em; }
-.gp-status { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 13px; color: #A3AABB; background: #12151F; border: 1px solid rgba(255, 255, 255, .07); border-radius: 999px; padding: 7px 14px; max-width: 46%; }
+.gp-status { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 13px; color: #A3AABB; background: #191F2F; border: 1px solid rgba(255, 255, 255, .07); border-radius: 999px; padding: 7px 14px; max-width: 46%; }
 .gp-status i { width: 9px; height: 9px; border-radius: 50%; background: #565E72; flex: none; }
 .gp-status.on i { background: #3D7BFF; box-shadow: 0 0 10px #3D7BFF; }
 .gp-status span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -24838,7 +24859,7 @@ html.gp-painel-aberto, html.gp-painel-aberto body { overflow: hidden !important;
 .gp-esq { padding: 18px 22px 22px; min-width: 0; }
 .gp-camadas { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; background: rgba(255, 255, 255, .05); border-radius: 12px; }
 .gp-camadas button { height: 38px; padding: 0 16px; border-radius: 9px; border: 0; background: transparent; color: #A3AABB; font: 600 14px inherit; font-family: inherit; cursor: pointer; }
-.gp-camadas button.on { background: #1A1F2C; color: #fff; box-shadow: inset 0 -2px 0 #F5222D; }
+.gp-camadas button.on { background: #232A3C; color: #fff; box-shadow: inset 0 -2px 0 #F5222D; }
 .gp-cam-desc { margin: 10px 0 4px; font-size: 13.5px; color: #A3AABB; line-height: 1.5; }
 .gp-avisos { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
 .gp-aviso { font-size: 13px; color: #FFB4B7; background: rgba(245, 34, 45, .10); border: 1px solid rgba(245, 34, 45, .35); border-radius: 10px; padding: 8px 12px; }
@@ -24856,7 +24877,7 @@ html.gp-painel-aberto, html.gp-painel-aberto body { overflow: hidden !important;
 .gp-call-acao { font-size: 13.5px; font-weight: 600; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gp-call.herdado .gp-call-acao { color: #7D8597; font-weight: 500; }
 .gp-call.vazio .gp-call-acao { color: #565E72; font-weight: 500; }
-.gp-sim { flex: none; min-width: 30px; height: 30px; padding: 0 6px; border-radius: 8px; background: #1A1F2C; border: 1px solid rgba(255, 255, 255, .1); color: var(--c, #EEF1F7); display: inline-flex; align-items: center; justify-content: center; font: 700 11.5px var(--pl-mono, ui-monospace, monospace); }
+.gp-sim { flex: none; min-width: 30px; height: 30px; padding: 0 6px; border-radius: 8px; background: #232A3C; border: 1px solid rgba(255, 255, 255, .1); color: var(--c, #EEF1F7); display: inline-flex; align-items: center; justify-content: center; font: 700 11.5px var(--pl-mono, ui-monospace, monospace); }
 .gp-sim svg { width: 17px; height: 17px; }
 .gp-svgbox { display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 0; }
 .gp-ds4 { width: 100%; max-width: 440px; height: auto; display: block; }
@@ -24873,7 +24894,7 @@ html.gp-painel-aberto, html.gp-painel-aberto body { overflow: hidden !important;
 .gp-ds4 .in { fill: #151A26; stroke: #2E3548; pointer-events: none; }
 .gp-ds4 .seta { fill: #8A93A8; pointer-events: none; }
 .gp-baixo { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; max-width: 440px; }
-.gp-dir { border-left: 1px solid rgba(255, 255, 255, .07); background: #0C0F17; display: flex; flex-direction: column; min-width: 0; }
+.gp-dir { border-left: 1px solid rgba(255, 255, 255, .07); background: #141A29; display: flex; flex-direction: column; min-width: 0; }
 .gp-ed-topo { display: flex; align-items: center; gap: 10px; padding: 18px 18px 6px; }
 .gp-ed-topo b { font-size: 16px; }
 .gp-ed-topo small { display: block; color: #7D8597; font-size: 12px; }
@@ -24892,12 +24913,12 @@ html.gp-painel-aberto, html.gp-painel-aberto body { overflow: hidden !important;
 .gp-linha > span small { display: block; font-size: 12px; font-weight: 500; color: #7D8597; }
 .gp-seg { display: inline-flex; gap: 3px; padding: 3px; background: rgba(255, 255, 255, .05); border-radius: 10px; }
 .gp-seg button { height: 32px; padding: 0 11px; border: 0; border-radius: 8px; background: transparent; color: #A3AABB; font: 600 12.5px inherit; font-family: inherit; cursor: pointer; white-space: nowrap; }
-.gp-seg button.on { background: #1A1F2C; color: #fff; box-shadow: inset 0 -2px 0 #3D7BFF; }
+.gp-seg button.on { background: #232A3C; color: #fff; box-shadow: inset 0 -2px 0 #3D7BFF; }
 .gp-passo { display: inline-flex; align-items: center; gap: 6px; }
-.gp-passo button, .gp-chave, .gp-btn { height: 34px; min-width: 34px; padding: 0 12px; border-radius: 9px; border: 1px solid rgba(255, 255, 255, .1); background: #12151F; color: #EEF1F7; font: 600 13px inherit; font-family: inherit; cursor: pointer; }
+.gp-passo button, .gp-chave, .gp-btn { height: 34px; min-width: 34px; padding: 0 12px; border-radius: 9px; border: 1px solid rgba(255, 255, 255, .1); background: #191F2F; color: #EEF1F7; font: 600 13px inherit; font-family: inherit; cursor: pointer; }
 .gp-passo output { min-width: 48px; text-align: center; font: 600 13px var(--pl-mono, ui-monospace, monospace); }
 .gp-chave.on { background: #2F5FE0; border-color: #3D7BFF; }
-.gp-btn:hover, .gp-passo button:hover { background: #1A1F2C; }
+.gp-btn:hover, .gp-passo button:hover { background: #232A3C; }
 .gp-btn.forte { background: #DC1C28; border-color: #F5222D; }
 .gp-btn.alerta { background: rgba(245, 34, 45, .18); border-color: #F5222D; }
 .gp-rodape-acoes { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
@@ -24905,7 +24926,7 @@ html.gp-painel-aberto, html.gp-painel-aberto body { overflow: hidden !important;
 .gp-dicas b { color: #EEF1F7; }
 .gp-dicas .az { color: #7FA6FF; } .gp-dicas .vm { color: #FF5C63; }
 
-.gp-legenda { position: fixed; right: 16px; bottom: 16px; z-index: 99995; width: 300px; max-height: calc(100vh - 32px); overflow-y: auto; background: rgba(10, 12, 19, .96); border: 1px solid rgba(255, 255, 255, .1); border-radius: 14px; box-shadow: 0 18px 50px rgba(0, 0, 0, .55); padding: 12px 12px 10px; font-family: var(--pl-fonte, 'Manrope', system-ui, sans-serif); color: #EEF1F7; }
+.gp-legenda { position: fixed; right: 16px; bottom: 16px; z-index: 99995; width: 300px; max-height: calc(100vh - 32px); overflow-y: auto; background: rgba(20, 26, 41, .96); border: 1px solid rgba(255, 255, 255, .1); border-radius: 14px; box-shadow: 0 18px 50px rgba(0, 0, 0, .55); padding: 12px 12px 10px; font-family: var(--pl-fonte, 'Manrope', system-ui, sans-serif); color: #EEF1F7; }
 .gp-legenda[hidden] { display: none; }
 .gp-legenda h4 { margin: 0 0 8px; font: 700 13px var(--pl-titulo, 'Chakra Petch', system-ui, sans-serif); letter-spacing: .03em; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .gp-legenda h4 small { font: 600 10px var(--pl-mono, ui-monospace, monospace); color: #7D8597; text-transform: uppercase; letter-spacing: .08em; }
@@ -25204,6 +25225,7 @@ html.gp-painel-aberto, html.gp-painel-aberto body { overflow: hidden !important;
   function aviso(msg) { if (typeof window.notificar === 'function') tentar(() => window.notificar(msg)); }
   function executar(a) {
     if (!a) return;
+    window.dispatchEvent(new Event('gr-atividade'));
     if (painelAberto && executarNoPainel(a)) return;
     const S = sessao();
     switch (a) {
@@ -25629,7 +25651,7 @@ html.gp-painel-aberto, html.gp-painel-aberto body { overflow: hidden !important;
     const p = (i, miolo) => '<g class="gp-p" data-b="' + i + '">' + miolo + '</g>';
     const face = (i, cx, cy, gl) => p(i, '<circle class="b" cx="' + cx + '" cy="' + cy + '" r="12.5"/>' + gl);
     return '<svg class="gp-ds4" viewBox="0 0 400 268" role="img" aria-label="Mapa do controle de PS4">' +
-      '<defs><linearGradient id="gpCorpoGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1A1F2D"/><stop offset="1" stop-color="#0D1018"/></linearGradient></defs>' +
+      '<defs><linearGradient id="gpCorpoGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#232A3D"/><stop offset="1" stop-color="#0D1018"/></linearGradient></defs>' +
       p(6, '<rect class="b" x="66" y="4" width="64" height="18" rx="8"/><text x="98" y="16.5">L2</text>') +
       p(7, '<rect class="b" x="270" y="4" width="64" height="18" rx="8"/><text x="302" y="16.5">R2</text>') +
       p(4, '<rect class="b" x="56" y="24" width="84" height="14" rx="6"/><text x="98" y="34.5">L1</text>') +
@@ -25888,27 +25910,27 @@ html.gp-painel-aberto, html.gp-painel-aberto body { overflow: hidden !important;
    fica em /controle.html.
    ===================================================================== */
 html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important; }
-.rc-painel { position: fixed; inset: 0; z-index: 99991; display: flex; align-items: flex-start; justify-content: center; padding: 22px 16px; overflow-y: auto; background: rgba(3, 4, 9, .8); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); font-family: var(--pl-fonte, 'Manrope', system-ui, sans-serif); color: #EEF1F7; }
+.rc-painel { position: fixed; inset: 0; z-index: 99991; display: flex; align-items: flex-start; justify-content: center; padding: 22px 16px; overflow-y: auto; background: rgba(9, 12, 21, .8); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); font-family: var(--pl-fonte, 'Manrope', system-ui, sans-serif); color: #EEF1F7; }
 .rc-painel[hidden] { display: none; }
-.rc-caixa { width: 100%; max-width: 940px; background: #0A0C13; border: 1px solid rgba(255, 255, 255, .09); border-radius: 18px; box-shadow: 0 30px 80px rgba(0, 0, 0, .6); overflow: hidden; }
+.rc-caixa { width: 100%; max-width: 940px; background: #111624; border: 1px solid rgba(255, 255, 255, .09); border-radius: 18px; box-shadow: 0 30px 80px rgba(0, 0, 0, .6); overflow: hidden; }
 .rc-topo { display: flex; align-items: center; gap: 14px; padding: 18px 22px; border-bottom: 1px solid rgba(255, 255, 255, .07); background: linear-gradient(90deg, rgba(245, 34, 45, .10), transparent 40%, transparent 60%, rgba(61, 123, 255, .10)); }
 .rc-eyebrow { font: 600 11px var(--pl-mono, ui-monospace, monospace); letter-spacing: .12em; text-transform: uppercase; color: #7D8597; }
 .rc-titulo { margin: 2px 0 0; font: 700 22px var(--pl-titulo, 'Chakra Petch', system-ui, sans-serif); letter-spacing: .01em; }
-.rc-x { margin-left: auto; width: 38px; height: 38px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .1); background: #12151F; color: #EEF1F7; font-size: 20px; cursor: pointer; }
-.rc-x:hover { background: #1A1F2D; }
+.rc-x { margin-left: auto; width: 38px; height: 38px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .1); background: #191F2F; color: #EEF1F7; font-size: 20px; cursor: pointer; }
+.rc-x:hover { background: #232A3D; }
 .rc-corpo { display: grid; grid-template-columns: 300px 1fr; gap: 22px; padding: 22px; }
 @media (max-width: 760px) { .rc-corpo { grid-template-columns: 1fr; } }
-.rc-qrbox { background: #12151F; border: 1px solid rgba(255, 255, 255, .07); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.rc-qrbox { background: #191F2F; border: 1px solid rgba(255, 255, 255, .07); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
 .rc-qr { width: 228px; height: 228px; background: #fff; border-radius: 12px; padding: 10px; display: grid; place-items: center; }
 .rc-qr svg { width: 100%; height: 100%; display: block; }
 .rc-qr.vazio { color: #555; font-size: 12px; padding: 18px; }
 .rc-cod { font: 700 34px var(--pl-mono, ui-monospace, monospace); letter-spacing: .14em; color: #EEF1F7; }
 .rc-cod small { display: block; font: 600 11px var(--pl-mono, ui-monospace, monospace); letter-spacing: .12em; color: #7D8597; text-transform: uppercase; margin-bottom: 2px; }
 .rc-link { font-size: 12px; color: #7FA6FF; word-break: break-all; }
-.rc-btn { height: 38px; padding: 0 14px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .12); background: #1A1F2D; color: #EEF1F7; font: 600 13px inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+.rc-btn { height: 38px; padding: 0 14px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .12); background: #232A3D; color: #EEF1F7; font: 600 13px inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
 .rc-btn:hover { background: #232a3c; }
 .rc-btn.perigo { border-color: rgba(245, 34, 45, .5); color: #FF8A90; }
-.rc-btn.perigo.conf { background: #F5222D; color: #0B0D13; }
+.rc-btn.perigo.conf { background: #F5222D; color: #121725; }
 .rc-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .rc-passos { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
 .rc-passos li { display: flex; gap: 12px; align-items: flex-start; font-size: 14px; line-height: 1.45; color: #C9CEDA; }
@@ -25916,19 +25938,19 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
 .rc-passos .n { flex: none; width: 26px; height: 26px; border-radius: 8px; background: rgba(61, 123, 255, .16); color: #7FA6FF; font: 700 13px var(--pl-mono, ui-monospace, monospace); display: grid; place-items: center; }
 .rc-h3 { margin: 0; font: 700 13px var(--pl-mono, ui-monospace, monospace); letter-spacing: .1em; text-transform: uppercase; color: #7D8597; }
 .rc-lista { display: flex; flex-direction: column; gap: 8px; }
-.rc-dev { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: #12151F; border: 1px solid rgba(255, 255, 255, .07); font-size: 14px; }
+.rc-dev { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: #191F2F; border: 1px solid rgba(255, 255, 255, .07); font-size: 14px; }
 .rc-dev i { width: 10px; height: 10px; border-radius: 50%; background: #565E72; flex: none; }
 .rc-dev.on i { background: #3D7BFF; box-shadow: 0 0 0 4px rgba(61, 123, 255, .2); }
 .rc-dev small { display: block; color: #7D8597; font-size: 12px; margin-top: 2px; }
 .rc-vazio { padding: 14px; border-radius: 12px; border: 1px dashed rgba(255, 255, 255, .14); color: #7D8597; font-size: 13px; }
-.rc-linha { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 12px; background: #12151F; border: 1px solid rgba(255, 255, 255, .07); font-size: 14px; }
+.rc-linha { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 12px; background: #191F2F; border: 1px solid rgba(255, 255, 255, .07); font-size: 14px; }
 .rc-linha small { display: block; color: #7D8597; font-size: 12px; margin-top: 2px; }
-.rc-chave { min-width: 92px; height: 34px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .14); background: #1A1F2D; color: #A3AABB; font: 600 13px inherit; cursor: pointer; }
+.rc-chave { min-width: 92px; height: 34px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .14); background: #232A3D; color: #A3AABB; font: 600 13px inherit; cursor: pointer; }
 .rc-chave.on { background: #3D7BFF; border-color: #3D7BFF; color: #fff; }
 .rc-nota { font-size: 12.5px; line-height: 1.5; color: #8A92A6; }
 .rc-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
 /* sinal discreto no canto quando um comando chega do celular */
-.rc-pulso { position: fixed; left: 14px; bottom: 14px; z-index: 99980; display: flex; align-items: center; gap: 8px; padding: 6px 11px; border-radius: 999px; background: rgba(10, 12, 19, .86); border: 1px solid rgba(61, 123, 255, .35); color: #C9D6FF; font: 600 12px var(--pl-mono, ui-monospace, monospace); pointer-events: none; opacity: 0; transform: translateY(6px); transition: opacity .18s, transform .18s; }
+.rc-pulso { position: fixed; left: 14px; bottom: 14px; z-index: 99980; display: flex; align-items: center; gap: 8px; padding: 6px 11px; border-radius: 999px; background: rgba(20, 26, 41, .86); border: 1px solid rgba(61, 123, 255, .35); color: #C9D6FF; font: 600 12px var(--pl-mono, ui-monospace, monospace); pointer-events: none; opacity: 0; transform: translateY(6px); transition: opacity .18s, transform .18s; }
 .rc-pulso.on { opacity: 1; transform: none; }
 .rc-pulso i { width: 8px; height: 8px; border-radius: 50%; background: #3D7BFF; }
 @media (prefers-reduced-motion: reduce) { .rc-pulso { transition: none; } }
@@ -26078,6 +26100,7 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
     }
     if (CFG.pausado) return;
     pulso(r);
+    window.dispatchEvent(new Event('gr-atividade'));
     switch (m.t) {
       case 'cmd': if (PERMITIDAS.indexOf(m.a) >= 0) executar(m.a); break;
       case 'rolar': rolar(m.dx, m.dy); return;
@@ -27281,7 +27304,7 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
      com Apostila · Bizuário · Matriz · Cartões. No PC (Chrome/Edge) lê a pasta "Dedicação Delta" do computador:
      marca sozinho o que já existe e abre o documento direto. Marcações, data e observação ficam salvas na nuvem. -->
 <style id="pmatEstilo">
-  .pmat-fundo { position: fixed; inset: 0; z-index: 9800; background: rgba(5, 6, 10, .55); display: flex; align-items: flex-start; justify-content: center; padding: 3vh 14px; overflow: auto; }
+  .pmat-fundo { position: fixed; inset: 0; z-index: 9800; background: rgba(12, 16, 27, .55); display: flex; align-items: flex-start; justify-content: center; padding: 3vh 14px; overflow: auto; }
   .pmat-fundo[hidden] { display: none; }
   .pmat-dlg { width: min(1240px, 100%); background: var(--lu-sup); color: var(--lu-txt); border: 1px solid var(--lu-borda); border-radius: 16px; box-shadow: 0 30px 80px -30px rgba(0, 0, 0, .7); }
   .pmat-cab { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; padding: 20px 22px 10px; }
@@ -27716,22 +27739,27 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
 </script>
 
 <!-- LEITOR DE PDF (07/12/2026): módulo próprio em leitor/leitor.js (pdf.js local em leitor/pdfjs) -->
-<script src="leitor/leitor.js" defer></script>
+<script src="leitor/leitor.js?v=20261222" defer></script>
 <!-- APOSTILAS (07/12/2026): central de apostilas, leitura com retomada automática, tempo de leitura,
      pendências de materiais e análise contínua da pasta Dedicação Delta — módulo em apostilas/apostilas.js -->
-<script src="apostilas/apostilas.js?v=20261211" defer></script>
+<script src="apostilas/apostilas.js?v=20261222" defer></script>
 <!-- FOLHA EM BRANCO + BIZUÁRIO EM PONTOS (08/12/2026): módulo em folha/folha.js (tabelas folhas e bizuario_pontos) -->
-<script src="folha/rascunhos.js" defer></script>
-<script src="folha/folha.js" defer></script>
+<script src="folha/rascunhos.js?v=20261222" defer></script>
+<script src="folha/folha.js?v=20261222" defer></script>
 <!-- PAINEL DE IDEIAS (08/12/2026): folha em branco em mapa de ideias; desde 13/12/2026 sem IA interna (tabelas paineis e painel_fontes) -->
 <!-- AVALIAÇÃO EXTERNA (13/12/2026): exportar para qualquer IA, prompt editável, nota lançada à mão e acompanhamento (tabela folha_avaliacoes) -->
-<script src="folha/avaliacao.js" defer></script>
-<script src="folha/painel.js" defer></script>
+<script src="folha/avaliacao.js?v=20261222" defer></script>
+<script src="folha/painel.js?v=20261222" defer></script>
 <!-- CENTRAL DO DIA (08/12/2026): entrada da Folha em Branco (Matéria do dia, Revisões, Acompanhamento) -->
-<script src="folha/central.js" defer></script>
+<script src="folha/central.js?v=20261222" defer></script>
 <!-- LIMITE DE TEMPO POR CARTÃO (09/12/2026; alerta obrigatório 10/12/2026): 45 s por cartão; alerta −15 s aos 30 s, fixo no relógio do cabeçalho; no fim, vai para Repetir -->
-<script src="cartoes/limite.js?v=20261215" defer></script>
+<script src="cartoes/limite.js?v=20261222" defer></script>
 <!-- CELULAR NOVO (11/12/2026): abas Matérias · Questões · PDFs · Revisões · Cartões, cada uma com painel próprio; só no celular -->
-<script src="celular/celular.js?v=20261211" defer></script>
+<script src="celular/celular.js?v=20261222" defer></script>
+<!-- luz do giroflex, menu deslizante e fundo -->
+<link rel="stylesheet" href="/plantao/giroflex.css?v=20261222">
+<script src="plantao/giroflex.js?v=20261222" defer></script>
+<!-- presença, tempo de uso e painel de usuários -->
+<script src="conta/usuarios.js?v=20261222" defer></script>
 </body>
 </html>
