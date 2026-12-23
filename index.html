@@ -506,7 +506,7 @@
       return res;
     }
 
-    const PREFS_CHAVES = ['GR_CRON_CADENCIA_DIAS', 'GR_FC_LIMITE_PALAVRAS', 'GR_DEC_LIMITE_DIARIO', 'GR_FC_QTD_BLOCOS', 'GR_FC_INTERVALO_RETORNO', 'GR_FC_CRITERIO_DOMINIO', 'GR_FC_SPEED_GLOBAL', 'GR_DEC_QTD_BLOCOS'];
+    const PREFS_CHAVES = ['GR_CRON_CADENCIA_DIAS', 'GR_FC_LIMITE_PALAVRAS', 'GR_DEC_LIMITE_DIARIO', 'GR_FC_QTD_BLOCOS', 'GR_FC_INTERVALO_RETORNO', 'GR_FC_CRITERIO_DOMINIO', 'GR_FC_SPEED_GLOBAL', 'GR_DEC_QTD_BLOCOS', 'GR_DEC_MODO_ENTREGA'];
     function lerPrefsLocais() {
       const v = {};
       try {
@@ -576,6 +576,7 @@
         res.ctx[k] = { c, migrado: Boolean(a.migrado || b.migrado), ts: Math.max(+a.ts || 0, +b.ts || 0) };
         if (zerado) res.ctx[k].reset = zerado;
         if (rec.ids || a.ids || b.ids) res.ctx[k].ids = rec.ids || a.ids || b.ids;
+        if (rec.modo) res.ctx[k].modo = rec.modo; /* modo de entrega da Decoreba com que o conjunto do dia foi montado */
       });
       return res;
     }
@@ -622,7 +623,21 @@
       return d;
     }
     window.fcIdAntigo_ = fcIdAntigo_;
+    /* (2026-12-22) diário da Decoreba: uma linha por resposta. A mescla SOMA as respostas dos dois aparelhos (nunca perde nem duplica);
+       a semente (totais de antes do diário) que vale é a mais antiga. */
+    function mesclarDiarioDecoreba(local, nuvem) {
+      const a = (local && local.c) || {}, b = (nuvem && nuvem.c) || {}, res = { c: {} };
+      Array.from(new Set(Object.keys(a).concat(Object.keys(b)))).sort().forEach((id) => {
+        const x = a[id], y = b[id];
+        if (!x || !y) { res.c[id] = x || y; return; }
+        const vx = Number((x.s && x.s.v) || 0), vy = Number((y.s && y.s.v) || 0);
+        const e = Array.from(new Set((x.e || []).concat(y.e || []))).sort((p, q) => parseInt(p, 36) - parseInt(q, 36) || (p < q ? -1 : 1));
+        res.c[id] = { s: vx < vy ? x.s : y.s, e };
+      });
+      return res;
+    }
     const DEF_DOCS = {
+      GR_DEC_LOG_JSON: { ler: () => LS.get('GR_DEC_LOG_V1', null), gravar: (v) => LS.set('GR_DEC_LOG_V1', v), mesclar: mesclarDiarioDecoreba },
       GR_FC_CICLO_INTELIGENTE_JSON: { ler: () => LS.get('GR_FC_CICLO_INTELIGENTE_V1', null), gravar: (v) => LS.set('GR_FC_CICLO_INTELIGENTE_V1', v), mesclar: (l, n) => podarCicloInteligenteAntigo_(mesclarCicloInteligente(l, n)) },
       GR_FCX_CICLO_JSON: { ler: () => LS.get('GR_FCX_CICLO_V2', null), gravar: (v) => LS.set('GR_FCX_CICLO_V2', v), mesclar: (l, n) => podarCicloFcxAntigo_(mesclarSecoes(l, n)), carimba: true },
       GR_FC_TELEMETRIA_JSON: { ler: () => LS.get('GR_FC_TELEMETRIA_V2', null), gravar: (v) => LS.set('GR_FC_TELEMETRIA_V2', v), mesclar: (l, n) => podarTelemetriaAntiga_(mesclarTelemetria(l, n)) },
@@ -1059,7 +1074,7 @@
         Object.keys(o).forEach((dev) => { if (dev === dispositivoId) return; const s = o[dev] || {}; Object.keys(t).forEach((k) => { t[k] += Number(s[k] || 0); }); });
         return t;
       },
-      _teste: { interno: () => ({ promessa: Boolean(promessaEnvio), timer: Boolean(timerEnvio), uid: uidAtual, cliente: Boolean(cliente), pronto, docsEmCurso: Boolean(docsEmCurso) }), mesclarSecoes, carimbar, mesclarTelemetria, mesclarItens, mesclarDecStats, aplicarFilaNaLeitura, reescrever, filtrosDe }
+      _teste: { interno: () => ({ promessa: Boolean(promessaEnvio), timer: Boolean(timerEnvio), uid: uidAtual, cliente: Boolean(cliente), pronto, docsEmCurso: Boolean(docsEmCurso) }), mesclarSecoes, carimbar, mesclarTelemetria, mesclarItens, mesclarDecStats, mesclarDiarioDecoreba, aplicarFilaNaLeitura, reescrever, filtrosDe }
     };
   })();
   </script>
@@ -10826,6 +10841,9 @@
 
         let proxData = somarDiasYMD_(hojeYMD, novoIntervalo);
         proxData = aplicarTetoDataLimiteRevisao_(proxData, hojeYMD, ESTADO?.config);
+        /* (2026-12-22) Decoreba: a data de volta vem do motor (antes a 2ª vez dominado pulava de 7 para 60 dias, até no mesmo dia) */
+        const agendaDec = window.DEC_MOTOR ? window.DEC_MOTOR.agenda(card.id) : null;
+        if (agendaDec) { novaEtapa = agendaDec.etapa; novoIntervalo = agendaDec.intervalo; proxData = agendaDec.prox; }
 
         const tel = obterMapaTelemetriaLocalCartoes_()[card.id];
         const totalRevAtualizado = tel ? tel.vezesRealizado : ((card.totalRevisoes || 0) + 1);
@@ -18691,6 +18709,8 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
 })();
 </script>
 
+<!-- (22/12/2026) motor da Decoreba: diário de respostas, volta dos dominados e modos de entrega. Carrega antes do ciclo, que usa ele. -->
+<script src="cartoes/decoreba-motor.js?v=20261222c"></script>
 <script>
 /* ==========================================================================
  * CICLO INTELIGENTE UNIVERSAL DOS CARTÕES (2026-11-12)
@@ -18768,6 +18788,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
     return (hb.d - ha.d) || (hb.r - ha.r) || ((b.totalErros || 0) - (a.totalErros || 0)) || (seq(a) - seq(b));
   }
   window.fcCicloHistorico_ = hist;
+  window.fcCicloVersao_ = () => db.t; /* muda a cada resposta: o motor da Decoreba sabe quando recalcular */
 
   /* ---------------- progresso por conjunto (independe da divisão em blocos) ---------------- */
   const ctxDe = (chave) => String(chave || '').replace(/__B\d+/g, '');
@@ -18935,6 +18956,8 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
     const segs = (typeof fcSegundosNoCardAtual_ === 'function') ? fcSegundosNoCardAtual_() : Math.max(1, Math.round((Date.now() - (S.inicioCardTimestamp || Date.now())) / 1000));
     const acertou = (typeof fcEhTipoEstudo_ === 'function' && fcEhTipoEstudo_(c.tipo))
       ? (S.escolhaUsuarioCE === c.gabaritoCE && a !== 'ERREI') : (a === 'FACIL');
+    /* o diário da Decoreba grava antes dos totais: a 1ª anotação guarda o que já existia do cartão */
+    try { if (window.DEC_MOTOR) window.DEC_MOTOR.registrar(c, a, segs, Boolean(window.FC_TEMPO_ESGOTADO)); } catch (e) { console.warn('[decoreba] diário', e); }
     registrarHist(id, a);
     ci(S).pend = { id, aval: a };
     let r;
@@ -19030,19 +19053,29 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
     const porId = new Map(todos.map((c) => [c.id, c]));
     const C = ctxObj(ctxDec());
     C.migrado = true;
-    const antes = JSON.stringify(C.ids || []);
-    let ids = (C.ids || []).filter((id) => porId.has(id));
+    const antes = JSON.stringify(C.ids || []) + (C.modo || '');
+    /* (2026-12-22) a ENTREGA agora sai do motor (cartoes/decoreba-motor.js): dominado fica guardado até a data de volta.
+       O que já foi respondido hoje continua no conjunto; o resto entra e sai conforme o modo de entrega e o limite. */
+    const M = window.DEC_MOTOR, modo = M.modo(), trocou = C.modo !== modo;
     const lim = (Number(DEC_LIMITE_DIARIO) >= 999) ? Infinity : Math.max(1, Number(DEC_LIMITE_DIARIO) || 30);
+    const feitos = (C.ids || []).filter((id) => porId.has(id) && C.c[id]);
+    let ids = trocou ? feitos : (C.ids || []).filter((id) => porId.has(id) && (C.c[id] || M.cabeNoModo(porId.get(id))));
+    for (let i = ids.length - 1; i >= 0 && ids.length > lim; i--) if (!C.c[ids[i]]) ids.splice(i, 1);
     if (ids.length < lim) {
       const ja = new Set(ids);
-      const resto = todos.filter((c) => !ja.has(c.id)).sort(prioridadeDec);
-      for (let i = 0; i < resto.length && ids.length < lim; i++) ids.push(resto[i].id);
-    } else if (ids.length > lim) {
-      for (let i = ids.length - 1; i >= 0 && ids.length > lim; i--) if (!C.c[ids[i]]) ids.splice(i, 1);
+      ids = ids.concat(M.escolher(todos.filter((c) => !ja.has(c.id)), lim - ids.length, prioridadeDec).map((c) => c.id));
     }
-    if (JSON.stringify(ids) !== antes) { C.ids = ids; C.ts = Date.now(); salvar(); }
+    C.modo = modo;
+    if (JSON.stringify(ids) + modo !== antes) { C.ids = ids; C.ts = Date.now(); salvar(); }
     return ids.map((id) => porId.get(id));
   }
+  /* resumo do conjunto de hoje, usado pelas telas do PC e do celular */
+  window.fcDecResumoDia_ = function () {
+    const m = membrosDecHoje(), C = ctxObj(ctxDec());
+    const dom = m.filter((c) => C.c[c.id] && C.c[c.id].s === 'DOMINADO').length;
+    return { total: m.length, dominados: dom, passados: m.filter((c) => C.c[c.id]).length, fila: m.length - dom, pendentes: m.filter((c) => !(C.c[c.id] && C.c[c.id].s === 'DOMINADO')) };
+  };
+  const SEM_CARTAO_DEC = 'Nada para entregar agora neste modo. Troque o modo de entrega na tela da Decoreba.';
   let cacheDec = { chave: '', blocos: [] };
   function blocosDecHoje() {
     const membros = membrosDecHoje();
@@ -19066,7 +19099,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
   window.fcDecIniciarBloco = function (i, modo) {
     const blocos = blocosDecHoje();
     const b = blocos[i];
-    if (!b) { avisar('Cadastre ou importe cartões do tipo Decoreba primeiro.', true); return; }
+    if (!b) { avisar(SEM_CARTAO_DEC); return; }
     const iniciar = (lista, ref, sufixo) => {
       window.__fcCicloCtxForcado = ctxDec();
       iniciarPlayerBlocoEspecifico_(lista, `Decoreba de Hoje — Bloco ${b.numeroBloco}/${blocos.length}${sufixo}`, b.numeroBloco, blocos.length, ref, false, 2);
@@ -19128,7 +19161,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
   /* "Zerar Decorebas de Hoje" passa a usar os blocos (abre o próximo bloco não concluído) */
   window.iniciarSessaoZerarDecorebaHoje = function () {
     const blocos = blocosDecHoje();
-    if (!blocos.length) { avisar('Cadastre ou importe cartões do tipo Decoreba primeiro.', true); return; }
+    if (!blocos.length) { avisar(SEM_CARTAO_DEC); return; }
     let i = blocos.findIndex((b) => !b.concluido);
     if (i < 0) { i = blocos.findIndex((b) => filaReorganizadaDoBlocoFC_(b).length > 0); if (i < 0) i = 0; }
     window.fcDecIniciarBloco(i);
@@ -19137,12 +19170,10 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
   envolver('obterFilaInteligenteDecorebaHoje_', (orig) => {
     const info = orig();
     try {
-      const membros = membrosDecHoje();
-      if (membros.length) {
-        const C = ctxObj(ctxDec());
-        info.filaHoje = membros.filter((c) => !(C.c[c.id] && C.c[c.id].s === 'DOMINADO'));
-        info.vencidosTotal = membros.length;
-      }
+      const R = window.fcDecResumoDia_();
+      info.filaHoje = R.pendentes;
+      info.vencidosTotal = R.total;
+      info.dominadosCount = (info.todosDecoreba || []).filter((c) => window.DEC_MOTOR.situacao(c) === 'GUARDADO').length;
       info.criticosCount = (info.todosDecoreba || []).filter((c) => hist(c.id).d > 0 || c.totalErros > 0 || /^(ERREI|DIFICIL)/i.test(c.ultimaAvaliacao || '')).length;
     } catch (e) { /* ignora */ }
     return info;
@@ -20211,7 +20242,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
 
   const LIMITE = 15;
   const JANELA_MS = 90000; /* tempo em que o progresso fica só no aparelho, para o desfazer ser exato */
-  const DOCS = ['GR_FC_TELEMETRIA_JSON', 'GR_FC_CICLO_INTELIGENTE_JSON', 'GR_FCX_CICLO_JSON', 'GR_HIST_JSON', 'GR_DEC_STATS_JSON'];
+  const DOCS = ['GR_FC_TELEMETRIA_JSON', 'GR_FC_CICLO_INTELIGENTE_JSON', 'GR_FCX_CICLO_JSON', 'GR_HIST_JSON', 'GR_DEC_STATS_JSON', 'GR_DEC_LOG_JSON'];
   const CAMPOS_BLOCO = ['respondidosSet', 'dominadosSet', 'emReforcoSet', 'statusPorCard', 'acertosPorCard', 'concluido'];
   const CAMPOS_DB = 'etapa,intervalo_dias,fator_facilidade,data_proxima_revisao,ultima_avaliacao,is_novo,total_erros,total_revisoes';
 
@@ -20221,7 +20252,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
 
   function chavesLS() {
     const d = hoje();
-    return ['GR_FC_TELEMETRIA_V2', 'GR_FC_CICLO_INTELIGENTE_V1', 'GR_FCX_CICLO_V2', 'GR_LUMEN_HIST_V1',
+    return ['GR_DEC_LOG_V1', 'GR_FC_TELEMETRIA_V2', 'GR_FC_CICLO_INTELIGENTE_V1', 'GR_FCX_CICLO_V2', 'GR_LUMEN_HIST_V1',
       'GR_LUMEN_HIST_IDS_' + d, 'GR_DEC_STATS_' + d, 'GR_DEC_FEITOS_' + d];
   }
   function clonar(v) {
@@ -22415,6 +22446,8 @@ O banco recusa qualquer cartão fora deste padrão.`;
   .l2k-secao.ativa .l2k-num { background: var(--sc) !important; color: var(--lu-sup) !important; }
   .l2k-secao[style*="--m3"].ativa .l2k-num { color: #121725 !important; }
   .l2k-cab { background: var(--lu-sup2); }
+  .l2k-abre { padding: 6px 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+  .l2k-abre:hover { text-decoration: underline; text-underline-offset: 4px; }
   .l2k-meta { display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; color: var(--lu-txt2); margin-top: 4px; }
   .l2k-meta b { color: var(--lu-txt); font-variant-numeric: tabular-nums; }
   .l2k-conc { display: flex; align-items: center; gap: 10px; min-width: 200px; }
@@ -22473,6 +22506,7 @@ O banco recusa qualquer cartão fora deste padrão.`;
   const pill = (pct, nunca) => nunca ? '<span class="l2k-pill nv">nunca feito</span>' : '<span class="l2k-pill ' + (pct >= 80 ? 'ok' : 'er') + '">' + pct + '%</span>';
   let topicoAberto = null;
   let livreAberto = false;
+  let decAberta = false; /* (22/12/2026) tela da Decoreba: entrega, erros por matéria e volta dos dominados */
 
   function mediaGeral() {
     let s = 0, n = 0;
@@ -22618,9 +22652,9 @@ O banco recusa qualquer cartão fora deste padrão.`;
     const area = $('area-cartoes');
     const novo = area && area.classList.contains('l2-modo-novo');
     const pend = ($('badgeSubnavCartoesPendentes') && $('badgeSubnavCartoesPendentes').textContent.trim()) || '0';
-    let h = '<div class="l2-topo"><div><div class="l2-eyebrow">' + (livreAberto ? 'Cartões › Revisão livre' : topicoAberto ? 'Cartões › Estudar hoje' : 'Estudar hoje') + '</div><h1 class="l2-titulo">' + (livreAberto ? 'Revisão livre' : topicoAberto ? esc((topicos().find((x) => x.id === topicoAberto) || {}).topico || 'Tópico') : 'Cartões') + '</h1></div><div class="l2-acoes">' +
+    let h = '<div class="l2-topo"><div><div class="l2-eyebrow">' + (livreAberto ? 'Cartões › Revisão livre' : (topicoAberto || decAberta) ? 'Cartões › Estudar hoje' : 'Estudar hoje') + '</div><h1 class="l2-titulo">' + (livreAberto ? 'Revisão livre' : decAberta ? 'Decoreba' : topicoAberto ? esc((topicos().find((x) => x.id === topicoAberto) || {}).topico || 'Tópico') : 'Cartões') + '</h1></div><div class="l2-acoes">' +
       (novo ? '' : '<button type="button" class="l2-btn" id="l2kVoltarNovo">← Voltar à tela nova</button>') +
-      ((topicoAberto || livreAberto) && novo ? '<button type="button" class="l2-btn" id="l2kVoltar">← Estudar hoje</button>' : '') +
+      ((topicoAberto || livreAberto || decAberta) && novo ? '<button type="button" class="l2-btn" id="l2kVoltar">← Estudar hoje</button>' : '') +
       (livreAberto ? '' : '<button type="button" class="l2-btn" id="l2kAleatoria" title="Escolha matéria, tópico, modalidades e blocos">Revisão livre</button>') +
       '<button type="button" class="l2-btn l2-btn-pri" id="l2kNovo">+ Criar cartão</button>' +
       '<div class="l2-menu"><button type="button" class="l2-btn l2-btn-ico" id="l2kMaisBtn" aria-haspopup="true" aria-expanded="false" aria-label="Mais ações dos cartões">⋯</button><div class="l2-menu-box" id="l2kMais" hidden role="menu">' +
@@ -22632,20 +22666,23 @@ O banco recusa qualquer cartão fora deste padrão.`;
       '<button type="button" role="menuitem" data-k="antigo">Tela completa antiga</button></div></div></div></div><div id="l2CartCorpo">';
 
     if (livreAberto) h += htmlLivre();
+    else if (decAberta && window.DEC_TELA) h += tentar(() => window.DEC_TELA.html()) || '';
     else if (topicoAberto) h += htmlTopico(topicoAberto);
     else {
       /* 1. Decoreba — motor diário */
       const info = tentar(() => obterFilaInteligenteDecorebaHoje_()) || { filaHoje: [], todosDecoreba: [] };
-      /* (2026-12-10) só conta o que é da Decoreba de hoje (respostas no aquecimento ficam fora) */
-      const feitosDec = tentar(() => { const f = decorebaFeitosHoje_(); return info.todosDecoreba.filter((c) => f.has(c.id) || f.has(String(c.id))).length; }) || 0;
-      const totDec = Math.min(info.todosDecoreba.length, feitosDec + info.filaHoje.length);
+      /* (2026-12-22) o andamento vem do conjunto do dia: dominados hoje de quantos foram entregues */
+      const RD = tentar(() => window.fcDecResumoDia_()) || { total: 0, dominados: 0 };
+      const feitosDec = RD.dominados, totDec = RD.total;
+      const modoDec = tentar(() => window.DEC_MOTOR.MODOS.find((m) => m[0] === window.DEC_MOTOR.modo())[1]) || '';
       let lim = 999; try { lim = DEC_LIMITE_DIARIO; } catch (e) { /* ignora */ }
       const ops = [[10, '10'], [20, '20'], [30, '30'], [50, '50'], [80, '80'], [999, 'Sem limite']];
       if (!ops.some(([v]) => v === lim)) ops.push([lim, String(lim)]);
       const acDec = '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--lu-txt2)">Limite por dia <select id="l2kLimite" style="height:40px;border-radius:10px;padding:0 10px;font-size:14px">' +
         ops.map(([v, r]) => '<option value="' + v + '"' + (v === lim ? ' selected' : '') + '>' + r + '</option>').join('') + '</select></label>' +
-        '<button type="button" class="l2-btn l2-btn-pri" id="l2kDec"' + (info.todosDecoreba.length ? '' : ' disabled') + '>' + (info.filaHoje.length ? 'Estudar ' + plural(info.filaHoje.length, 'cartão', 'cartões') : 'Revisão extra') + '</button></div>';
-      h += secao(1, 'Decoreba', 'mais erros, mais cedo · sem os cartões do aquecimento', info.filaHoje.length > 0, null, info.todosDecoreba.length, feitosDec, totDec || feitosDec, '', acDec);
+        '<button type="button" class="l2-btn" id="l2kDecEst">Estatística</button>' +
+        '<button type="button" class="l2-btn l2-btn-pri" id="l2kDec"' + (totDec ? '' : ' disabled') + '>' + (info.filaHoje.length ? 'Estudar ' + plural(info.filaHoje.length, 'cartão', 'cartões') : 'Revisão extra') + '</button></div>';
+      h += secao(1, '<button type="button" id="l2kDecAbrir" class="l2k-abre" title="Abrir a estatística da Decoreba">Decoreba ›</button>', 'entrega: ' + esc(modoDec), info.filaHoje.length > 0, null, info.todosDecoreba.length, feitosDec, totDec, '', acDec);
 
       /* 2. Matéria de hoje */
       const md = materiaDeHoje();
@@ -22702,8 +22739,8 @@ O banco recusa qualquer cartão fora deste padrão.`;
     const q = (sel) => $('l2Cart').querySelectorAll(sel);
     const on = (id, fn) => { const el = $(id); if (el) el.onclick = fn; };
     on('l2kVoltarNovo', () => { livreAberto = false; garantirAbaRevisoes(); render(); });
-    on('l2kVoltar', () => { topicoAberto = null; if (livreAberto) { livreAberto = false; garantirAbaRevisoes(); } render(); });
-    on('l2kAleatoria', () => { livreAberto = true; topicoAberto = null; garantirAbaLivres(); render(); window.scrollTo(0, 0); });
+    on('l2kVoltar', () => { topicoAberto = null; decAberta = false; if (livreAberto) { livreAberto = false; garantirAbaRevisoes(); } render(); });
+    on('l2kAleatoria', () => { livreAberto = true; topicoAberto = null; decAberta = false; garantirAbaLivres(); render(); window.scrollTo(0, 0); });
     if (livreAberto) ligarLivre();
     on('l2kNovo', () => tentar(() => window.abrirModalNovoFlashcard()));
     const mb = $('l2kMaisBtn'), mm = $('l2kMais');
@@ -22719,7 +22756,11 @@ O banco recusa qualquer cartão fora deste padrão.`;
       }));
     }
     const lim = $('l2kLimite'); if (lim) lim.onchange = () => { tentar(() => atualizarLimiteDiarioDecoreba(Number(lim.value))); render(); };
-    on('l2kDec', () => { garantirAbaRevisoes(); tentar(() => iniciarSessaoZerarDecorebaHoje()); });
+    const estudarDec = () => { garantirAbaRevisoes(); tentar(() => iniciarSessaoZerarDecorebaHoje()); };
+    const abrirDec = () => { decAberta = true; topicoAberto = null; render(); window.scrollTo(0, 0); };
+    on('l2kDec', estudarDec);
+    on('l2kDecEst', abrirDec); on('l2kDecAbrir', abrirDec);
+    if (decAberta && window.DEC_TELA) tentar(() => window.DEC_TELA.ligar($('l2Cart'), { redesenhar: render, estudar: estudarDec }));
     q('[data-top]').forEach((el) => {
       const abrir = () => { topicoAberto = el.getAttribute('data-top'); render(); window.scrollTo(0, 0); };
       el.addEventListener('click', abrir);
@@ -27744,9 +27785,10 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
 <!-- CENTRAL DO DIA (08/12/2026): entrada da Folha em Branco (Matéria do dia, Revisões, Acompanhamento) -->
 <script src="folha/central.js?v=20261222" defer></script>
 <!-- LIMITE DE TEMPO POR CARTÃO (09/12/2026; alerta obrigatório 10/12/2026): 45 s por cartão; alerta −15 s aos 30 s, fixo no relógio do cabeçalho; no fim, vai para Repetir -->
-<script src="cartoes/limite.js?v=20261222" defer></script>
+<script src="cartoes/limite.js?v=20261222c" defer></script>
+<script src="cartoes/decoreba-tela.js?v=20261222c" defer></script>
 <!-- CELULAR NOVO (11/12/2026): abas Matérias · Questões · PDFs · Revisões · Cartões, cada uma com painel próprio; só no celular -->
-<script src="celular/celular.js?v=20261222" defer></script>
+<script src="celular/celular.js?v=20261222c" defer></script>
 <!-- luz do giroflex, menu deslizante e fundo -->
 <link rel="stylesheet" href="/plantao/giroflex.css?v=20261222">
 <script src="plantao/giroflex.js?v=20261222b" defer></script>

@@ -221,7 +221,9 @@
       mostrarAlerta(null);
       aviso('Tempo esgotado: cartão marcado para Repetir.');
       try {
-        if (typeof avaliarCardSessaoFC === 'function') avaliarCardSessaoFC('ERREI');
+        /* (22/12/2026) avisa o diário da Decoreba que foi o relógio, e não o botão Repetir */
+        window.FC_TEMPO_ESGOTADO = true;
+        try { if (typeof avaliarCardSessaoFC === 'function') avaliarCardSessaoFC('ERREI'); } finally { window.FC_TEMPO_ESGOTADO = false; }
       } catch (e) { console.warn('Limite de tempo: não consegui marcar o cartão.', e); }
     }
   }

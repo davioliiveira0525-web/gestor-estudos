@@ -148,9 +148,11 @@
   }
   function decoreba() {
     const info = tentar(() => obterFilaInteligenteDecorebaHoje_(), null) || { filaHoje: [], todosDecoreba: [] };
-    const feitos = tentar(() => { const f = decorebaFeitosHoje_(); return info.todosDecoreba.filter((c) => f.has(c.id) || f.has(String(c.id))).length; }, 0) || 0;
+    /* (22/12/2026) andamento = dominados hoje de quantos foram entregues */
+    const R = tentar(() => window.fcDecResumoDia_(), null) || { total: 0, dominados: 0 };
     let lim = 999; try { lim = DEC_LIMITE_DIARIO; } catch (e) { /* ignora */ }
-    return { fila: info.filaHoje.length, todos: info.todosDecoreba.length, feitos, total: Math.min(info.todosDecoreba.length, feitos + info.filaHoje.length), lim };
+    return { fila: info.filaHoje.length, todos: info.todosDecoreba.length, feitos: R.dominados, total: R.total, lim,
+      modo: tentar(() => window.DEC_MOTOR.MODOS.find((m) => m[0] === window.DEC_MOTOR.modo())[1], '') };
   }
 
   /* questões */
@@ -424,6 +426,8 @@
     return '<button type="button" class="gc-trow" data-ctop="' + esc(d.id) + '">' + pill(d.pct, d.nunca) + '<div class="gc-tp-txt"><b>' + esc(d.top.topico || '') + '</b><span class="gc-sub">' + (sub != null ? sub : esc(d.top.materia || '')) + '</span></div>' +
       '<span class="gc-sub gc-nw">' + d.feitos + ' de ' + d.cards.length + ' hoje</span>' + ico('seta', 18, 2) + '</button>';
   }
+  /* estatística da Decoreba: a mesma do computador (cartoes/decoreba-tela.js) */
+  function telaDecoreba(v) { return cabPainel(v.volta || 'Cartões', 'Decoreba', 'Entrega, erros e volta dos dominados') + window.DEC_TELA.html(); }
   function telaCartoes() {
     const dec = decoreba();
     const md = materiaDeHoje();
@@ -438,10 +442,11 @@
     if (S.cartAba === 'decoreba') {
       const ops = [10, 20, 30, 50, 999]; if (ops.indexOf(dec.lim) < 0) ops.splice(ops.length - 1, 0, dec.lim);
       const falta = dec.fila * mediaPorCartao();
-      h += '<section class="gc-cd gc-pil"><span class="gc-eb">Decoreba · seleção do dia</span><div class="gc-sub gc-mt">Mais erros, mais cedo · sem os cartões do aquecimento</div>' +
-        '<div class="gc-lin gc-mt2"><b class="gc-tt gc-t22">' + num(dec.feitos) + ' de ' + num(dec.total || dec.feitos) + ' feitos</b><span class="gc-sub">' + (dec.fila ? minutos(falta) + ' restantes' : 'fila do dia concluída') + '</span></div>' + barra(pct(dec.feitos, dec.total || dec.feitos)) +
+      h += '<section class="gc-cd gc-pil"><span class="gc-eb">Decoreba · seleção do dia</span><div class="gc-sub gc-mt">Entrega: ' + esc(dec.modo) + '</div>' +
+        '<div class="gc-lin gc-mt2"><b class="gc-tt gc-t22">' + num(dec.feitos) + ' de ' + num(dec.total) + ' dominados</b><span class="gc-sub">' + (dec.fila ? minutos(falta) + ' restantes' : 'fila do dia concluída') + '</span></div>' + barra(pct(dec.feitos, dec.total || 1)) +
         '<div class="gc-sub gc-mt2">Limite por dia</div><div class="gc-lim" style="grid-template-columns:repeat(' + ops.length + ',minmax(0,1fr))">' + ops.map((v) => '<button type="button" class="gc-ch2' + (v === dec.lim ? ' on' : '') + '" data-lim="' + v + '" aria-pressed="' + (v === dec.lim) + '">' + (v >= 999 ? 'Sem limite' : v) + '</button>').join('') + '</div>' +
-        '<button type="button" class="gc-btn gc-btn-g gc-mt2" data-a="dec"' + (dec.todos ? '' : ' disabled') + '>' + ico('play', 16) + (dec.fila ? 'Estudar ' + plural(dec.fila, 'cartão', 'cartões') : 'Revisão extra') + '</button></section>';
+        '<button type="button" class="gc-btn gc-btn-g gc-mt2" data-a="dec"' + (dec.total ? '' : ' disabled') + '>' + ico('play', 16) + (dec.fila ? 'Estudar ' + plural(dec.fila, 'cartão', 'cartões') : 'Revisão extra') + '</button>' +
+        '<button type="button" class="gc-btn2 gc-mt2" data-a="decEst">Estatística e modo de entrega</button></section>';
     } else if (S.cartAba === 'hoje') {
       h += '<section class="gc-cd gc-pil gc-pil0"><div class="gc-pcab"><span class="gc-eb">Matéria de hoje · PDF em leitura</span><div class="gc-sub gc-mt">' + (md.per ? esc(md.per.meta.materia) + ' · dia ' + md.per.dia + ' de ' + md.per.dias + ' · ' + fM + ' de ' + cM + ' feitos' : 'Nenhuma leitura em andamento hoje.') + '</div>' + (cM ? barra(pct(fM, cM)) : '') + '</div>' +
         (dm.length ? dm.map((d) => linhaTopicoCartao(d, 'Meta ' + esc(md.per.meta.numeroMeta) + ' · ' + esc(d.top.materia || ''))).join('') : '') +
@@ -585,6 +590,7 @@
     if (a === 'sairArea') return voltarAoApp();
     if (a === 'busca') { S.pdfBuscaAberta = !S.pdfBuscaAberta; if (!S.pdfBuscaAberta) S.pdfBusca = ''; render(true); const i = $('gcBuscaPdf'); if (i) i.focus(); return; }
     if (a === 'novo') return chamar('abrirModalNovoFlashcard');
+    if (a === 'decEst') return abrir({ v: 'dec', volta: 'Cartões' });
     if (a === 'dec') { prepararSessao(); chamar('iniciarSessaoZerarDecorebaHoje'); return; }
     const v = vistaAtual();
     if (a === 'estudar' && v) { prepararSessao(); tentar(() => window.fcxRevExecutar(v.id)); return; }
@@ -615,7 +621,7 @@
       itensQ().map((i) => i.idTopico + i.situacao + i.dataPlanejada).join(','), sessoes().length, topicosEstado().length,
       metas().reduce((s, m) => s + (m.partesConcluidas || 0), 0) + ':' + metas().length,
       tentar(() => Object.keys(window.APOST._docs()).length + ':' + Object.values(window.APOST._docs()).reduce((s, d) => s + Number(((d || {}).posicao || {}).max || 0), 0), ''),
-      tentar(() => DEC_LIMITE_DIARIO, ''), tentar(() => decorebaFeitosHoje_().size, ''), tentar(() => JSON.stringify(window.TEC.todos()).length, '')].join('|');
+      tentar(() => DEC_LIMITE_DIARIO, ''), tentar(() => window.DEC_MOTOR.modo(), ''), tentar(() => decorebaFeitosHoje_().size, ''), tentar(() => JSON.stringify(window.TEC.todos()).length, '')].join('|');
   }
   function render(forcar) {
     const corpo = $('gcCorpo'); if (!corpo || S.modo !== 'app') return;
@@ -631,6 +637,7 @@
       else if (v && v.v === 'materia') h = telaMateria(v);
       else if (v && v.v === 'topico') h = telaTopico(v);
       else if (v && v.v === 'ctop') h = telaCartaoTopico(v);
+      else if (v && v.v === 'dec') h = telaDecoreba(v);
       else if (S.tab === 'materias') h = telaMaterias();
       else if (S.tab === 'questoes') h = telaQuestoes();
       else if (S.tab === 'pdfs') h = telaPdfs();
@@ -642,6 +649,7 @@
     corpo.innerHTML = h;
     if (chaveVista !== ultimaVista) { corpo.classList.remove('gc-entra'); void corpo.offsetWidth; corpo.classList.add('gc-entra'); ultimaVista = chaveVista; }
     else window.scrollTo(0, y);
+    if (v && v.v === 'dec') tentar(() => window.DEC_TELA.ligar(corpo, { redesenhar: () => render(true), estudar: () => { prepararSessao(); chamar('iniciarSessaoZerarDecorebaHoje'); } }));
     marcarTab(); badges();
   }
   function marcarTab() { const b = $('gcTab'); if (b) b.querySelectorAll('button').forEach((x) => { const on = x.getAttribute('data-tab') === S.tab; x.classList.toggle('on', on); x.setAttribute('aria-current', on ? 'page' : 'false'); }); }
