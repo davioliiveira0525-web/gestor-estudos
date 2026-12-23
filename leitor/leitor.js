@@ -229,6 +229,70 @@
     clearTimeout(tCfg); tCfg = setTimeout(() => nuvemGravar({ docId: '__config__', nome: 'Preferências do leitor', origem: 'config', anotacoes: CFG }), 1200);
   }
 
+  /* (22/12/2026) TEMPO PARADO até pausar: um só para o cronômetro deste leitor e para o Pomodoro do Paizão
+   * (exec_config.dados.vigia.ociosoSeg). `ociosoEm` guarda quando você escolheu; a escolha mais recente vale nos dois.
+   * Sem escolha marcada no Paizão, nada muda aqui. */
+  const PARADO_MIN = 15, PARADO_MAX = 1800, PARADO_OPCOES = [30, 60, 90, 120, 180, 300];
+  const tempoParado = () => Number(CFG.timer.ocioso) || 90;
+  const fmtParado = (seg) => { const m = Math.floor(seg / 60), x = seg % 60; return [m ? m + ' min' : '', x || !m ? x + ' s' : ''].filter(Boolean).join(' '); };
+  let tParado = null;
+  async function lerParadoPaizao() {
+    const c = cli(); if (!c || !(await usuario())) return;
+    try {
+      const { data, error } = await c.from('exec_config').select('dados').eq('user_id', UID).maybeSingle(); if (error) throw error;
+      const v = data && data.dados && data.dados.vigia;
+      const la = (v && Date.parse(v.ociosoEm || '')) || 0, aqui = Number(CFG.timer.ociosoTs || 0);
+      if (aqui > la) { if (data && data.dados) await gravarParadoPaizao(); return; } /* escolhido aqui sem internet: envia agora */
+      if (la <= aqui || !(Number(v.ociosoSeg) > 0)) return;
+      CFG.timer.ocioso = clamp(Math.round(Number(v.ociosoSeg)), PARADO_MIN, PARADO_MAX); CFG.timer.ociosoTs = la;
+      salvarCfg(); desenharParado(); desenharCrono();
+    } catch (e) { console.warn('[Leitor] tempo parado do Paizão', e); }
+  }
+  async function gravarParadoPaizao() {
+    const c = cli(); if (!c || !(await usuario())) return;
+    try {
+      const { data, error } = await c.from('exec_config').select('dados').eq('user_id', UID).maybeSingle(); if (error) throw error;
+      if (data && data.dados) { /* quem nunca usou o Paizão não tem essa linha: vale só no leitor */
+        const d = data.dados, iso = new Date().toISOString();
+        const vigia = Object.assign({ ativo: true, palavras: ['YouTube'], sites: ['youtube.com'] }, d.vigia || {}, { ociosoSeg: tempoParado(), ociosoEm: new Date(Number(CFG.timer.ociosoTs) || agora()).toISOString() });
+        const g = await c.from('exec_config').update({ dados: Object.assign({}, d, { vigia, atualizadoEm: iso }), atualizado_em: iso }).eq('user_id', UID); if (g.error) throw g.error;
+      }
+    } catch (e) { console.warn('[Leitor] tempo parado não chegou ao Paizão; tento de novo ao voltar para a janela', e); }
+  }
+  function mudarParado(seg) {
+    const v = clamp(Math.round(Number(seg) || 0), PARADO_MIN, PARADO_MAX);
+    CFG.timer.ocioso = v; CFG.timer.ociosoTs = agora(); marcarAtividade(); salvarCfg(); desenharParado(); desenharCrono();
+    clearTimeout(tParado); tParado = setTimeout(gravarParadoPaizao, 700);
+  }
+  const htmlParado = () => {
+    const v = tempoParado();
+    return '<div class="lpdf-parado-t">Pausar depois de <b>' + fmtParado(v) + '</b> parado</div><div class="lpdf-parado-o">' +
+      PARADO_OPCOES.map((o) => '<button type="button" data-parado="' + o + '" aria-pressed="' + (o === v) + '">' + fmtParado(o) + '</button>').join('') + '</div>' +
+      '<div class="lpdf-parado-l"><span>Outro</span><input type="number" min="0" max="30" value="' + Math.floor(v / 60) + '" data-parado-min aria-label="Minutos parado"> min <input type="number" min="0" max="59" value="' + (v % 60) + '" data-parado-seg aria-label="Segundos parado"> s <button type="button" data-parado-ok="1">Aplicar</button></div>' +
+      '<p>De 15 s a 30 min. O mesmo tempo vale no Pomodoro do Paizão.</p>';
+  };
+  function desenharParado() { document.querySelectorAll('[data-parado-caixa]').forEach((b) => { b.innerHTML = htmlParado(); }); }
+  function aplicarParadoDigitado(caixa) { mudarParado((Number(caixa.querySelector('[data-parado-min]').value) || 0) * 60 + (Number(caixa.querySelector('[data-parado-seg]').value) || 0)); }
+  document.addEventListener('click', (e) => {
+    const cx = e.target.closest && e.target.closest('[data-parado-caixa]');
+    if (!cx) { const p = document.getElementById('lpdfParado'); if (p && !p.hidden && !(e.target.closest && e.target.closest('#lpdfCrono'))) p.hidden = true; return; }
+    const o = e.target.closest('[data-parado]'); if (o) { mudarParado(Number(o.dataset.parado)); return; }
+    if (e.target.closest('[data-parado-ok]')) aplicarParadoDigitado(cx);
+  });
+  document.addEventListener('keydown', (e) => {
+    const cx = e.target.closest && e.target.closest('[data-parado-caixa]'); if (!cx) return;
+    if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); aplicarParadoDigitado(cx); }
+  }, true);
+  window.addEventListener('focus', () => { if (L.aberto) lerParadoPaizao(); });
+  function alternarParado() {
+    const p = document.getElementById('lpdfParado'), c = document.getElementById('lpdfCrono'); if (!p || !c) return;
+    if (!p.hidden) { p.hidden = true; return; }
+    p.hidden = false; desenharParado();
+    const r = c.getBoundingClientRect(), w = p.offsetWidth, h = p.offsetHeight;
+    p.style.left = clamp(r.right - w, 8, Math.max(8, window.innerWidth - w - 8)) + 'px';
+    p.style.top = (r.top - h - 8 >= 8 ? r.top - h - 8 : Math.min(r.bottom + 8, Math.max(8, window.innerHeight - h - 8))) + 'px';
+  }
+
   /* ------------------------------------------------------------------ estilos */
   const CSS = `
   .lpdf{position:fixed;inset:0;z-index:9900;display:flex;flex-direction:column;background:#2a2d33;color:#e9ebef;font-family:Arial,Helvetica,sans-serif;font-size:14px}
@@ -333,6 +397,17 @@
   .lpdf-crono span{white-space:nowrap}
   .lpdf-crono button{all:unset;cursor:pointer;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;color:#cfd4dd}
   .lpdf-crono button:hover{background:rgba(255,255,255,.12)}
+  #lpdfParado{display:block;width:264px;padding:12px;color:#e9ebef;font-family:Arial,Helvetica,sans-serif}
+  #lpdfParado[hidden]{display:none}
+  [data-parado-caixa] .lpdf-parado-t{font-size:13px;margin-bottom:9px}
+  [data-parado-caixa] .lpdf-parado-o{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:300px}
+  [data-parado-caixa] button{all:unset;box-sizing:border-box;cursor:pointer;text-align:center;font-size:12px;padding:7px 6px;border-radius:7px;border:1px solid #3a404b;color:#d5d9e1}
+  [data-parado-caixa] button:hover{background:#252932}
+  [data-parado-caixa] button:focus-visible{outline:2px solid #6EC1FF;outline-offset:1px}
+  [data-parado-caixa] button[aria-pressed="true"]{background:#DC1C28;border-color:#DC1C28;color:#fff;font-weight:700}
+  [data-parado-caixa] .lpdf-parado-l{display:flex;align-items:center;gap:5px;margin-top:9px;font-size:12px;color:#aab1be}
+  [data-parado-caixa] input{width:46px;height:30px;border-radius:7px;border:1px solid #3a404b;background:#0f1115;color:#fff;text-align:center;font-size:13px}
+  [data-parado-caixa] p{font-size:11.5px;color:#9aa2b1;line-height:1.4;margin:9px 0 0}
   .lpdf.foco .lpdf-barra,.lpdf.foco .lpdf-lado{display:none}
   .lpdf.foco .lpdf-paginas{padding-top:8px;gap:8px}
   .lpdf-sairfoco{position:fixed;top:8px;right:10px;z-index:9955;display:none;opacity:.15;transition:opacity .2s}
@@ -444,7 +519,8 @@
       '<button type="button" class="lpdf-b lpdf-sairfoco" data-acao="telaCheia" title="Sair da tela cheia" aria-label="Sair da tela cheia" style="background:#15171c">' + ico('cheia') + '</button>' +
       '<div class="lpdf-pop" id="lpdfPopSel" hidden></div>' +
       '<div class="lpdf-pop" id="lpdfPopAn" hidden></div>' +
-      '<div class="lpdf-crono" id="lpdfCrono" hidden role="timer" aria-live="off" title="Tempo efetivo de leitura deste PDF (arraste para mover)"><span class="lpdf-pt"></span><span id="lpdfCronoT">00:00:00</span><small id="lpdfCronoH"></small><button type="button" data-crono="pausa" aria-label="Pausar ou retomar o cronômetro">' + ico('pausa', 13) + '</button></div>';
+      '<div class="lpdf-crono" id="lpdfCrono" hidden role="timer" aria-live="off" title="Tempo efetivo de leitura deste PDF (arraste para mover)"><span class="lpdf-pt"></span><span id="lpdfCronoT">00:00:00</span><small id="lpdfCronoH"></small><button type="button" data-crono="pausa" aria-label="Pausar ou retomar o cronômetro">' + ico('pausa', 13) + '</button></div>' +
+      '<div class="lpdf-pop" id="lpdfParado" data-parado-caixa role="dialog" aria-label="Tempo parado até pausar" hidden></div>';
     document.body.appendChild(r);
     L.raiz = r; L.vista = $('#lpdfVista', r); L.cont = $('#lpdfPaginas', r);
     ligarEventos();
@@ -532,7 +608,7 @@
       if (pos.pagina) irParaPagina(pos.pagina, pos.fracao || 0, true);
       atualizarPagina();
       salvarLocal();
-      iniciarCronometro();
+      iniciarCronometro(); lerParadoPaizao();
       L.vista.focus({ preventScroll: true });
       if (pos.pagina > 1) aviso('Continuando da página ' + pos.pagina + (opts.metaTexto ? ' · ' + opts.metaTexto : ''), 4500);
       else if (opts.metaTexto) aviso(opts.metaTexto, 4500);
@@ -1398,7 +1474,7 @@
   function tickCrono() {
     if (!L.aberto || !L.est) return;
     const t = agora(); const dt = Math.min(2000, t - CR.ultimoTick); CR.ultimoTick = t;
-    const ocioso = (CFG.timer.ocioso || 90) * 1000;
+    const ocioso = tempoParado() * 1000;
     CR.rodando = !CR.manual && document.visibilityState === 'visible' && (t - CR.ultimaAtiv) <= ocioso;
     if (CR.rodando && dt > 0) {
       const dia = hojeISO(), dev = dispositivo();
@@ -1421,7 +1497,7 @@
     const total = somaTempo(L.est.tempo), hoje = somaTempo(L.est.tempo, hojeISO());
     document.getElementById('lpdfCronoT').textContent = fmtTempo(total);
     document.getElementById('lpdfCronoH').textContent = 'hoje ' + fmtTempo(hoje, true);
-    c.title = 'Tempo efetivo de leitura deste PDF — total ' + fmtTempo(total) + ' · hoje ' + fmtTempo(hoje) + ' · nesta sessão ' + fmtTempo(CR.sessao ? CR.sessao.ms : 0) + (CR.manual ? ' (pausado por você)' : CR.rodando ? ' (contando)' : ' (pausado: sem interação)') + '. Arraste para mover.';
+    c.title = 'Tempo efetivo de leitura deste PDF — total ' + fmtTempo(total) + ' · hoje ' + fmtTempo(hoje) + ' · nesta sessão ' + fmtTempo(CR.sessao ? CR.sessao.ms : 0) + (CR.manual ? ' (pausado por você)' : CR.rodando ? ' (contando)' : ' (pausado: sem interação)') + '. Pausa depois de ' + fmtParado(tempoParado()) + ' parado — clique para mudar. Arraste para mover.';
     const bt = c.querySelector('[data-crono]'); if (bt) bt.innerHTML = ico(CR.manual ? 'play' : 'pausa', 13);
     /* nunca sai da tela (o texto pode crescer) */
     if (!c.hidden && !c.classList.contains('arr') && (c.offsetLeft + c.offsetWidth > window.innerWidth - 2 || c.offsetTop + c.offsetHeight > window.innerHeight - 2)) posicionarCrono();
@@ -1429,6 +1505,7 @@
   function posicionarCrono() {
     const c = document.getElementById('lpdfCrono'); if (!c) return;
     c.hidden = !CFG.timer.visivel || !L.aberto;
+    const pp = document.getElementById('lpdfParado'); if (pp) pp.hidden = true;
     const w = c.offsetWidth || 170, h = c.offsetHeight || 32;
     let x = CFG.timer.x, y = CFG.timer.y;
     if (x == null || y == null) { x = 1; y = 1; } /* padrão: canto inferior direito */
@@ -1440,11 +1517,12 @@
     let ini = null;
     c.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; ini = { x: e.clientX, y: e.clientY, l: c.offsetLeft, t: c.offsetTop, mov: false }; c.setPointerCapture(e.pointerId); c.classList.add('arr'); });
     c.addEventListener('pointermove', (e) => {
-      if (!ini) return; const dx = e.clientX - ini.x, dy = e.clientY - ini.y; if (Math.abs(dx) + Math.abs(dy) > 3) ini.mov = true;
+      if (!ini) return; const dx = e.clientX - ini.x, dy = e.clientY - ini.y; if (Math.abs(dx) + Math.abs(dy) > 3) { ini.mov = true; const pp = document.getElementById('lpdfParado'); if (pp) pp.hidden = true; }
       c.style.left = clamp(ini.l + dx, 0, window.innerWidth - c.offsetWidth) + 'px'; c.style.top = clamp(ini.t + dy, 0, window.innerHeight - c.offsetHeight) + 'px';
     });
-    const fim = () => {
+    const fim = (e) => {
       if (!ini) return; c.classList.remove('arr');
+      if (!ini.mov && e.type === 'pointerup') alternarParado(); /* clique sem arrastar: escolher o tempo parado */
       if (ini.mov) { CFG.timer.x = clamp((c.offsetLeft - 6) / Math.max(1, window.innerWidth - c.offsetWidth - 12), 0, 1); CFG.timer.y = clamp((c.offsetTop - 6) / Math.max(1, window.innerHeight - c.offsetHeight - 12), 0, 1); salvarCfg(); }
       ini = null;
     };
@@ -1605,6 +1683,7 @@
       const emCampo = e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable);
       if (e.key === 'Escape') {
         e.stopPropagation(); e.preventDefault();
+        const pt = document.getElementById('lpdfParado'); if (pt && !pt.hidden) { pt.hidden = true; L.vista.focus(); return; }
         const sv = document.getElementById('lpdfSalvosVer'); if (sv && !sv.hidden) { sv.hidden = true; return; }
         if (L.recVivo) { L.recVivo.el.remove(); L.recVivo = null; }
         if (emCampo) { if (e.target.id === 'lpdfObs') selecionarAnotacao(null); e.target.blur(); L.vista.focus(); return; }
@@ -1655,7 +1734,7 @@
     capturarPosicao();
     if (document.fullscreenElement && document.exitFullscreen) { try { await document.exitFullscreen(); } catch (e) { /* ignora */ } }
     L.raiz.classList.remove('foco');
-    esconderPopSel(); esconderPopAn();
+    esconderPopSel(); esconderPopAn(); document.getElementById('lpdfParado').hidden = true;
     L.raiz.hidden = true; L.aberto = false; document.documentElement.style.overflow = '';
     await fecharDoc();
     L.cont.innerHTML = '';
@@ -1682,7 +1761,6 @@
         const s = e.target.closest('[data-slotcfg]'); if (s) { const [i, campo] = s.dataset.slotcfg.split('|'); CFG.slots[i][campo] = (campo === 'op' || campo === 'esp') ? Number(e.target.value) : e.target.value; if (campo === 'tipo' && TEM_ESP[e.target.value] && !CFG.slots[i].esp) CFG.slots[i].esp = ESP_PADRAO[e.target.value]; salvarCfg(); desenharFerramentas(); desenharConfig(); return; }
         if (e.target.id === 'lpdfGrifoModo') { CFG.grifo.modo = e.target.value === 'letra' ? 'letra' : 'palavra'; salvarCfg(); return; }
         if (e.target.id === 'lpdfClique') { CFG.clique = e.target.value === 'opcoes' ? 'opcoes' : 'apagar'; salvarCfg(); return; }
-        if (e.target.id === 'lpdfOcioso') { CFG.timer.ocioso = clamp(Number(e.target.value) || 90, 15, 1800); salvarCfg(); }
         if (e.target.id === 'lpdfCronoVis') { CFG.timer.visivel = e.target.checked; salvarCfg(); desenharCrono(); }
       });
       window.addEventListener('keydown', (e) => {
@@ -1719,7 +1797,7 @@
       '<p style="font-size:12.5px;color:#9aa2b1;margin:6px 0 10px">Com “palavra inteira”, basta pegar parte da palavra que ela entra toda. Segure <b>Alt</b> enquanto seleciona para grifar só as letras daquela vez.</p>' +
       '<label style="font-size:13px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">Clique esquerdo em cima de um grifo, sublinhado ou traço <select id="lpdfClique"><option value="apagar"' + (CFG.clique !== 'opcoes' ? ' selected' : '') + '>apaga na hora (borracha)</option><option value="opcoes"' + (CFG.clique === 'opcoes' ? ' selected' : '') + '>abre as opções</option></select></label>' +
       '<p style="font-size:12.5px;color:#9aa2b1;margin:6px 0 0">Errou? <b>Ctrl+Z</b> desfaz. Para mudar cor, tipo, espessura ou escrever observação, use o <b>botão direito</b> em cima da marcação (no celular, toque nela pela aba Marcações).</p></div>';
-    h += '<div class="lpdf-sec"><h3>Cronômetro</h3><label style="font-size:13px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">Pausar sozinho após <input type="number" id="lpdfOcioso" min="15" max="1800" step="5" value="' + (CFG.timer.ocioso || 90) + '" style="width:80px"> segundos sem interação</label><label style="font-size:13px;display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="lpdfCronoVis"' + (CFG.timer.visivel ? ' checked' : '') + '> Mostrar o cronômetro flutuante (arraste para mudar de lugar)</label></div>';
+    h += '<div class="lpdf-sec"><h3>Cronômetro</h3><div data-parado-caixa>' + htmlParado() + '</div><label style="font-size:13px;display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="lpdfCronoVis"' + (CFG.timer.visivel ? ' checked' : '') + '> Mostrar o cronômetro flutuante (arraste para mudar de lugar)</label></div>';
     h += '<div class="lpdf-sec"><h3>Teclas de atalho</h3><p style="font-size:12.5px;color:#9aa2b1;margin:0 0 8px">Clique em “+ tecla” e pressione a combinação desejada (Esc cancela). Uma tecla só pode ter uma função: se já estiver em uso, ela é transferida.</p><table class="lpdf-tab"><tbody>';
     ACOES.forEach((a) => {
       if (a[0] === 'g') { h += '<tr><td colspan="2" style="padding-top:14px;color:#8b93a3;font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;border:0">' + esc(a[1]) + '</td></tr>'; return; }
