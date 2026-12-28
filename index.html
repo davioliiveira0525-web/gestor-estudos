@@ -1,7 +1,9 @@
 <!DOCTYPE html>
-<html lang="pt-BR" class="dark">
+<html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
+  <!-- visual novo (28/12/2026): abre uma vez no claro; depois vale a escolha de cada aparelho -->
+  <script>(function(){var c=false;try{if(!localStorage.getItem('GR_NOVO_V1')){localStorage.setItem('GR_THEME_MODE','light');localStorage.setItem('GR_PLANTAO_V1','1');localStorage.setItem('GR_NOVO_V1','1');}c=localStorage.getItem('GR_THEME_MODE')==='dark';}catch(e){}var h=document.documentElement;h.classList.toggle('dark',c);h.classList.toggle('gn-claro',!c);h.classList.add('gn-on','gn-novo');})();</script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Gestor de Estudo</title>
 
@@ -11,7 +13,8 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.webmanifest">
   <meta name="apple-mobile-web-app-title" content="Gestor de Estudo">
-  <meta name="theme-color" content="#0C101B">
+  <meta name="theme-color" content="#FFFFFF">
+  <link rel="preload" href="/novo/archivo.woff2" as="font" type="font/woff2" crossorigin>
 
   <!-- Chart.js CDN -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3"></script>
@@ -506,7 +509,7 @@
       return res;
     }
 
-    const PREFS_CHAVES = ['GR_CRON_CADENCIA_DIAS', 'GR_FC_LIMITE_PALAVRAS', 'GR_DEC_LIMITE_DIARIO', 'GR_FC_QTD_BLOCOS', 'GR_FC_INTERVALO_RETORNO', 'GR_FC_CRITERIO_DOMINIO', 'GR_FC_SPEED_GLOBAL', 'GR_DEC_QTD_BLOCOS', 'GR_DEC_MODO_ENTREGA'];
+    const PREFS_CHAVES = ['GR_CRON_CADENCIA_DIAS', 'GR_FC_LIMITE_PALAVRAS', 'GR_DEC_LIMITE_DIARIO', 'GR_FC_QTD_BLOCOS', 'GR_FC_INTERVALO_RETORNO', 'GR_FC_CRITERIO_DOMINIO', 'GR_FC_SPEED_GLOBAL', 'GR_DEC_QTD_BLOCOS', 'GR_DEC_MODO_ENTREGA', 'GR_COR_GESTOR', 'GR_ORDEM_DIA_JSON', 'GR_AVISO_VISUAL', 'GR_BLOCOS_LIVRES'];
     function lerPrefsLocais() {
       const v = {};
       try {
@@ -645,6 +648,10 @@
       GR_PREFS_JSON: { ler: () => ({ v: lerPrefsLocais() }), gravar: (d) => aplicarPrefsLocais((d && d.v) || {}), mesclar: mesclarSecoes, carimba: true },
       /* links dos cadernos do TEC Concursos por tópico (botão Resolver) */
       GR_TEC_LINKS_JSON: { ler: () => LS.get('GR_TEC_LINKS_V1', null), gravar: (v) => { LS.set('GR_TEC_LINKS_V1', v); try { window.dispatchEvent(new CustomEvent('gr-tec-links')); } catch (e) { /* ignora */ } }, mesclar: mesclarItens },
+      /* (28/12/2026) visual novo: pistas da Folha, base do caderno do TEC e retrato dos cartões em cada bateria */
+      GR_PISTAS_JSON: { ler: () => LS.get('GR_PISTAS_V1', null), gravar: (v) => LS.set('GR_PISTAS_V1', v), mesclar: mesclarItens },
+      GR_TEC_BASE_JSON: { ler: () => LS.get('GR_TEC_BASE_V1', null), gravar: (v) => LS.set('GR_TEC_BASE_V1', v), mesclar: mesclarItens },
+      GR_REV_CARTOES_JSON: { ler: () => LS.get('GR_REV_CARTOES_V1', null), gravar: (v) => LS.set('GR_REV_CARTOES_V1', v), mesclar: mesclarItens },
       GR_DEC_STATS_JSON: { ler: () => lerDecLocal(), gravar: (d) => gravarDecLocal(d), mesclar: mesclarDecStats },
       /* perfil do usuário: nome, nome da plataforma e nome do ambiente (cada conta tem o seu) */
       /* histórico diário de cartões por aparelho (aba Desempenho): soma por aparelho, maior valor vence */
@@ -4260,7 +4267,7 @@
     function inicializarTemaGlobal() {
       /* identidade Plantão (05/12/2026): abre uma vez no modo escuro; depois vale a escolha do usuário */
       try { if (!localStorage.getItem('GR_PLANTAO_V1')) { localStorage.setItem('GR_THEME_MODE', 'dark'); localStorage.setItem('GR_PLANTAO_V1', '1'); } } catch (e) { /* ignora */ }
-      const temaSalvo = localStorage.getItem('GR_THEME_MODE') || 'dark';
+      const temaSalvo = localStorage.getItem('GR_THEME_MODE') || 'light';
       aplicarTemaGlobalUI(temaSalvo === 'dark');
     }
 
@@ -4274,6 +4281,7 @@
     function aplicarTemaGlobalUI(isDark) {
       const htmlEl = document.documentElement;
       htmlEl.classList.toggle('dark', isDark);
+      htmlEl.classList.toggle('gn-claro', !isDark);
 
       const texto = document.getElementById('textoTemaGlobal');
       if (texto) texto.textContent = isDark ? 'Modo Claro' : 'Modo Escuro';
@@ -16029,6 +16037,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
   const TIPOS_REV = ['PDF_BASE', 'CADERNO_ERROS', 'LEI_SECA', 'OMISSAO', 'SELECAO', 'DECOREBA']; /* (2026-12-07) DECOREBA incluída: Pergunta matriz e Decoreba no padrão novo são gravadas como DECOREBA */
   const cfgRev = (id) => { ciclo.rev = ciclo.rev || {}; return ciclo.rev[id] || { qtd: 1 }; };
 
+  window.fcxTopicoGlobal = (n, m) => topicoGlobal(n, m); /* (28/12/2026) usado pela trilha do visual novo */
   function topicoGlobal(nome, materiaPref) {
     const alvo = semAcento(nome);
     const ativos = ((ESTADO && ESTADO.topicos) || []).filter((t) => t.status === 'Ativo');
@@ -22089,7 +22098,7 @@ O banco recusa qualquer cartão fora deste padrão.`;
     else setTimeout(aguardar, 100);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', aguardar); else aguardar();
-  window.LUMEN2 = { renderHoje, renderQuestoes, renderDesQuestoes, abrirGerenciar };
+  window.LUMEN2 = { renderHoje, renderQuestoes, renderDesQuestoes, abrirGerenciar, abrirQuestoesAntigo };
 })();
 </script>
 
@@ -23825,7 +23834,7 @@ html:not(.dark) .pl-mini { background: #FFFFFF; border-color: #e6e4dd; color: #1
 
   montarFundo();
   setTimeout(() => ['plPaizao', 'plPaizaoMob'].forEach((id) => { const b = $(id); if (b && !b.innerHTML) paizao(id); }), 0);
-  window.PLANTAO = { paizao, atualizarPaizao: () => carregar(true).then(redesenhar, redesenhar), transicao: tocarTransicao };
+  window.PLANTAO = { dados: () => cache.dados, carregar, ordenar, duracao, pomEst, TIPOS, paizao, atualizarPaizao: () => carregar(true).then(redesenhar, redesenhar), transicao: tocarTransicao };
 })();
 
 /* ===== 05/12/2026 · bancas recolhíveis, coluna lateral da sessão (contagem + glossário) ===== */
@@ -25572,6 +25581,10 @@ html.gp-painel-aberto, html.gp-painel-aberto body { overflow: hidden !important;
     if (playerVisivel()) { aviso('Termine o bloco (ou saia dele) antes de trocar de área.'); return; }
     let botoes = Array.from(document.querySelectorAll('#appHeaderPrincipal nav button')).filter(visivel);
     let idx = botoes.findIndex((b) => b.classList.contains('main-area-active'));
+    if (!botoes.length) { /* (28/12/2026) menu do visual novo: no topo (PC) ou embaixo (celular) */
+      botoes = Array.from(document.querySelectorAll('#gn .topo .nav button, #gn .barra button:not([aria-expanded])')).filter(visivel);
+      idx = botoes.findIndex((b) => b.classList.contains('on'));
+    }
     if (!botoes.length) {
       botoes = Array.from(document.querySelectorAll('#luTabbar button')).filter(visivel);
       idx = botoes.findIndex((b) => b.classList.contains('on'));
@@ -25584,7 +25597,7 @@ html.gp-painel-aberto, html.gp-painel-aberto body { overflow: hidden !important;
     try { window.scrollTo(0, 0); } catch (e) { /* ignora */ }
   }
   function trocarSubaba(d) {
-    const sels = '.subtab-active,[role="tab"][aria-selected="true"],.l2-seg > button.on,.l2-abas > button.on';
+    const sels = '.subtab-active,[role="tab"][aria-selected="true"],.l2-seg > button.on,.l2-abas > button.on,.gn .seg > button.on';
     const ativos = Array.from(escopo().querySelectorAll(sels)).filter(visivel).filter((b) => !b.closest('#gpPainel'));
     if (!ativos.length) return;
     const ref = focoEl && visivel(focoEl) ? focoEl.getBoundingClientRect().top : 120;
@@ -26249,7 +26262,7 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
       }
     } else {
       e.areas = Array.from(document.querySelectorAll('#appHeaderPrincipal nav button[id^="nav-area-"]'))
-        .filter((b) => b.getClientRects().length > 0 && getComputedStyle(b).display !== 'none')
+        .filter((b) => document.documentElement.classList.contains('gn-on') || (b.getClientRects().length > 0 && getComputedStyle(b).display !== 'none'))
         .map((b) => ({ id: b.id.replace('nav-area-', ''), rot: String((b.querySelector('.lu-nav-rotulo > span, span') || b).textContent || '').replace(/\s+/g, ' ').replace(/^\d+\.\s*/, '').trim().slice(0, 30), on: b.classList.contains('main-area-active') || b.classList.contains('on') || b.getAttribute('aria-current') === 'page' }))
         .filter((a) => a.rot);
     }
@@ -26675,6 +26688,7 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
     return o;
   }
   window.fcMatrizLerVerso_ = lerVerso;
+  window.fcVerso = { ler: lerVerso, MK, resposta: (t) => resposta(t), atencao: (t) => atencao(t) }; /* (28/12/2026) cartão inteiro na aba Cartões */
 
   function resposta(txt) {
     let h = '', lista = [];
@@ -27182,6 +27196,7 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
       status('Salvo');
     } catch (e) { console.warn('marcação do cartão', e); status('Sem conexão: salvo no aparelho'); }
   }
+  window.fmnDefinir = definir; /* (28/12/2026) marcar pelo cartão inteiro, com os mesmos motivos */
   function enviarFila() { Object.keys(ler(FILA, {})).forEach(enviar); }
   window.addEventListener('online', () => setTimeout(enviarFila, 1200));
   function status(t) { document.querySelectorAll('.fmn-status').forEach((s) => { s.textContent = t; }); }
@@ -27788,11 +27803,18 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
 <script src="cartoes/limite.js?v=20261222c" defer></script>
 <script src="cartoes/decoreba-tela.js?v=20261222c" defer></script>
 <!-- CELULAR NOVO (11/12/2026): abas Matérias · Questões · PDFs · Revisões · Cartões, cada uma com painel próprio; só no celular -->
-<script src="celular/celular.js?v=20261222c" defer></script>
+<script src="celular/celular.js?v=20261228a" defer></script>
 <!-- luz do giroflex, menu deslizante e fundo -->
 <link rel="stylesheet" href="/plantao/giroflex.css?v=20261222">
 <script src="plantao/giroflex.js?v=20261222b" defer></script>
 <!-- presença, tempo de uso e painel de usuários -->
 <script src="conta/usuarios.js?v=20261222" defer></script>
+<!-- VISUAL NOVO (28/12/2026): menu no topo e uma tela por aba, com os mesmos dados; as telas completas continuam em "Mais" -->
+<link rel="stylesheet" href="/novo/gestor.css?v=20261228a">
+<script src="novo/preact.js?v=20261228a" defer></script>
+<script src="novo/dados.js?v=20261228a" defer></script>
+<script src="novo/telas.js?v=20261228a" defer></script>
+<script src="novo/cartoes.js?v=20261228a" defer></script>
+<script src="novo/folha.js?v=20261228a" defer></script>
 </body>
 </html>

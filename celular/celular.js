@@ -848,6 +848,6 @@ button.gc-cd:active, .gc-trow:active, .gc-ac:active, .gc-menu button:active { ba
     document.head.appendChild(s);
   }
 
-  window.GC = { render: () => render(true), irTab, estado: S };
+  window.GC = { render: () => render(true), irTab, abrir, abrirArea, voltarAoApp, sessao: prepararSessao, estado: S };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(iniciar, 0)); else setTimeout(iniciar, 0);
 })();
