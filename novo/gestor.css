@@ -1028,3 +1028,28 @@ html.gn-claro #grLoginOverlay input{background:#fff!important}
 html.gn-on:not(.dark) :is(.l2,#l2Cart,#l2Cron){--m1:var(--gn-azul)!important;--m2:var(--gn-azul)!important;--m3:var(--gn-azul)!important;--m4:#8995A2!important}
 html.gn-on:not(.dark) .l2-barra>i{background:var(--gn-azul)!important}
 html.gn-on:not(.dark) .l2s-relogio .ses{background:var(--gn-azul)!important}
+
+/* ---------- 28/12 · agenda do Paizão no Hoje: um bloco por linha, com a hora ---------- */
+#gn .gn .tarefas.com-hora{--ax:0;--ay:1;--h:64px;height:calc(64px*var(--n,5))}
+#gn .gn .com-hora .tarefa{width:auto;right:0;height:64px;display:flex;align-items:center;gap:8px;border-left:0;border-bottom:1px solid var(--linha);padding:0}
+#gn .gn .com-hora .check{margin:0}
+#gn .gn .com-hora .hr{flex:none;width:92px;line-height:1.25;font-variant-numeric:tabular-nums}
+#gn .gn .com-hora .hr b{display:block;font-size:18px;font-weight:600}
+#gn .gn .com-hora .hr small{display:block;font-size:14px;color:var(--sub)}
+#gn .gn .com-hora .txt{flex:1;min-width:0;align-self:center}
+#gn .gn .com-hora .txt b,#gn .gn .com-hora .txt small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#gn .gn .com-hora .dur{flex:none;min-width:130px;text-align:right;font-size:16px;padding-right:12px}
+#gn .gn .com-hora .prox .hr b{color:var(--azul)}
+.gn .fd b{font-weight:700;font-variant-numeric:tabular-nums}
+.gn .fd.sh{opacity:.55}
+#gn .gn.cel .tarefas.com-hora{--h:78px;height:calc(78px*var(--n,5))}
+#gn .gn.cel .com-hora .tarefa{height:78px;gap:4px}
+#gn .gn.cel .com-hora .hr{width:62px}
+#gn .gn.cel .com-hora .check{width:32px}
+#gn .gn.cel .com-hora .alca{width:26px}
+#gn .gn.cel .com-hora .txt b{font-size:15px}
+#gn .gn.cel .com-hora .hr b{font-size:16px}
+#gn .gn.cel .com-hora .hr small{font-size:13px;letter-spacing:-.02em}
+#gn .gn.cel .com-hora .hr b+small{white-space:nowrap}
+#gn .gn.cel .com-hora .txt b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#gn .gn.cel .com-hora .dur{min-width:0;font-size:14px;padding-right:0}

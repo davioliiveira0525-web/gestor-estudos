@@ -885,6 +885,7 @@ html.dark .ap-status.ok { background: #EEF1F7; color: #121725; }
     })();
     return PZ.carregando;
   }
+  window.addEventListener('paizao-dados', () => { PZ.em = 0; }); /* (28/12) o Paizão mudou: relê os pomodoros da leitura */
   const minDe = (hhmm) => { const [a, b] = String(hhmm || '').split(':').map(Number); return (a || 0) * 60 + (b || 0); };
   const horaDe = (min) => String(Math.floor(min / 60) % 24).padStart(2, '0') + ':' + String(Math.round(min % 60)).padStart(2, '0');
   const minDoDia = (iso) => { const d = new Date(iso); return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60; };

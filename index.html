@@ -23794,12 +23794,22 @@ html:not(.dark) .pl-mini { background: #FFFFFF; border-color: #e6e4dd; color: #1
   window.addEventListener('focus', aoVoltar);
   document.addEventListener('visibilitychange', aoVoltar);
   let tempoReal = null, debRT = null;
+  /* (28/12) o Paizão gravou algo: relê sempre, qualquer que seja a tela aberta (antes só relia com a lista antiga à vista,
+     e o Hoje novo ficava com os horários velhos). Janela escondida: marca como vencido e relê ao voltar. */
+  async function mudouNoPaizao() {
+    cache.em = 0;
+    if (document.hidden) return;
+    try { if (cache.carregando) await cache.carregando; } catch (e) { /* tenta de novo abaixo */ }
+    try { await carregar(true); } catch (e) { /* mantém o que já tinha */ }
+    redesenhar();
+    window.dispatchEvent(new CustomEvent('paizao-dados'));
+  }
   function ligarTempoReal() {
     const sb = cliente(); if (!sb || tempoReal || !sb.channel) return;
     tentar(() => {
       tempoReal = sb.channel('plantao-paizao')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'exec_tarefas' }, () => { clearTimeout(debRT); debRT = setTimeout(() => { if (caixasVisiveis().length) carregar(true).then(redesenhar, redesenhar); }, 1500); })
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'exec_sessoes' }, () => { clearTimeout(debRT); debRT = setTimeout(() => { if (caixasVisiveis().length) carregar(true).then(redesenhar, redesenhar); }, 1500); })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'exec_tarefas' }, () => { clearTimeout(debRT); debRT = setTimeout(mudouNoPaizao, 900); })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'exec_sessoes' }, () => { clearTimeout(debRT); debRT = setTimeout(mudouNoPaizao, 900); })
         .subscribe();
     });
   }
@@ -23834,7 +23844,7 @@ html:not(.dark) .pl-mini { background: #FFFFFF; border-color: #e6e4dd; color: #1
 
   montarFundo();
   setTimeout(() => ['plPaizao', 'plPaizaoMob'].forEach((id) => { const b = $(id); if (b && !b.innerHTML) paizao(id); }), 0);
-  window.PLANTAO = { dados: () => cache.dados, carregar, ordenar, duracao, pomEst, TIPOS, paizao, atualizarPaizao: () => carregar(true).then(redesenhar, redesenhar), transicao: tocarTransicao };
+  window.PLANTAO = { dados: () => cache.dados, lidoEm: () => cache.em, carregar, ordenar, duracao, pomEst, pomNoTempo, TIPOS, paizao, atualizarPaizao: () => carregar(true).then(redesenhar, redesenhar), transicao: tocarTransicao };
 })();
 
 /* ===== 05/12/2026 · bancas recolhíveis, coluna lateral da sessão (contagem + glossário) ===== */
@@ -27803,18 +27813,18 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
 <script src="cartoes/limite.js?v=20261222c" defer></script>
 <script src="cartoes/decoreba-tela.js?v=20261222c" defer></script>
 <!-- CELULAR NOVO (11/12/2026): abas Matérias · Questões · PDFs · Revisões · Cartões, cada uma com painel próprio; só no celular -->
-<script src="celular/celular.js?v=20261228a" defer></script>
+<script src="celular/celular.js?v=20261228b" defer></script>
 <!-- luz do giroflex, menu deslizante e fundo -->
 <link rel="stylesheet" href="/plantao/giroflex.css?v=20261222">
 <script src="plantao/giroflex.js?v=20261222b" defer></script>
 <!-- presença, tempo de uso e painel de usuários -->
 <script src="conta/usuarios.js?v=20261222" defer></script>
 <!-- VISUAL NOVO (28/12/2026): menu no topo e uma tela por aba, com os mesmos dados; as telas completas continuam em "Mais" -->
-<link rel="stylesheet" href="/novo/gestor.css?v=20261228a">
-<script src="novo/preact.js?v=20261228a" defer></script>
-<script src="novo/dados.js?v=20261228a" defer></script>
-<script src="novo/telas.js?v=20261228a" defer></script>
-<script src="novo/cartoes.js?v=20261228a" defer></script>
-<script src="novo/folha.js?v=20261228a" defer></script>
+<link rel="stylesheet" href="/novo/gestor.css?v=20261228b">
+<script src="novo/preact.js?v=20261228b" defer></script>
+<script src="novo/dados.js?v=20261228b" defer></script>
+<script src="novo/telas.js?v=20261228b" defer></script>
+<script src="novo/cartoes.js?v=20261228b" defer></script>
+<script src="novo/folha.js?v=20261228b" defer></script>
 </body>
 </html>

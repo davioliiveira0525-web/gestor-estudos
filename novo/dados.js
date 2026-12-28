@@ -139,11 +139,21 @@
   GN.grupoCartoes = (ids) => { const vi = estudadoHoje(); return ids.map((id) => { const T = GN.topico(id) || {}, c = GN.cartoesDe(id); return { id, t: T.topico || '', m: T.materia || '', q: Number(T.resolvidasTotal || 0), a: Number(T.acertosTotal || 0), n: c.n, dom: c.dom, falta: c.lista.filter((x) => !vi(x.id)).length }; }); };
   GN.dec = () => M('dec', () => { const R = tentar(() => window.fcDecResumoDia_(), null) || { total: 0, dominados: 0, pendentes: [] }; let lim = 30; try { lim = DEC_LIMITE_DIARIO; } catch (e) { /* ignora */ } return { total: R.total, dom: R.dominados, pend: R.pendentes || [], lim }; });
   const frase = (l) => { const u = Array.from(new Set(l.map(GN.limpo).filter(Boolean))); return u.join(' · '); };
+  /* (28/12) com horário na agenda do Paizão: cada bloco é uma atividade, na hora e com os pomodoros de lá.
+     Mesma conta da agenda do Paizão: a duração do bloco diz quantos pomodoros ele tem. */
+  const emMin = (s) => { const [h, m] = String(s).split(':').map(Number); return h * 60 + (m || 0); };
+  const emHora = (m) => { m = ((Math.round(m) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + 'h' + String(m % 60).padStart(2, '0'); };
+  GN.emHora = emHora;
+  const agendada = (t) => !!t.horario && !t.na_bandeja;
+  function blocoDe(t, D) {
+    const P = window.PLANTAO, c = D.cfg, min = P.duracao(t, c, D.med), ini = emMin(t.horario), livre = t.modo_tempo === 'livre', fe = D.feitosPorTarefa.get(t.id) || 0, est = Math.max(fe, P.pomNoTempo(min, c)), ok = t.status === 'concluida', r = ok ? 0 : Math.max(1, est - fe);
+    return { id: 'b' + t.id, g: GRUPO[t.tipo] || 'out', ts: [t], h: ini, hf: ini + min, p: r, m: ok ? 0 : livre ? min : r * c.focoMin, feitos: fe, tot: est, ok };
+  }
   function doPaizao(D) {
-    const P = window.PLANTAO, c = D.cfg, g = {}, dia = P.ordenar(D.tarefas.filter((t) => t.data_programada === D.h));
+    const P = window.PLANTAO, c = D.cfg, g = {}, todas = P.ordenar(D.tarefas.filter((t) => t.data_programada === D.h)), blocos = todas.filter(agendada).map((t) => blocoDe(t, D)).sort((a, b) => a.h - b.h || a.hf - b.hf), dia = todas.filter((t) => !agendada(t));
     const naOrdem = dia.slice().sort((a, b) => (a.horario || '99').localeCompare(b.horario || '99') || (b.prioridade || 0) - (a.prioridade || 0) || (a.ordem || 0) - (b.ordem || 0));
     naOrdem.forEach((t) => { const k = GRUPO[t.tipo] || 'out', x = g[k] || (g[k] = { id: k, ts: [], p: 0, m: 0, feitos: 0 }); const est = P.pomEst(t, c) || GN.emPom(P.duracao(t, c, D.med)), fe = D.feitosPorTarefa.get(t.id) || 0, ok = t.status === 'concluida', r = ok ? 0 : Math.max(1, est - fe); x.ts.push(t); x.p += r; x.m += ok ? 0 : (t.modo_tempo === 'livre' && t.estimado_min > 0 ? t.estimado_min : r * c.focoMin); x.feitos += fe; });
-    return Object.keys(g).map((k) => g[k]);
+    return blocos.concat(Object.keys(g).map((k) => g[k]));
   }
   function doGestor() {
     const o = [], R = GN.revisoes(), D = GN.dec(), A = GN.apost(), md = GN.materiaDeHoje(), seg = 30;
@@ -163,9 +173,16 @@
     const R = GN.revisoes(), A = GN.apost().hoje, d = GN.dec();
     let ordem = L.map((x) => x.id);
     if (!comP) { const s = lerJ('GR_ORDEM_DIA_JSON', null) || PADRAO; ordem = PADRAO.slice().sort((a, b) => (s.indexOf(a) + 1 || 99) - (s.indexOf(b) + 1 || 99)).filter((k) => L.some((x) => x.id === k)); }
+    const temBloco = L.some((x) => x.h != null);
     L.forEach((x) => {
-      const ts = x.ts, ab = ts.filter((t) => t.status !== 'concluida'); x.ok = comP ? !ab.length : x.ok; x.n = NOMES[x.id]; x.ir = IR[x.id];
-      if (x.id === 'lei') {
+      x.g = x.g || x.id;
+      const ts = x.ts, ab = ts.filter((t) => t.status !== 'concluida'); x.ok = comP ? !ab.length : x.ok; x.n = NOMES[x.g]; x.ir = IR[x.g];
+      if (x.h != null) {
+        const t = ts[0], lt = t.leitura || {}, pg = lt.pagina_inicial != null ? 'páginas ' + lt.pagina_inicial + ' a ' + lt.pagina_final : t.quantidade && t.unidade ? GN.num(t.quantidade) + ' ' + t.unidade : '';
+        x.t = GN.limpo(t.titulo); x.s = [GN.limpo(t.materia_nome), pg].filter(Boolean).join(' · ') || x.n; x.hora = emHora(x.h) + ' às ' + emHora(x.hf);
+      } else if (temBloco && x.id !== 'dec') {
+        const t = ts.map((y) => GN.limpo(y.titulo).replace(/^(Folha em branco|Questões no TEC):\s*/i, '')); x.t = ts.length === 1 ? GN.limpo(ts[0].titulo) : x.n + ', ' + GN.pl(ts.length, 'atividade', 'atividades'); x.s = ts.length === 1 ? GN.limpo(ts[0].materia_nome) || x.n : frase(t);
+      } else if (x.id === 'lei') {
         const nomes = comP ? Array.from(new Set(ts.map((t) => GN.limpo(t.titulo)))) : A.map((y) => GN.limpo(y.nome)), pg = comP ? ab.reduce((a, t) => a + (/p[áa]gina/i.test(t.unidade || '') ? Number(t.quantidade || 0) : 0), 0) : A.reduce((a, y) => { const q = GN.metaHoje(y); return a + (q ? Math.max(0, q.q - q.l) : 0); }, 0);
         x.t = nomes.length === 1 ? nomes[0] : 'Leitura de ' + nomes.length + ' apostilas'; x.s = (nomes.length === 1 ? 'Leitura' : nomes.join(' · ')) + (pg ? ' · ' + GN.pl(pg, 'página', 'páginas') : '');
       } else if (x.id === 'que') { x.t = 'Bateria de questões'; x.s = R.pend.length ? 'TEC · ' + GN.pl(R.pend.length, 'tópico', 'tópicos') + ' · ' + GN.pl(R.qPend, 'questão', 'questões') : 'TEC · registrada'; }
@@ -175,12 +192,14 @@
       else { x.t = ts.length === 1 ? GN.limpo(ts[0].titulo) : 'Outras atividades'; x.s = ts.length === 1 ? 'Paizão' : frase(ts.map((t) => t.titulo)); }
     });
     const atras = D ? D.tarefas.filter((t) => t.data_programada && t.data_programada < D.h && t.status !== 'concluida').length : 0;
-    return { L, ordem, comP, atras, erro: !D && GN._pzErro };
+    /* resumo da agenda: o que tem horário e o que ainda não tem são contas separadas */
+    const bl = L.filter((x) => x.h != null), ab = bl.filter((x) => !x.ok), sh = L.filter((x) => x.h == null && !x.ok), ag = bl.length ? { p: ab.reduce((a, x) => a + x.p, 0), m: ab.reduce((a, x) => a + x.m, 0), n: bl.length, fim: Math.max(...bl.map((x) => x.hf)), semP: sh.reduce((a, x) => a + x.p, 0) } : null;
+    return { L, ordem, comP, atras, ag, erro: !D && GN._pzErro };
   });
   /* amanhã: previsão com o mesmo plano que vai para o Paizão */
   GN.amanha = () => M('am', () => {
     const am = (E() && E().amanhaYMD) || addDias(hoje(), 1), P = tentar(() => window.lumenFocoPlano && window.lumenFocoPlano(), null), it = ((P && P.itens) || []).filter((x) => x.data === am), o = [], c = GN.CFG(), med = (GN.mediaPag() || 150000) / 60000;
-    const poe = (id, t, s, p) => o.push({ id, n: NOMES[id], t, s, p, m: p * c.focoMin });
+    const poe = (id, t, s, p) => o.push({ id, g: id, n: NOMES[id], t, s, p, m: p * c.focoMin });
     const d = GN.dec(); if (d.total || deck().length) { const n = Math.min(d.lim >= 999 ? d.total : d.lim, deck().filter(GN.ehDec).length); if (n) poe('dec', 'Decoreba', 'Cartões · ' + GN.pl(n, 'cartão', 'cartões'), GN.emPom(n * 0.5)); }
     const le = it.filter((x) => x.tipo === 'leitura_pdf'); if (le.length) { const pg = le.reduce((a, x) => a + Number(x.paginas || 0), 0); poe('lei', le.length === 1 ? GN.limpo(le[0].nome) : 'Leitura de ' + le.length + ' apostilas', le.length === 1 && le[0].paginaInicial ? 'Páginas ' + le[0].paginaInicial + ' a ' + le[0].paginaFinal : GN.pl(pg, 'página', 'páginas'), GN.emPom(Math.max(1, pg * med))); }
     const q = GN.revisoes().amanha.length ? GN.revisoes().amanha.map((x) => ({ nome: x.t, q: x.q })) : it.filter((x) => x.tipo === 'questoes').map((x) => ({ nome: GN.limpo(x.nome), q: Number(x.questoes || 0) || 10 }));
@@ -189,7 +208,7 @@
   });
   /* nova ordem: grava nas tarefas do Paizão (e só na conta, quando não há tarefas lá) */
   GN.salvarOrdem = async (ordem) => {
-    const D = GN.dia(); GN.pref('GR_ORDEM_DIA_JSON', JSON.stringify(ordem));
+    const D = GN.dia(); GN.pref('GR_ORDEM_DIA_JSON', JSON.stringify(Array.from(new Set(ordem.map((k) => (D.L.find((x) => x.id === k) || {}).g || k)))));
     if (!D.comP) return 'gestor';
     const por = {}; D.L.forEach((x) => { por[x.id] = x.ts.filter((t) => t.status !== 'concluida'); });
     let fila = [];
@@ -202,8 +221,9 @@
       } else fila = fila.concat(por[k] || []);
     });
     const P = window.PLANTAO, d = P.dados(), c = d.cfg, min = (s) => { const [h, m] = String(s).split(':').map(Number); return h * 60 + (m || 0); }, txt = (m) => String(Math.floor(Math.min(1439, m) / 60)).padStart(2, '0') + ':' + String(Math.min(1439, m) % 60).padStart(2, '0');
-    const vagas = fila.filter((t) => t.horario).map((t) => min(t.horario)).sort((a, b) => a - b); let v = 0, livre = 0;
-    const muda = fila.map((t, i) => { const o = { ordem: -1000 + i }; if (t.horario) { const ini = Math.max(vagas[v++], livre); o.horario = txt(ini); livre = ini + P.duracao(t, c, d.med) + c.pausaCurtaMin; } return { t, o }; });
+    /* troca de ordem entre blocos com horário: começa na mesma hora e mantém os intervalos que estavam na agenda */
+    const antes = fila.filter(agendada).map((t) => ({ i: min(t.horario), f: min(t.horario) + P.duracao(t, c, d.med) })).sort((a, b) => a.i - b.i), folga = antes.map((x, i) => (!i ? 0 : x.i < antes[i - 1].f ? c.pausaCurtaMin : x.i - antes[i - 1].f)); let v = 0, cur = antes.length ? antes[0].i : 0;
+    const muda = fila.map((t, i) => { const o = { ordem: -1000 + i }; if (agendada(t)) { const ini = cur + folga[v++]; o.horario = txt(ini); cur = ini + P.duracao(t, c, d.med); } return { t, o }; });
     muda.forEach(({ t, o }) => Object.assign(t, o));
     const sb = cli(), em = new Date().toISOString(); if (!sb) throw new Error('sem conexão');
     const r = await Promise.all(muda.map(({ t, o }) => sb.from('exec_tarefas').update(Object.assign({ atualizado_em: em }, o)).eq('id', t.id).select('id')));
