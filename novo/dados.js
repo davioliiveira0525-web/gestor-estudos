@@ -95,17 +95,19 @@
         if (st.categoria === 'LEI_SECA') return;
         const pag = Number(st.paginas || 0); let lid = 0; for (let p = 0; p < N; p++) if (feita(st, p)) lid += cota(st, N, p);
         subs.push({ i, nome: GN.limpo(st.nome), pag, lid: Math.min(pag, lid) });
-        const t = n % 5 === 0 ? null : GN.topicoPorNome(st.nome, m.materia); if (t && !w.tops.some((x) => x.id === t.id)) w.tops.push(t);
+        const t = m.tipoSemana === 'REVISAO' ? null : GN.topicoPorNome(st.nome, st.materia || m.materia); if (t && !w.tops.some((x) => x.id === t.id)) w.tops.push(t);
       });
       const pag = subs.reduce((a, x) => a + x.pag, 0), lid = subs.reduce((a, x) => a + x.lid, 0), ok = m.status === 'Concluído', d = GN.dataParte(m, 0);
       w.metas.push({ id: m.id, m, n: m.numeroMeta, materia: m.materia, subs, t: subs.map((x) => x.nome).join(' + ') || GN.limpo(m.topico), pag, lid: ok ? pag : lid, ok, d, df: GN.dataParte(m, N - 1) });
       w.pag += pag; w.lid += ok ? pag : lid; if (!ok) w.ok = false; if (d && (!w.ini || d < w.ini)) w.ini = d;
     });
     Object.values(W).forEach((w) => {
-      w.metas.sort((a, b) => a.n - b.n); w.rev = w.n % 5 === 0;
+      w.metas.sort((a, b) => a.n - b.n); w.rev = w.metas.every((x) => x.m.tipoSemana === 'REVISAO');
       w.f = w.tops.reduce((a, t) => a + Number(t.resolvidasTotal || 0), 0); w.a = w.tops.reduce((a, t) => a + Number(t.acertosTotal || 0), 0); w.p = GN.pct(w.a, w.f);
       w.c = w.tops.reduce((a, t) => a + GN.cartoesDe(t.id).n, 0); w.d = w.tops.reduce((a, t) => a + GN.cartoesDe(t.id).dom, 0);
     });
+    /* semanas que cada revisão cobre: da anterior até ela */
+    let de = 1; Object.values(W).sort((a, b) => a.n - b.n).forEach((w) => { if (w.rev) { w.de = Math.min(de, w.n - 1); de = w.n + 1; } });
     return W;
   });
   GN.semanaAtual = () => M('sa', () => { const P = GN.plano(), s = P && (P.hoje || (P.hojeFeitas && P.hojeFeitas[0])); if (s) return Number(s.m.numeroSemana); const m = metas().find((x) => x.status !== 'Concluído'); return m ? Number(m.numeroSemana) : 1; });

@@ -12350,6 +12350,19 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
       };
     }
 
+    /* (29/12/2026) SEMANA DE REVISÃO: quem diz é o conteúdo da semana, não a conta "de 5 em 5".
+       A versão 2027 do curso revisa a cada 6 semanas, e as provas têm revisões próprias. */
+    function ehMetaRevisao_(materia) { return /^revis/i.test(String(materia || '').trim()); }
+    window.semanaEhRevisao = function (n) {
+      const ms = (CRON_METAS || []).filter((m) => Number(m.numeroSemana) === Number(n));
+      return ms.length ? ms.every((m) => m.tipoSemana === 'REVISAO') : Number(n) % 5 === 0;
+    };
+    /* próxima semana de revisão depois de n (ou a própria, com incluir = true); sem nenhuma adiante, devolve 50 */
+    window.proximaSemanaRevisao = function (n, incluir) {
+      for (let s = Number(n) + (incluir ? 0 : 1); s <= 50; s++) if (window.semanaEhRevisao(s)) return s;
+      return 50;
+    };
+
     function normalizarMetaCronograma_(r) {
       const totPartes = Math.max(1, Number(r.total_partes || 3));
       const concluidasBanco = Math.max(0, Number(r.parte_meta !== undefined ? r.parte_meta : (r.partes_concluidas || 0)));
@@ -12406,7 +12419,7 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
       return {
         id: String(r.id),
         numeroSemana: numSem,
-        tipoSemana: numSem % 5 === 0 ? 'REVISAO' : 'CONTEUDO',
+        tipoSemana: ehMetaRevisao_(r.materia) ? 'REVISAO' : 'CONTEUDO',
         numeroMeta: Number(r.numero_meta || 1),
         materia: String(r.materia || ''),
         topico: topicoStr,
@@ -12499,7 +12512,7 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
         return {
           id: `CRON_S${String(semana).padStart(2, '0')}_M${String(meta).padStart(2, '0')}`,
           numeroSemana: semana,
-          tipoSemana: semana % 5 === 0 ? 'REVISAO' : 'CONTEUDO',
+          tipoSemana: ehMetaRevisao_(materia) ? 'REVISAO' : 'CONTEUDO',
           numeroMeta: meta,
           materia,
           topico,
@@ -12556,7 +12569,10 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
           return;
         }
 
-        CRON_METAS = data.map(normalizarMetaCronograma_);
+        /* (29/12/2026) entrega recalculada (metas CRON27_…): as metas antigas que ela substituiu ficam fora,
+           mesmo que uma aba aberta com a versão anterior as grave de novo. */
+        const ini27 = data.filter((r) => /^CRON27_/.test(r.id)).reduce((a, r) => Math.min(a, Number(r.ordem_global)), Infinity);
+        CRON_METAS = data.filter((r) => /^CRON27_/.test(r.id) || !/^CRON_S\d/.test(r.id) || Number(r.ordem_global) < ini27).map(normalizarMetaCronograma_);
         window.CRON_DO_BANCO = true; /* (09/12) a partir daqui a memória é o seu cronograma real e pode ser gravada */
         window.CRON_CARREGADO_NUVEM = true;
         await recalcularDatasCronogramaDinamico(false);
@@ -12884,7 +12900,7 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
       document.getElementById('cronRegSemanaAtual').textContent = `Falta(m) ${metasRestSemana.length} meta(s)`;
       document.getElementById('cronRegSemanaAtualSub').textContent = `~${diasFimSemana}d • ${formatarDataBR(ultimaDaSemana.dataPrevista)}`;
 
-      const proxSemRevisao = Math.min(50, Math.ceil(semanaAtualNum / 5) * 5);
+      const proxSemRevisao = window.proximaSemanaRevisao(semanaAtualNum, true);
       const metasAteRevisao = pendentes.filter(m => m.numeroSemana < proxSemRevisao);
       const primeiraMetaRevisao = CRON_METAS.find(m => m.numeroSemana === proxSemRevisao);
       const dataIniRevisao = primeiraMetaRevisao ? primeiraMetaRevisao.dataPrevista : hojeYMD;
@@ -12961,7 +12977,7 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
         <option value="TODAS">Todas as 50 Semanas</option>
       `;
       for (let s = 1; s <= 50; s++) {
-        const isRev = s % 5 === 0;
+        const isRev = window.semanaEhRevisao(s);
         opts += `<option value="${s}">Semana ${String(s).padStart(2, '0')} ${isRev ? '(Revisão Geral)' : ''}</option>`;
       }
       sel.innerHTML = opts;
@@ -13020,7 +13036,7 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
         const concluidasSem = todasMetasSem.filter(x => x.status === 'Concluído').length;
         const pctSem = todasMetasSem.length > 0 ? Math.round((concluidasSem / todasMetasSem.length) * 100) : 0;
         const totalPagSemana = todasMetasSem.reduce((acc, x) => acc + (x.paginasTotal || 0), 0);
-        const isRevisao = numSem % 5 === 0;
+        const isRevisao = window.semanaEhRevisao(numSem);
         const ultimaMetaSem = todasMetasSem[todasMetasSem.length - 1];
         const dataFimSemana = ultimaMetaSem ? formatarDataBR(ultimaMetaSem.dataPrevista || ultimaMetaSem.dataConclusao) : '—';
 
@@ -13318,6 +13334,19 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
         const hojeYMD = ESTADO.hojeYMD;
         const amanhaYMD = ESTADO.amanhaYMD;
 
+        /* (29/12/2026) meta com mais de um PDF: cada PDF entra com o próprio nome (antes criava um tópico "A + B").
+           Partes "PT. 1 / PT. 2" ficam com o tópico unificado, que a trilha cria. */
+        const pdfs = (metaObj.subtopicos || []).filter(st => st.categoria !== 'LEI_SECA');
+        if (pdfs.length > 1 && !metaObj._pdfUnico) {
+          for (const st of pdfs) {
+            if (/\bpt\.?\s*\d+\s*$/i.test(st.nome)) continue;
+            await integrarMetaConcluidaNaFilaDeRevisoes_({ _pdfUnico: true, numeroSemana: metaObj.numeroSemana, materia: st.materia || metaObj.materia, topico: st.nome, leiSeca: metaObj.leiSeca });
+          }
+          metaObj.integradoRevisao = true;
+          await persistirMetaIndividualSupabase_(metaObj);
+          return;
+        }
+
         let matExistente = ESTADO.materias.find(
           x => x.nome.toLowerCase() === metaObj.materia.toLowerCase()
         );
@@ -13384,8 +13413,10 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
           });
         }
 
-        metaObj.integradoRevisao = true;
-        await persistirMetaIndividualSupabase_(metaObj);
+        if (!metaObj._pdfUnico) {
+          metaObj.integradoRevisao = true;
+          await persistirMetaIndividualSupabase_(metaObj);
+        }
 
         const novoEstado = await recalcularERetornarEstado_({ idTopicoRecemAtualizado: idTopicoAlvo });
         aplicarEstado(novoEstado);
@@ -13573,7 +13604,7 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
         metaAlvo = {
           id: gerarId_('CRON'),
           numeroSemana,
-          tipoSemana: numeroSemana % 5 === 0 ? 'REVISAO' : 'CONTEUDO',
+          tipoSemana: ehMetaRevisao_(materia) ? 'REVISAO' : 'CONTEUDO',
           numeroMeta,
           materia,
           topico,
@@ -15766,7 +15797,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
       const conc = todas.filter((x) => x.status === 'Concluído').length;
       const pct = todas.length ? Math.round((conc / todas.length) * 100) : 0;
       const totPag = todas.reduce((a, x) => a + (x.paginasTotal || 0), 0);
-      const rev = num % 5 === 0;
+      const rev = window.semanaEhRevisao(num);
       const ult = todas[todas.length - 1];
       const fim = ult ? fmtData(ult.dataPrevista || ult.dataConclusao) : '—';
       return '<div class="bg-slate-900 rounded-xl border ' + (num === semanaAtual ? 'border-indigo-500' : 'border-slate-800') + ' shadow-sm overflow-hidden">' +
@@ -16680,7 +16711,19 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
     });
     if (min == null) { aviso('Nenhuma leitura de teoria atrasada: o cronograma já está em dia.'); return 0; }
     const delta = diffDias(hoje, min);
-    abertos.forEach(({ m, p }) => { const pt = m.detalhesPartes[p]; pt.dataPlanejada = deDias(diasDe(pt.dataPlanejada) + delta); });
+    /* (29/12/2026) entrega com datas de prova: o atraso usa primeiro os dias livres e a revisão antes da prova
+       (dataFixa) não sai do lugar. Só anda o que precisa andar. */
+    const fixa = (m) => (m.subtopicos || []).some((st) => st.dataFixa);
+    let naRevisao = 0;
+    if ((CRON_METAS || []).some((m) => /^CRON27_/.test(m.id))) {
+      const reservadas = new Set(abertos.filter(({ m }) => fixa(m)).map(({ m, p }) => m.detalhesPartes[p].dataPlanejada));
+      let livre = diasDe(hoje);
+      abertos.filter(({ m }) => !fixa(m)).map((x, i) => Object.assign(x, { i, d: diasDe(x.m.detalhesPartes[x.p].dataPlanejada) })).sort((x, y) => x.d - y.d || x.i - y.i).forEach(({ m, p, d }) => {
+        const n = Math.max(d, livre);
+        if (n !== d) { m.detalhesPartes[p].dataPlanejada = deDias(n); if (reservadas.has(deDias(n))) naRevisao++; }
+        livre = n + 1;
+      });
+    } else abertos.forEach(({ m, p }) => { const pt = m.detalhesPartes[p]; pt.dataPlanejada = deDias(diasDe(pt.dataPlanejada) + delta); });
     const mudadas = garantirPlanoFixo();
     try {
       if (typeof supabaseClient !== 'undefined' && supabaseClient && mudadas.length) {
@@ -16689,7 +16732,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
     } catch (e) { /* mantém local */ }
     if (typeof renderizarDashboardCronograma === 'function') renderizarDashboardCronograma();
     if (typeof renderizarListaSemanasCronograma === 'function') renderizarListaSemanasCronograma();
-    aviso('Cronograma reorganizado: o que estava atrasado passou para hoje (' + delta + ' dia(s)) e as demais atividades abertas acompanharam.');
+    aviso('Cronograma reorganizado: o que estava atrasado passou para hoje (' + delta + ' dia(s)) e as demais atividades abertas acompanharam.' + (naRevisao ? ' Atenção: ' + naRevisao + ' leitura(s) caíram nos dias de revisão antes da prova. Escolha o que cortar.' : ''));
     return delta;
   }
   window.fcxReorganizarCronograma = async function () { await reorganizarCronograma(); renderizarEstatisticasMeta(); };
@@ -16908,12 +16951,19 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
   function trilhaAtual() {
     const t = (ciclo.trilha && ciclo.trilha.texto) ? parseTrilha(ciclo.trilha.texto) : TRILHA_PADRAO;
     const vistos = new Set();
+    /* (29/12/2026) entrega recalculada: das metas CRON27_… em diante, a trilha é o próprio cronograma */
+    const novas = [];
+    (typeof CRON_METAS !== 'undefined' && Array.isArray(CRON_METAS) ? CRON_METAS : []).forEach((m) => {
+      if (!/^CRON27_/.test(m.id) || m.tipoSemana === 'REVISAO') return;
+      (m.subtopicos || []).forEach((st) => { if (st.categoria !== 'LEI_SECA') novas.push({ sem: Number(m.numeroSemana), ordem: 1000 + novas.length, materiaRaw: st.materia || m.materia, topicoRaw: st.nome, nome: st.nome, idMeta: m.id }); });
+    });
+    const corte = novas.reduce((a, e) => Math.min(a, e.sem), Infinity);
     return t.dd.map(([sem, raw], ordem) => {
       /* erro de digitação da trilha do curso: Crimes Hediondos é a Lei 8.072/90 (evita criar tópico duplicado "8.702") */
       raw = String(raw || '').replace(/(HEDIONDOS\s*[-–]\s*LEI\s*)8\.?702/i, '$18.072');
       const { materiaRaw, topicoRaw } = dividirLinhaDD('DD - ' + raw);
       return { sem, ordem, materiaRaw, topicoRaw, nome: nomeBonito(topicoRaw) };
-    }).filter((e) => { const k = e.sem + '|' + nn(e.materiaRaw) + '|' + nn(e.topicoRaw); if (vistos.has(k)) return false; vistos.add(k); return true; });
+    }).filter((e) => e.sem < corte && !novas.some((x) => mesmaMateria(x.materiaRaw, e.materiaRaw) && pontuar(x.nome, e.nome) >= 3)).concat(novas).filter((e) => { const k = e.sem + '|' + nn(e.materiaRaw) + '|' + nn(e.topicoRaw); if (vistos.has(k)) return false; vistos.add(k); return true; });
   }
 
   const pausa = () => { ciclo.pausa = ciclo.pausa || {}; ['metas', 'topicos', 'materias'].forEach((k) => { ciclo.pausa[k] = ciclo.pausa[k] || {}; }); return ciclo.pausa; };
@@ -17005,6 +17055,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
     conteudo.forEach((m) => { m.__entradas = []; });
     /* 1) por nome (nomes repetidos entre matérias exigem a mesma matéria) */
     entradas.forEach((e) => {
+      if (e.idMeta) { const dona = conteudo.find((m) => m.id === e.idMeta); if (dona) dona.__entradas.push(e); return; }
       const igual = entradas.filter((o) => o.sem === e.sem && o !== e && pontuar(o.nome, e.nome) >= 3).length > 0;
       conteudo.filter((m) => Number(m.numeroSemana) === e.sem).forEach((m) => {
         if (!nomesDaMeta(m).some((c) => casa(c, e.nome))) return;
@@ -20581,7 +20632,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
               id: 'L|' + m.id + '|' + p + '|' + i,
               tipo: 'leitura_pdf',
               data: data,
-              materia: m.materia || '',
+              materia: st.materia || m.materia || '',
               meta: m.topico || '',
               semana: m.numeroSemana || null,
               numeroMeta: m.numeroMeta || null,
@@ -22287,8 +22338,8 @@ O banco recusa qualquer cartão fora deste padrão.`;
     const semanasConc = Array.from(new Set(todas.map((x) => x.numeroSemana))).filter((w) => todas.filter((x) => x.numeroSemana === w).every((x) => x.status === 'Concluído')).length;
     let lidas = 0; todas.forEach((mt) => (mt.subtopicos || []).forEach((st) => (st.partesStatus || []).forEach((ps, j) => { if (ps && ps.concluida) lidas += cota(st, mt.totalPartes, j); })));
     const ultimaData = (w) => { let d = ''; todas.filter((x) => x.numeroSemana === w).forEach((x) => (x.detalhesPartes || []).forEach((pt, j) => { const dd = dataParte(x, j); if (dd > d) d = dd; })); return d; };
-    const proxRev = Math.ceil(semanaAtual / 5) * 5 === semanaAtual ? semanaAtual + 5 : Math.ceil(semanaAtual / 5) * 5;
-    const ehRev = semanaAtual % 5 === 0;
+    const proxRev = window.proximaSemanaRevisao(semanaAtual);
+    const ehRev = window.semanaEhRevisao(semanaAtual);
     const mRef = m || todas.find((x) => x.status !== 'Concluído') || null;
     h += '<section class="l2-card" style="margin-bottom:14px;display:flex;flex-direction:column;gap:12px"><div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap"><h2 class="l2-h2" style="font-size:18px">Plano de 50 semanas</h2>' +
       '<span style="font-size:13px"><b>' + conc + '/' + tot + ' metas (' + (tot ? Math.round(conc * 100 / tot) : 0) + '%)</b> · semanas ' + semanasConc + '/50 · ' + num(lidas) + ' pág. lidas</span></div>' +
@@ -22302,8 +22353,8 @@ O banco recusa qualquer cartão fora deste padrão.`;
           else if (st !== 'ok' && ms.some((mt) => (mt.detalhesPartes || []).some((pt, j) => !parteFeita(mt, j) && dataParte(mt, j) && dataParte(mt, j) < hoje()))) st = 'atr';
           else if (st === 'fut' && ms.some((mt) => mt.status === 'Concluído' || (mt.detalhesPartes || []).some((pt, j) => parteFeita(mt, j)))) st = 'and';
           const fim = ultimaData(w);
-          const rot = 'Semana ' + String(w).padStart(2, '0') + (w % 5 === 0 ? ' (revisão)' : '') + ' · ' + (st === 'ok' ? 'concluída' : st === 'atual' ? 'em curso' : st === 'atr' ? 'com atraso' : st === 'and' ? 'em andamento' : 'a fazer') + (ms.length ? ' · ' + feitas + '/' + ms.length + ' metas' : '') + (fim ? ' · término ' + ddmm(fim) : '');
-          return '<button type="button" class="pl-sem ' + st + (w % 5 === 0 ? ' rev' : '') + '" data-semana="' + w + '" title="' + esc(rot) + '" aria-label="' + esc(rot) + '" style="animation-delay:' + (w * 8) + 'ms">' + String(w).padStart(2, '0') + '</button>';
+          const rot = 'Semana ' + String(w).padStart(2, '0') + (window.semanaEhRevisao(w) ? ' (revisão)' : '') + ' · ' + (st === 'ok' ? 'concluída' : st === 'atual' ? 'em curso' : st === 'atr' ? 'com atraso' : st === 'and' ? 'em andamento' : 'a fazer') + (ms.length ? ' · ' + feitas + '/' + ms.length + ' metas' : '') + (fim ? ' · término ' + ddmm(fim) : '');
+          return '<button type="button" class="pl-sem ' + st + (window.semanaEhRevisao(w) ? ' rev' : '') + '" data-semana="' + w + '" title="' + esc(rot) + '" aria-label="' + esc(rot) + '" style="animation-delay:' + (w * 8) + 'ms">' + String(w).padStart(2, '0') + '</button>';
         };
         const linha = (a, b, r) => '<div class="pl-trilha-linha"><span>' + r + '</span><div class="pl-trilha-grade">' + Array.from({ length: b - a + 1 }, (_, k) => cel(a + k)).join('') + '</div></div>';
         const semAnim = !!window.__plTrilha; window.__plTrilha = true;
@@ -22401,7 +22452,7 @@ O banco recusa qualquer cartão fora deste padrão.`;
       const ms = todas.filter((x) => x.numeroSemana === w).sort((a, b) => a.numeroMeta - b.numeroMeta);
       if (!ms.length) return '';
       const c = ms.filter((x) => x.status === 'Concluído').length, pag = ms.reduce((a, x) => a + Number(x.paginasTotal || 0), 0);
-      return '<div class="l2c-semana' + (w % 5 === 0 ? ' rev' : '') + (w === semanaAtual ? ' atual' : '') + '"><div class="l2c-semana-cab"><b style="font-size:14px">Semana ' + String(w).padStart(2, '0') + '</b>' + (w % 5 === 0 ? '<span class="l2-chip" style="background:#F5222D;color:#121725;font-size:11px;padding:2px 7px">REVISÃO</span>' : '') + (w === semanaAtual ? '<span class="l2-chip" style="background:var(--lu-txt);color:var(--lu-sup);font-size:11px;padding:2px 7px">EM CURSO</span>' : '') +
+      return '<div class="l2c-semana' + (window.semanaEhRevisao(w) ? ' rev' : '') + (w === semanaAtual ? ' atual' : '') + '"><div class="l2c-semana-cab"><b style="font-size:14px">Semana ' + String(w).padStart(2, '0') + '</b>' + (window.semanaEhRevisao(w) ? '<span class="l2-chip" style="background:#F5222D;color:#121725;font-size:11px;padding:2px 7px">REVISÃO</span>' : '') + (w === semanaAtual ? '<span class="l2-chip" style="background:var(--lu-txt);color:var(--lu-sup);font-size:11px;padding:2px 7px">EM CURSO</span>' : '') +
         '<span class="l2-sub" style="flex:1">' + c + '/' + ms.length + ' metas (' + Math.round(c * 100 / ms.length) + '%) · ' + num(pag) + ' páginas</span><span style="font-size:12px;color:var(--lu-txt2)">término: <b style="color:var(--lu-txt)">' + ddmm(ultimaData(w)) + '</b></span></div>' +
         ms.map((mt) => '<div class="l2c-meta l2-item-mat" style="--mc:' + window.L2Cor(mt.materia) + '"><span style="width:62px;font-weight:700;color:var(--lu-txt2)">META ' + esc(mt.numeroMeta) + '</span><span style="flex:1;min-width:0;font-weight:700;color:var(--lu-txt)">' + esc(mt.topico || '') + '</span><span class="l2-matnome" style="width:200px;font-size:12px;color:var(--lu-txt2)">' + esc(mt.materia) + '</span>' + selo(mt) +
           '<button type="button" class="l2-btn l2-btn-sm" style="height:30px;border:0;background:transparent;color:var(--lu-acento-txt)" data-editar="' + esc(mt.id) + '">Editar</button></div>').join('') + '</div>';
@@ -27883,8 +27934,8 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
 <!-- VISUAL NOVO (28/12/2026): menu no topo e uma tela por aba, com os mesmos dados; as telas completas continuam em "Mais" -->
 <link rel="stylesheet" href="/novo/gestor.css?v=20261229b">
 <script src="novo/preact.js?v=20261228b" defer></script>
-<script src="novo/dados.js?v=20261229" defer></script>
-<script src="novo/telas.js?v=20261229b" defer></script>
+<script src="novo/dados.js?v=20261229c" defer></script>
+<script src="novo/telas.js?v=20261229c" defer></script>
 <script src="novo/leitura.js?v=20261229b" defer></script>
 <script src="novo/cartoes.js?v=20261228b" defer></script>
 <script src="novo/folha.js?v=20261228b" defer></script>
