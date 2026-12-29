@@ -111,7 +111,7 @@
     return W;
   });
   GN.semanaAtual = () => M('sa', () => { const P = GN.plano(), s = P && (P.hoje || (P.hojeFeitas && P.hojeFeitas[0])); if (s) return Number(s.m.numeroSemana); const m = metas().find((x) => x.status !== 'Concluído'); return m ? Number(m.numeroSemana) : 1; });
-  GN.atrasos = () => { const P = GN.plano(); return P && P.pendencias ? P.pendencias.filter((x) => !x.st || x.st.categoria !== 'LEI_SECA').length : 0; };
+  GN.atrasos = () => { const P = GN.plano(); return P && P.pendencias ? P.pendencias.filter((x) => !x.st || (x.st.categoria !== 'LEI_SECA' && !x.st.dataFixa)).length : 0; };
 
   /* ---------------- apostilas ---------------- */
   GN.apost = () => M('ap', () => {

@@ -243,7 +243,7 @@
     const lista = L.filter((m) => S.matFiltro === 'todas' || m.estado === S.matFiltro);
     let h = cab('Matérias') + chips([['todas', 'Todas', cont.todas], ['ok', 'Concluídas', cont.ok], ['nao', 'A iniciar', cont.nao]], S.matFiltro, 'data-matf');
     h += '<div class="gc-lista">' + (lista.length ? lista.map((m) => {
-      const lado = m.hoje ? '<span class="gc-eb gc-r">● Leitura hoje</span>' : m.estado === 'ok' ? '<span class="gc-sub">concluída</span>' : m.estado === 'nao' ? '<span class="gc-sub">semana ' + esc(m.proxSemana || '') + '</span>' : ico('seta', 18, 2);
+      const lado = m.hoje ? '<span class="gc-eb gc-r">● Leitura hoje</span>' : m.estado === 'ok' ? '<span class="gc-sub">concluída</span>' : m.estado === 'nao' ? '<span class="gc-sub">' + esc((window.rotuloSemana ? window.rotuloSemana(m.proxSemana) : 'Semana ' + m.proxSemana).toLowerCase()) + '</span>' : ico('seta', 18, 2);
       const info = m.concl + ' de ' + plural(m.tops.length, 'tópico', 'tópicos') + ' · PDFs ' + pct(m.lidas, m.pag) + '%' + (m.acerto != null ? ' · Questões <b class="' + cor(m.acerto) + '">' + m.acerto + '%</b>' : '');
       return '<button type="button" class="gc-cd gc-mat' + (m.hoje ? ' hoje' : '') + '" data-mat="' + esc(m.nome) + '"><div class="gc-lin"><b>' + esc(m.nome) + '</b>' + lado + '</div><div class="gc-sub">' + info + '</div>' + barra(pct(m.lidas, m.pag)) + '</button>';
     }).join('') : vazio(metas().length ? 'Nenhuma matéria neste filtro.' : 'Carregando o cronograma…')) + '</div>';
@@ -264,7 +264,7 @@
       let sub;
       if (t.hoje) sub = '<b class="gc-r">Lendo hoje</b> · ' + num(Math.min(t.lidas, t.pag)) + ' de ' + num(t.pag) + ' págs.';
       else if (t.concl || t.parcial) sub = 'PDF ' + num(Math.min(t.lidas, t.pag)) + '/' + num(t.pag) + (T ? ' · ' + num(T.resolvidasTotal || 0) + ' questões' + (q != null ? ' <b class="' + cor(q) + '">' + q + '%</b>' : '') : '') + (nc ? ' · ' + nc + ' cartões' : '');
-      else sub = 'Semana ' + esc(t.semana) + ' · ' + num(t.pag) + ' págs.';
+      else sub = esc((window.rotuloSemana ? window.rotuloSemana(t.semana) : 'Semana ' + t.semana)) + ' · ' + num(t.pag) + ' págs.';
       return '<button type="button" class="gc-cd gc-tp' + (t.hoje ? ' hoje' : '') + (!t.concl && !t.parcial && !t.hoje ? ' apagado' : '') + '" data-top="' + k + '">' + st(t.concl ? 'ok' : t.hoje ? 'hj' : t.parcial ? 'pa' : '') +
         '<div class="gc-tp-txt"><b>' + esc(t.nome) + '</b><div class="gc-sub">' + sub + '</div></div></button>';
     }).join('') + '</div>';
@@ -275,7 +275,7 @@
     const t = m && m.tops.find((x) => norm(x.nome) === norm(v.nome));
     if (!t) return cabPainel(v.volta || 'Voltar', v.nome) + vazio('Tópico não encontrado no cronograma.');
     const T = t.top;
-    let h = cabPainel(v.volta || m.nome, t.nome, esc(m.nome) + ' · Semana ' + esc(t.semana) + ' · Meta ' + esc(t.meta));
+    let h = cabPainel(v.volta || m.nome, t.nome, esc(m.nome) + ' · ' + esc((window.rotuloSemana ? window.rotuloSemana(t.semana) : 'Semana ' + t.semana)));
     /* Leitura */
     const lh = leiturasHoje().find((l) => norm(l.nome) === norm(t.nome));
     const aps = tentar(() => window.APOST._apostilas(), []) || [];

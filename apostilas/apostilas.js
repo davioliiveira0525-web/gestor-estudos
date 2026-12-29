@@ -754,7 +754,7 @@ html.dark .ap-status.ok { background: #EEF1F7; color: #121725; }
     const add = (cat, id, titulo, det, acoes) => { const st = C.pend[id]; if (st && (st.st === 'ignorado' || st.st === 'resolvido')) return; out.push({ cat, id, titulo, det, acoes }); };
     if (C.analiseEm) {
       const sa = semanaAtual();
-      A.filter((ap) => !ap.lei && !ap.revisao && ap.semana && ap.semana <= sa + 1 && !vinculoDe(ap)).forEach((ap) => add('falta', 'falta:' + ap.chave, ap.nome, ap.materia + ' · Semana ' + String(ap.semana).padStart(2, '0') + ' · nenhum PDF encontrado', [['vincular', ap.chave, 'Vincular PDF']]));
+      A.filter((ap) => !ap.lei && !ap.revisao && ap.semana && ap.semana <= sa + 1 && !vinculoDe(ap)).forEach((ap) => add('falta', 'falta:' + ap.chave, ap.nome, ap.materia + ' · ' + (window.rotuloSemana ? window.rotuloSemana(ap.semana) : 'Semana ' + ap.semana) + ' · nenhum PDF encontrado', [['vincular', ap.chave, 'Vincular PDF']]));
       arqs.filter((e) => !e.ap && e.tipo !== 'l' && e.tipo !== 'r' && /^(pdf|docx?|xlsx?|csv|pptx?)$/.test(e.ext || '')).forEach((e) => add('nid', 'nid:' + fidDe(e.c), e.n, e.c.slice(0, -1).join(' › ') || 'raiz da pasta', [['atribuir', fidDe(e.c)], ['abrir', fidDe(e.c), 'Abrir']]));
       arqs.forEach((e) => { const d = destinoSugerido(e); if (d) add('reorg', 'reorg:' + fidDe(e.c), e.n, e.c.slice(0, -1).join(' › ') + ' → ' + d.slice(0, -1).join(' › '), [['organizar', fidDe(e.c), 'Organizar'], ['abrir', fidDe(e.c), 'Abrir']]); });
       Object.keys(C.alterados || {}).forEach((fid) => { const a = C.alterados[fid], e = C.arquivos[fid]; if (!e) return; add('alt', 'alt:' + fid + ':' + a.m, e.n, 'Atualizado em ' + dataHora(a.m) + (a.pgAntes && e.pg && a.pgAntes !== e.pg ? ' · páginas: ' + a.pgAntes + ' → ' + e.pg : '') + ' · progresso de leitura mantido', [['ok', 'alt:' + fid + ':' + a.m, 'Conferido'], ['abrir', fid, 'Abrir']]); });
@@ -1256,7 +1256,7 @@ html.dark .ap-status.ok { background: #EEF1F7; color: #121725; }
     h += '<div class="ap-rol"><table class="ap-tab" style="min-width:1040px"><thead><tr><th class="esq">Apostila</th><th>Progresso</th><th>Conclusão</th><th>Pág. atual</th><th>Restantes</th><th>Tempo total</th><th>Média</th><th>Previsão</th><th>Status</th><th></th></tr></thead><tbody>';
     let sem = -1;
     linhas.forEach(({ ap, v, pr }) => {
-      if (ap.semana !== sem) { sem = ap.semana; h += '<tr class="ap-grupo"><td colspan="10">Semana ' + String(sem).padStart(2, '0') + '</td></tr>'; }
+      if (ap.semana !== sem) { sem = ap.semana; h += '<tr class="ap-grupo"><td colspan="10">' + esc((window.rotuloSemana ? window.rotuloSemana(sem) : 'Semana ' + sem)) + '</td></tr>'; }
       if (!v) { h += '<tr><td class="esq ap-nome"><b>' + esc(ap.nome) + '</b><small>' + esc(ap.materia) + (ap.paginasPlan ? ' · ' + ap.paginasPlan + ' págs. no cronograma' : '') + '</small></td><td colspan="7" style="color:var(--lu-txt3)">PDF não encontrado na pasta</td><td><span class="ap-status sem">Sem PDF</span></td><td><button type="button" class="ap-btn sm" data-ap-vincular="' + esc(ap.chave) + '">Vincular</button></td></tr>'; return; }
       const aberto = !!ABERTO[ap.chave];
       h += '<tr><td class="esq ap-nome"><b>' + esc(ap.nome) + '</b><small>' + esc(ap.materia) + ' · ' + esc(v.nome || '') + '</small></td>' +

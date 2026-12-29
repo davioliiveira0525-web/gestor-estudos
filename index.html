@@ -16705,7 +16705,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
         if (!pend.length) return;
         abertos.push({ m, p });
         /* (09/12) só a TEORIA atrasada puxa o cronograma; lei seca pendente (sem páginas) não desloca as leituras */
-        const teoria = pend.some(({ st }) => st.categoria !== 'LEI_SECA');
+        const teoria = pend.some(({ st }) => st.categoria !== 'LEI_SECA' && !st.dataFixa);
         if (teoria && pt.dataPlanejada < hoje && (min == null || pt.dataPlanejada < min)) min = pt.dataPlanejada;
       });
     });
@@ -20634,8 +20634,9 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
               data: data,
               materia: st.materia || m.materia || '',
               meta: m.topico || '',
-              semana: m.numeroSemana || null,
-              numeroMeta: m.numeroMeta || null,
+              /* (29/12/2026) durante as provas o Paizão não mostra número de semana nem de meta: vale o calendário */
+              semana: /^CRON27_/.test(m.id) ? null : m.numeroSemana || null,
+              numeroMeta: /^CRON27_/.test(m.id) ? null : m.numeroMeta || null,
               parte: p + 1, totalPartes: n,
               nome: st.nome || m.topico || '',
               paginas: q,
@@ -27911,7 +27912,7 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
 <script src="leitor/leitor.js?v=20261229" defer></script>
 <!-- APOSTILAS (07/12/2026): central de apostilas, leitura com retomada automática, tempo de leitura,
      pendências de materiais e análise contínua da pasta Dedicação Delta — módulo em apostilas/apostilas.js -->
-<script src="apostilas/apostilas.js?v=20261229b" defer></script>
+<script src="apostilas/apostilas.js?v=20261229d" defer></script>
 <!-- FOLHA EM BRANCO + BIZUÁRIO EM PONTOS (08/12/2026): módulo em folha/folha.js (tabelas folhas e bizuario_pontos) -->
 <script src="folha/rascunhos.js?v=20261222" defer></script>
 <script src="folha/folha.js?v=20261229" defer></script>
@@ -27925,17 +27926,19 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
 <script src="cartoes/limite.js?v=20261222c" defer></script>
 <script src="cartoes/decoreba-tela.js?v=20261229" defer></script>
 <!-- CELULAR NOVO (11/12/2026): abas Matérias · Questões · PDFs · Revisões · Cartões, cada uma com painel próprio; só no celular -->
-<script src="celular/celular.js?v=20261229" defer></script>
+<script src="celular/celular.js?v=20261229d" defer></script>
 <!-- luz do giroflex, menu deslizante e fundo -->
 <link rel="stylesheet" href="/plantao/giroflex.css?v=20261222">
 <script src="plantao/giroflex.js?v=20261222b" defer></script>
 <!-- presença, tempo de uso e painel de usuários -->
 <script src="conta/usuarios.js?v=20261222" defer></script>
 <!-- VISUAL NOVO (28/12/2026): menu no topo e uma tela por aba, com os mesmos dados; as telas completas continuam em "Mais" -->
-<link rel="stylesheet" href="/novo/gestor.css?v=20261229b">
+<link rel="stylesheet" href="/novo/gestor.css?v=20261229d">
 <script src="novo/preact.js?v=20261228b" defer></script>
-<script src="novo/dados.js?v=20261229c" defer></script>
-<script src="novo/telas.js?v=20261229c" defer></script>
+<script src="novo/dados.js?v=20261229d" defer></script>
+<script src="novo/telas.js?v=20261229d" defer></script>
+<!-- CALENDÁRIO DAS PROVAS (29/12/2026): semanas reais com cada dia, revisões e dia da prova -->
+<script src="novo/provas.js?v=20261229" defer></script>
 <script src="novo/leitura.js?v=20261229b" defer></script>
 <script src="novo/cartoes.js?v=20261228b" defer></script>
 <script src="novo/folha.js?v=20261228b" defer></script>
