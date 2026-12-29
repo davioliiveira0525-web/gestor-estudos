@@ -1053,3 +1053,24 @@ html.gn-on:not(.dark) .l2s-relogio .ses{background:var(--gn-azul)!important}
 #gn .gn.cel .com-hora .hr b+small{white-space:nowrap}
 #gn .gn.cel .com-hora .txt b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 #gn .gn.cel .com-hora .dur{min-width:0;font-size:14px;padding-right:0}
+/* ---------- 7) pomodoros da leitura (29/12/2026) ---------- */
+.gn .dl{margin-top:18px;background:var(--pain);border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;gap:10px}
+.gn .dl .lh{gap:10px 16px}
+.gn .dl .pas b{min-width:112px}
+.gn .dl-l{list-style:none;margin:0;padding:0}
+.gn .dl-l li{display:grid;grid-template-columns:24px 134px 82px minmax(0,1fr);align-items:center;gap:12px;min-height:60px;border-top:1px solid var(--linha)}
+.gn .dl-l .n{color:var(--sub)}
+.gn .dl-l input{height:44px;padding:0 9px;font-size:17px}
+.gn .dl-l .ate{color:var(--sub);white-space:nowrap}
+.gn .dl-l .pgs{text-align:right;line-height:1.25}
+.gn .dl-l .pgs b{display:block;font-weight:600}
+.gn .dl-l .pgs small{font-size:14px;color:var(--sub)}
+.gn .dl-l .ok{min-height:44px;color:var(--sub)}
+.gn .dl-l .hf{padding-left:11px}
+#gn .dl-l .er input{border-color:var(--ruim)!important}
+.gn .dl .bts{margin-top:2px;align-items:center}.gn .dl .bts:empty,.gn .dl .sinc:empty{display:none}
+.gn .dl .pri{align-self:auto;margin:0}
+.gn .dl-pdf{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid var(--linha)}
+.gn .dl-pdf p{flex:1 1 200px}
+@media (min-width:761px) and (max-width:1330px){.gn .dl{padding:16px}.gn .dl-l li{grid-template-columns:24px 132px minmax(0,1fr);gap:2px 10px;padding:8px 0}.gn .dl-l .n,.gn .dl-l input,.gn .dl-l .hf{grid-row:1/3}.gn .dl-l .pgs{text-align:left;grid-column:3;grid-row:1}.gn .dl-l .pgs small{display:none}.gn .dl-l .ate{grid-column:3;grid-row:2;font-size:14px}}
+.gn.cel .dl{padding:16px 14px}.gn.cel .dl-l li{grid-template-columns:24px 132px minmax(0,1fr);gap:2px 10px;padding:8px 0}.gn.cel .dl-l .n,.gn.cel .dl-l input,.gn.cel .dl-l .hf{grid-row:1/3}.gn.cel .dl-l .pgs{text-align:left;grid-column:3;grid-row:1}.gn.cel .dl-l .pgs small{display:none}.gn.cel .dl-l .ate{grid-column:3;grid-row:2;font-size:14px}

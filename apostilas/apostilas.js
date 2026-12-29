@@ -659,7 +659,11 @@ html.dark .ap-status.ok { background: #EEF1F7; color: #121725; }
       const pr = prog(v.docId, pagsReserva(it.ap, v));
       const alvo = mapear(it.faixa.ate, Number(it.st.paginas || 0), pr.total);
       const k = it.m.id + '|' + it.p + '|' + it.i;
-      if (pr.max >= alvo && !C.auto[k]) {
+      /* (29/12) leitura reaberta por você: só conclui sozinha de novo se você LER até a meta depois de reabrir
+         (abrir o PDF por um instante, com a página antiga guardada, não conta) */
+      const re = it.feita || typeof window.lumenGestoCel !== 'function' ? 0 : Date.parse(window.lumenGestoCel(it.st, it.p, 'PARTE_REABERTA') || '') || 0;
+      const leu = re ? pr.sessoes.some((h) => Number(h.fim || 0) > re && Number(h.pFim || 0) >= alvo && (Number(h.pFim || 0) > Number(h.pIni || 0) || Number(h.ms || 0) >= 60000)) : pr.max >= alvo;
+      if (leu && (!C.auto[k] || Number(C.auto[k].em || 0) < re)) {
         C.auto[k] = { em: agora() }; marcou++;
         await tentar(() => window.alternarConclusaoCelulaCron && window.alternarConclusaoCelulaCron(it.m.id, it.p, it.i, true));
       }
@@ -1454,12 +1458,19 @@ html.dark .ap-status.ok { background: #EEF1F7; color: #121725; }
     /* (11/12/2026) usados pelo celular novo (celular/celular.js): mesmas contas do PC */
     _reserva: (ap, v) => pagsReserva(ap, v),
     _atualizar: () => atualizarDocs(false),
+    /* (29/12/2026) o PDF tem outro número de páginas: usa o do PDF quando você manda. Partes já feitas ficam; as pendentes dividem o resto */
+    _paginasPdf: (h) => { const v = vinculoDe(h && (apPorChave(h.chave) || { chave: h.chave })), n = v ? Number((DOCS[v.docId] || {}).paginas || 0) : 0; return n && n !== Number(h.st.paginas || 0) ? n : 0; },
+    _usarPaginasPdf: async (h) => {
+      const v = vinculoDe(apPorChave(h.chave) || { chave: h.chave }), doc = v && DOCS[v.docId], n = Number((doc && doc.paginas) || 0); if (!n) return false;
+      const cotas = novaDivisao(h.m, h.st, n, doc); if (!cotas) return false;
+      return window.lumenSalvarPaginasMeta(h.m.id, [{ i: (h.m.subtopicos || []).indexOf(h.st), total: n, cotas }]);
+    },
     _hoje: () => leiturasDeHoje().filter((it) => it.st.categoria !== 'LEI_SECA').map((it) => {
       const v = vinculoDe(it.ap);
       const pr = v ? prog(v.docId, pagsReserva(it.ap, v)) : null;
       const x = pr ? tentar(() => numerosHoje(it.st, it.faixa && it.faixa.de, it.faixa && it.faixa.ate, pr)) : null;
       if (x && it.feita && x.sit.cl !== 'ok') x.sit = { cl: 'ok', txt: 'Leitura de hoje concluída' };
-      return { chave: it.ap.chave, nome: it.ap.nome, materia: it.ap.materia, m: it.m, p: it.p, st: it.st, faixa: it.faixa, feita: it.feita, vinculado: !!v, pr, x };
+      return { chave: it.ap.chave, nome: it.ap.nome, materia: it.ap.materia, m: it.m, p: it.p, i: it.i, st: it.st, faixa: it.faixa, feita: it.feita, vinculado: !!v, pr, x };
     })
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();

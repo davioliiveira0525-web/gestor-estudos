@@ -20593,7 +20593,10 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
               paginasPdf: Number(st.paginas || 0) || null,
               tempo: m.sumulas || m.detalhesSumulas || '',
               concluida: !!cel.concluida,
-              dataConclusao: cel.data || ''
+              dataConclusao: cel.data || '',
+              /* (29/12/2026) instante da última conclusão e da última reabertura: com o Paizão, vale o último gesto */
+              concluidaEm: cel.concluida ? gestoCel(st, p, 'PARTE_CONCLUIDA') || null : null,
+              reabertaEm: cel.concluida ? null : gestoCel(st, p, 'PARTE_REABERTA') || null
             });
           });
         });
@@ -20634,9 +20637,46 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
     return { versao: 2, geradoEm: new Date().toISOString(), hoje: hoje, ate: ate, materias: materias, itens: itens };
   }
 
+  /* último instante (ISO) em que a parte p desta apostila foi concluída ou reaberta aqui */
+  function gestoCel(st, p, acao) {
+    var u = ''; (st.historicoConclusao || []).forEach(function (h) { if (h && h.acao === acao && Number(h.parte) === p + 1 && h.em && h.em > u) u = h.em; });
+    return u;
+  }
+  window.lumenGestoCel = gestoCel;
+
+  /* (29/12/2026, pedido do Cruz) REABRIR NO PAIZÃO VALE AQUI. Uma leitura reaberta no Paizão depois de concluída no
+     Gestor volta a ficar pendente no cronograma, sozinha. Mnemônico "último gesto": entre concluir e reabrir, vale o
+     mais recente. Roda antes de publicar o plano, para o Paizão nunca receber uma conclusão que você já desfez. */
+  var reabrindo = null;
+  function trazerReabertas() {
+    if (reabrindo) return reabrindo;
+    reabrindo = (async function () {
+      if (window.CRON_DO_BANCO !== true || typeof window.alternarConclusaoCelulaCron !== 'function') return 0;
+      var r = await supabaseClient.from('exec_tarefas').select('origem_id,status,historico').like('origem_id', 'L|%').eq('excluida', false).neq('status', 'concluida').limit(300);
+      if (r.error || !r.data) return 0;
+      var n = 0;
+      for (var k = 0; k < r.data.length; k++) {
+        var t = r.data[k], em = '', hs = t.historico || [];
+        for (var j = hs.length - 1; j >= 0; j--) { if (hs[j].tipo === 'reaberta') { em = hs[j].em || ''; break; } if (hs[j].tipo === 'concluida' || hs[j].tipo === 'executada') break; }
+        var x = /^L\|(.+)\|(\d+)\|(\d+)$/.exec(t.origem_id || '');
+        if (!em || !x) continue;
+        var m = CRON_METAS.find(function (y) { return y.id === x[1]; }), p = Number(x[2]), i = Number(x[3]), st = m && (m.subtopicos || [])[i], cel = st && (st.partesStatus || [])[p];
+        if (!cel || !cel.concluida) continue;
+        var feita = gestoCel(st, p, 'PARTE_CONCLUIDA') || (cel.data ? cel.data + 'T00:00:00' : '');
+        if (feita && Date.parse(em) <= Date.parse(feita)) continue;
+        await window.alternarConclusaoCelulaCron(m.id, p, i, false); n++;
+      }
+      return n;
+    })().catch(function (e) { console.warn('[Paizão] leitura reaberta não conferida', e); return 0; }).finally(function () { reabrindo = null; });
+    return reabrindo;
+  }
+  window.addEventListener('paizao-dados', function () { trazerReabertas().then(function (n) { if (n) publicar(true); }); });
+
+  var primeira = true;
   async function publicar(forcar) {
     try {
       if (typeof supabaseClient === 'undefined' || !supabaseClient) return;
+      if (primeira && window.CRON_DO_BANCO === true) { await trazerReabertas(); primeira = false; }
       var plano = montarPlano();
       if (!plano) return;
       var ass = JSON.stringify([plano.hoje, plano.itens]);
@@ -27820,7 +27860,7 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
 <script src="leitor/leitor.js?v=20261229" defer></script>
 <!-- APOSTILAS (07/12/2026): central de apostilas, leitura com retomada automática, tempo de leitura,
      pendências de materiais e análise contínua da pasta Dedicação Delta — módulo em apostilas/apostilas.js -->
-<script src="apostilas/apostilas.js?v=20261229" defer></script>
+<script src="apostilas/apostilas.js?v=20261229b" defer></script>
 <!-- FOLHA EM BRANCO + BIZUÁRIO EM PONTOS (08/12/2026): módulo em folha/folha.js (tabelas folhas e bizuario_pontos) -->
 <script src="folha/rascunhos.js?v=20261222" defer></script>
 <script src="folha/folha.js?v=20261229" defer></script>
@@ -27841,10 +27881,11 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
 <!-- presença, tempo de uso e painel de usuários -->
 <script src="conta/usuarios.js?v=20261222" defer></script>
 <!-- VISUAL NOVO (28/12/2026): menu no topo e uma tela por aba, com os mesmos dados; as telas completas continuam em "Mais" -->
-<link rel="stylesheet" href="/novo/gestor.css?v=20261228b">
+<link rel="stylesheet" href="/novo/gestor.css?v=20261229b">
 <script src="novo/preact.js?v=20261228b" defer></script>
 <script src="novo/dados.js?v=20261229" defer></script>
-<script src="novo/telas.js?v=20261228b" defer></script>
+<script src="novo/telas.js?v=20261229b" defer></script>
+<script src="novo/leitura.js?v=20261229b" defer></script>
 <script src="novo/cartoes.js?v=20261228b" defer></script>
 <script src="novo/folha.js?v=20261228b" defer></script>
 </body>
