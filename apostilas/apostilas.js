@@ -22,7 +22,7 @@
   const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   const agora = () => Date.now();
   const ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-  const hojeCal = () => ymd(new Date()); /* o leitor grava o tempo pelo dia do calendário */
+  const hojeCal = () => ymd(DIA_ESTUDO.agora()); /* o leitor grava o tempo pelo mesmo dia de estudo (vira às 3h) */
   const tentar = (fn) => { try { return fn(); } catch (e) { console.warn('[Apostilas]', e); return undefined; } };
   const cli = () => { try { return typeof supabaseClient !== 'undefined' ? supabaseClient : null; } catch (e) { return null; } };
   const metas = () => { try { return typeof CRON_METAS !== 'undefined' ? (CRON_METAS || []) : []; } catch (e) { return []; } };
@@ -619,7 +619,7 @@ html.dark .ap-status.ok { background: #EEF1F7; color: #121725; }
   const pagsReserva = (ap, v) => (v && v.f && v.f.pg) || (ap && ap.paginasPlan) || 0;
   const classeStatus = (s) => (s === 'Concluída' ? 'ok' : s === 'Em andamento' ? 'and' : '');
   function paginasHoje(d) {
-    const dia = hojeCal(); const ss = ((d && d.historico) || []).filter((h) => h && ymd(new Date(h.ini)) === dia);
+    const dia = hojeCal(); const ss = ((d && d.historico) || []).filter((h) => h && ymd(DIA_ESTUDO.agora(h.ini)) === dia);
     if (!ss.length) return 0;
     const ini = Math.min(...ss.map((h) => Number(h.pIni || 0))), fim = Math.max(...ss.map((h) => Number(h.pFim || 0)));
     return Math.max(0, fim - ini);
@@ -870,12 +870,12 @@ html.dark .ap-status.ok { background: #EEF1F7; color: #121725; }
       try {
         const h = hojeCal();
         const [rt, rc, rs] = await Promise.all([
-          c.from('exec_tarefas').select('id,titulo,horario,pomodoros_est,estimado_min,leitura,status,dividida,parte_de,modo_tempo,tipo').eq('excluida', false).eq('data_programada', h).in('tipo', ['leitura_pdf', 'revisao']).limit(200),
+          c.from('exec_tarefas').select('id,titulo,horario,pomodoros_est,estimado_min,leitura,status,dividida,parte_de,modo_tempo,tipo,data_programada,na_bandeja').eq('excluida', false).or('data_programada.eq.' + h + ',and(data_programada.eq.' + DIA_ESTUDO.amanha(h) + ',horario.lt."03:00")').in('tipo', ['leitura_pdf', 'revisao']).limit(200),
           c.from('exec_config').select('dados').maybeSingle(),
           /* (09/12) pomodoros JÁ FEITOS hoje (o "mais um pomodoro" do Paizão soma aqui) */
           c.from('exec_sessoes').select('tarefa_id,inicio,fim,concluida').eq('data', h).eq('fase', 'foco').eq('excluida', false).limit(500)
         ]);
-        if (!rt.error) PZ.tarefas = rt.data || [];
+        if (!rt.error) PZ.tarefas = (rt.data || []).map((t) => DIA_ESTUDO.bloco(t, h)).filter((t) => t.data_programada === h);
         if (rc && !rc.error && rc.data && rc.data.dados) PZ.cfg = Object.assign({ focoMin: 25, pausaCurtaMin: 5 }, rc.data.dados);
         if (rs && !rs.error) PZ.sessoes = (rs.data || []).filter((x) => x && x.concluida && x.tarefa_id);
         PZ.em = Date.now();
@@ -888,7 +888,7 @@ html.dark .ap-status.ok { background: #EEF1F7; color: #121725; }
   window.addEventListener('paizao-dados', () => { PZ.em = 0; }); /* (28/12) o Paizão mudou: relê os pomodoros da leitura */
   const minDe = (hhmm) => { const [a, b] = String(hhmm || '').split(':').map(Number); return (a || 0) * 60 + (b || 0); };
   const horaDe = (min) => String(Math.floor(min / 60) % 24).padStart(2, '0') + ':' + String(Math.round(min % 60)).padStart(2, '0');
-  const minDoDia = (iso) => { const d = new Date(iso); return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60; };
+  const minDoDia = (iso) => DIA_ESTUDO.minutos(new Date(iso).getTime()) + new Date(iso).getSeconds() / 60;
   /** Pomodoros de leitura de hoje (agenda do Paizão) desta apostila, em ordem: [{ini, fim, feito, pIni, pFim, k, n}].
    *  (09/12, pedido do Cruz: "tem que ser como está na agenda do Paizão")
    *  - Cada parte da agenda (manhã/tarde…) vale o MAIOR entre os pomodoros planejados e os já feitos
@@ -955,7 +955,7 @@ html.dark .ap-status.ok { background: #EEF1F7; color: #121725; }
     const lidas = Math.max(0, Math.min(meta, pr.max - (ini - 1)));
     const faltam = Math.max(0, meta - lidas);
     const media = pr.media || mediaGlobal();
-    const agoraMin = new Date().getHours() * 60 + new Date().getMinutes();
+    const agoraMin = DIA_ESTUDO.minutos();
     const pomos = pomodorosDoDia(st);
     const estimado = !pomos.length && media && meta ? Math.max(1, Math.round(meta * media / 60000 / (PZ.cfg.focoMin || 25))) : 0;
     const nP = pomos.length || estimado || 1;
@@ -985,7 +985,7 @@ html.dark .ap-status.ok { background: #EEF1F7; color: #121725; }
     } else {
       const feitos = pomos.filter((pm) => pm.feito && pm.fimMs).sort((a, b) => a.fimMs - b.fimMs);
       /* sem histórico do leitor hoje (ex.: posição ajustada à mão): vale a página atual no último pomodoro feito */
-      const temHist = (pr.sessoes || []).some((h) => h && h.ini && ymd(new Date(h.ini)) === hojeCal());
+      const temHist = (pr.sessoes || []).some((h) => h && h.ini && ymd(DIA_ESTUDO.agora(h.ini)) === hojeCal());
       const real = new Map(); let ant = ini - 1;
       feitos.forEach((pm, j) => {
         let at = paginaEm(pm.fimMs);
@@ -1032,7 +1032,7 @@ html.dark .ap-status.ok { background: #EEF1F7; color: #121725; }
     const x = numerosHoje(st, de, ate, pr);
     /* (10/12) marcada como lida no cronograma = leitura de hoje concluída, mesmo que o leitor não tenha registrado tudo */
     if (feita && x.sit.cl !== 'ok') x.sit = { cl: 'ok', txt: 'Leitura de hoje concluída' };
-    const agoraMin = new Date().getHours() * 60 + new Date().getMinutes();
+    const agoraMin = DIA_ESTUDO.minutos();
     const tile = (r, val, sub, extra) => '<div class="ap-pl-t"><span>' + r + '</span><b>' + val + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + (extra || '') + '</div>';
     const rot = pr.max ? 'Continuar · pág. ' + (pr.atual || pr.max) : 'Começar leitura';
     const chips = x.faixas.map((f) => {
@@ -1103,7 +1103,7 @@ html.dark .ap-status.ok { background: #EEF1F7; color: #121725; }
     let feitoAte = 0;
     if (k > 0) {
       const diaK = ((m.detalhesPartes || [])[k] || {}).dataPlanejada || hojeCal();
-      const antes = ((doc && doc.historico) || []).filter((h) => h && h.ini && ymd(new Date(h.ini)) < diaK).map((h) => Number(h.pFim || 0));
+      const antes = ((doc && doc.historico) || []).filter((h) => h && h.ini && ymd(DIA_ESTUDO.agora(h.ini)) < diaK).map((h) => Number(h.pFim || 0));
       const real = antes.length ? Math.max(...antes) : 0;
       feitoAte = real > 0 ? real : (plan ? Math.round(somaFeitas * pdf / plan) : somaFeitas);
       feitoAte = Math.max(k, Math.min(pdf - (n - k), feitoAte));
@@ -1277,7 +1277,7 @@ html.dark .ap-status.ok { background: #EEF1F7; color: #121725; }
     return '<div class="ap-sessoes">' + ss.slice(0, 30).map((s) => '<div><span>' + dataHora(s.ini) + '</span><b>' + fmtDur(s.ms) + '</b><span>pág. ' + (s.pIni || '?') + ' → ' + (s.pFim || '?') + '</span></div>').join('') + (ss.length > 30 ? '<div><span></span><span></span><span style="color:var(--lu-txt3)">+' + (ss.length - 30) + ' sessões anteriores</span></div>' : '') + '</div>';
   }
   function abaHistorico() {
-    const dias = []; const d0 = new Date(); for (let k = 13; k >= 0; k--) { const d = new Date(d0); d.setDate(d0.getDate() - k); dias.push(ymd(d)); }
+    const dias = []; const d0 = DIA_ESTUDO.agora(); for (let k = 13; k >= 0; k--) { const d = new Date(d0); d.setDate(d0.getDate() - k); dias.push(ymd(d)); }
     const porDia = {}; dias.forEach((d) => { porDia[d] = 0; });
     const sess = [];
     Object.values(DOCS).forEach((d) => {

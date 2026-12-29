@@ -22,8 +22,8 @@
   const cli = () => { try { return typeof supabaseClient !== 'undefined' ? supabaseClient : null; } catch (e) { return null; } };
   const est = () => { try { return typeof ESTADO !== 'undefined' ? ESTADO : null; } catch (e) { return null; } };
   const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-  const hojeISO = () => iso(new Date());
-  const diasAtras = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return iso(d); };
+  const hojeISO = () => iso(DIA_ESTUDO.agora());
+  const diasAtras = (n) => { const d = DIA_ESTUDO.agora(); d.setDate(d.getDate() - n); return iso(d); };
   const dataBR = (s) => { const p = String(s || '').slice(0, 10).split('-'); return p.length === 3 ? p[2] + '/' + p[1] : ''; };
   const corPct = (v) => (v == null ? '' : v >= 80 ? 'ok' : 'er');
   const leiSeca = (m) => norm(m) === 'lei seca';
@@ -277,7 +277,7 @@
   }
   function blocoQuatroSemanas() {
     const d = S.dados; const dia = revsPorDia(); let h = '';
-    const ini = new Date(); ini.setDate(ini.getDate() - 27);
+    const ini = DIA_ESTUDO.agora(); ini.setDate(ini.getDate() - 27);
     for (let i = 0; i < 28; i++) {
       const dd = new Date(ini); dd.setDate(ini.getDate() + i); const k = iso(dd);
       const l = dia[k] || []; const v = media(l.map((x) => Number(x.percentual)));
@@ -374,7 +374,7 @@
     const m = $('gcMain'); if (!m) return;
     const d = S.dados;
     if (!d) { m.innerHTML = '<p class="gc-eb">Carregando a parte de Questões…</p>'; return; }
-    const dataTxt = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' });
+    const dataTxt = DIA_ESTUDO.agora().toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' });
     let h = '';
     if (S.vista === 'central') h = cabecalho(dataTxt, 'Central do dia') + '<div class="gc-g2">' + heroLeitura() + cardRevisoes() + '</div>' + cardAcompResumo();
     else if (S.vista === 'materia') {

@@ -74,6 +74,27 @@
     window.GR_DIAS_ANULADOS = ['2026-12-04'];
     window.PL_ICO = {"relogio": "<circle cx=\"12\" cy=\"13\" r=\"8\"/><path d=\"M12 9v4l2.5 2M9.5 2.5h5\"/>", "grafico": "<path d=\"M4 20h16M7 16v-5M12 16V6M17 16v-8\"/>", "calendario": "<rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15.5\" rx=\"2\"/><path d=\"M3.5 10h17M8 3v4M16 3v4\"/>", "alerta": "<path d=\"M12 4l9 16H3z\"/><path d=\"M12 10v4.5M12 17.5h.01\"/>", "bloqueio": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M6 6l12 12\"/>", "repetir": "<path d=\"M4 12a8 8 0 0 1 13.7-5.6L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.7 5.6L4 15.5M4 20v-4.5h4.5\"/>", "check": "<path d=\"M5 12.5l4.5 4.5L19 7.5\"/>", "sol": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4\"/>", "lua": "<path d=\"M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10z\"/>", "lapis": "<path d=\"M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z\"/>", "lixeira": "<path d=\"M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13\"/>", "ajustes": "<path d=\"M4 7h9M17 7h3M4 17h3M11 17h9\"/><circle cx=\"15\" cy=\"7\" r=\"2\"/><circle cx=\"9\" cy=\"17\" r=\"2\"/>", "fechar": "<path d=\"M6 6l12 12M18 6L6 18\"/>", "play": "<path d=\"M8 5.5v13l10.5-6.5z\"/>", "pausa": "<path d=\"M9 5.5v13M15 5.5v13\"/>", "desfazer": "<path d=\"M9 14L4 9l5-5\"/><path d=\"M4 9h10.5a5.5 5.5 0 0 1 0 11H11\"/>"};
     window.plIco = function (n) { return '<svg class="pl-ico" viewBox="0 0 24 24" aria-hidden="true">' + (window.PL_ICO[n] || '') + '</svg>'; };
+    /* (29/12/2026, pedido do Cruz) DIA DE ESTUDO: o dia só vira às 3h da manhã, igual ao Paizão. O que é feito
+       entre 0h e 2h59 ainda conta para o dia anterior. Todo "hoje" do Gestor sai daqui; não usar new Date() para isso.
+         agora(ts)  = o instante deslocado (a data dele é o dia de estudo);
+         minutos()  = minutos desde a 0h do dia de estudo (de madrugada passa de 1440: 0h20 = 1460);
+         amanha(d)  = o dia seguinte a uma data AAAA-MM-DD.
+       bloco(t, hoje): bloco do Paizão entre 0h e 2h59 fica gravado no dia do calendário; aqui ele volta para o dia de
+       estudo com a hora contada depois das 24h ("00:20" do dia 29 = "24:20" do dia 28). Só na memória, nunca no banco. */
+    window.DIA_ESTUDO = {
+      VIRADA_H: 3,
+      agora: function (ts) { return new Date((ts == null ? Date.now() : Number(ts)) - 3 * 3600000); },
+      minutos: function (ts) { var d = new Date(ts == null ? Date.now() : ts), h = d.getHours(); return (h < 3 ? h + 24 : h) * 60 + d.getMinutes(); },
+      somar: function (ymd, n) { var d = new Date(ymd + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); },
+      amanha: function (ymd) { return window.DIA_ESTUDO.somar(ymd, 1); },
+      bloco: function (t, hoje) {
+        var m = /^0([0-2])(:\d\d)/.exec(String(t.horario || ''));
+        if (!m || !t.data_programada || t.na_bandeja) return t;
+        /* não feito e já no dia seguinte: continua à vista em hoje, como no Paizão */
+        if (t.data_programada <= hoje && t.status !== 'concluida') return t;
+        return Object.assign({}, t, { data_programada: window.DIA_ESTUDO.somar(t.data_programada, -1), horario: (24 + Number(m[1])) + m[2] });
+      }
+    };
     window.GR_DIA_ANULADO = function (d) { return (window.GR_DIAS_ANULADOS || []).indexOf(String(d || '').slice(0, 10)) >= 0; };
     /* Grifo único (05/12/2026): um trecho nunca recebe dois grifos.
        Marcadores: **negrito** ==marca-texto== __sublinhado__ ~~riscado~~ e [trecho corrigido].
@@ -5061,7 +5082,7 @@
       }
 
       const opts = opcoes || {};
-      const hojeYMD = formatarDataYMD_(new Date());
+      const hojeYMD = formatarDataYMD_(DIA_ESTUDO.agora());
       const amanhaYMD = somarDiasYMD_(hojeYMD, 1);
 
 
@@ -5989,7 +6010,7 @@
      * ========================================================================== */
     function abrirModalTeoriaHoje(idMateriaPre, idTopicoPre) {
       document.getElementById('modalTeoriaHoje').classList.remove('hidden');
-      document.getElementById('teoData').value = ESTADO ? ESTADO.hojeYMD : formatarDataYMD_(new Date());
+      document.getElementById('teoData').value = ESTADO ? ESTADO.hojeYMD : formatarDataYMD_(DIA_ESTUDO.agora());
       document.getElementById('teoNovoTopico').value = '';
       if (idMateriaPre) {
         document.getElementById('teoMateria').value = idMateriaPre;
@@ -6161,7 +6182,7 @@
       });
 
       try {
-        const hojeYMD = formatarDataYMD_(new Date());
+        const hojeYMD = formatarDataYMD_(DIA_ESTUDO.agora());
         await salvarValorConfigDB_('Data_Inicio_Ciclo', hojeYMD);
         const est = await recalcularERetornarEstado_({
           reorganizarFila: true,
@@ -8063,7 +8084,7 @@
       /* tempo do 1º contato com o cartão: base para estimar os inéditos do mesmo bloco */
       if (ehPrimeiroContato && atual.primeiroTempoSeg == null) atual.primeiroTempoSeg = atual.ultimoTempoSeg;
       atual.segundosAcumulados = (atual.segundosAcumulados || 0) + atual.ultimoTempoSeg;
-      atual.ultimaDataEstudo = ESTADO ? ESTADO.hojeYMD : formatarDataYMD_(new Date());
+      atual.ultimaDataEstudo = ESTADO ? ESTADO.hojeYMD : formatarDataYMD_(DIA_ESTUDO.agora());
       atual.ultimaAvaliacao = avaliacao;
 
       mapa[card.id] = atual;
@@ -8475,7 +8496,7 @@
 
 
     function obterEstatisticasDiariasDecoreba_() {
-      const hojeYMD = ESTADO ? ESTADO.hojeYMD : formatarDataYMD_(new Date());
+      const hojeYMD = ESTADO ? ESTADO.hojeYMD : formatarDataYMD_(DIA_ESTUDO.agora());
       const chave = `GR_DEC_STATS_${hojeYMD}`;
       let st = { resolvidos: 0, acertos: 0, erros: 0, segundosTotais: 0 };
       try {
@@ -8488,7 +8509,7 @@
     }
 
     function registrarResultadoDiarioDecoreba_(acertou, segundosGastos) {
-      const hojeYMD = ESTADO ? ESTADO.hojeYMD : formatarDataYMD_(new Date());
+      const hojeYMD = ESTADO ? ESTADO.hojeYMD : formatarDataYMD_(DIA_ESTUDO.agora());
       const chave = `GR_DEC_STATS_${hojeYMD}`;
       const st = obterEstatisticasDiariasDecoreba_('SOMENTE_ESTE_APARELHO');
       st.resolvidos += 1;
@@ -8720,7 +8741,7 @@
       const totalAcertos = tel ? Math.max(0, tel.acertos || (totalRevisoes - totalErros)) : Math.max(0, totalRevisoes - totalErros);
 
       const isNovo = totalRevisoes === 0 && (row.is_novo !== false);
-      const hojeYMD = ESTADO ? ESTADO.hojeYMD : formatarDataYMD_(new Date());
+      const hojeYMD = ESTADO ? ESTADO.hojeYMD : formatarDataYMD_(DIA_ESTUDO.agora());
       const dataProx = formatarDataYMD_(row.data_proxima_revisao) || hojeYMD;
 
       const etapa = Number(row.etapa || 1);
@@ -8886,7 +8907,7 @@
        Os cartões desses tópicos pertencem SÓ ao aquecimento: não entram, não contam e não se repetem na Decoreba,
        nem com "Sem limite". Uma vez no aquecimento do dia, o tópico fica fora da Decoreba até a virada do dia. */
     function fcTopicosAquecimentoHoje_() {
-      const hojeYMD = ESTADO ? ESTADO.hojeYMD : formatarDataYMD_(new Date());
+      const hojeYMD = ESTADO ? ESTADO.hojeYMD : formatarDataYMD_(DIA_ESTUDO.agora());
       const chave = 'GR_AQ_TOPICOS_' + hojeYMD;
       let salvos = [];
       try { salvos = JSON.parse(localStorage.getItem(chave) || '[]') || []; } catch (e) { salvos = []; }
@@ -8922,18 +8943,18 @@
     window.fcDecorebaElegiveisHoje_ = fcDecorebaElegiveisHoje_;
 
     function decorebaFeitosHoje_() {
-      const hojeYMD = ESTADO ? ESTADO.hojeYMD : formatarDataYMD_(new Date());
+      const hojeYMD = ESTADO ? ESTADO.hojeYMD : formatarDataYMD_(DIA_ESTUDO.agora());
       try { return new Set(JSON.parse(localStorage.getItem('GR_DEC_FEITOS_' + hojeYMD) || '[]')); } catch (e) { return new Set(); }
     }
     function marcarDecorebaFeitaHoje_(idCard) {
-      const hojeYMD = ESTADO ? ESTADO.hojeYMD : formatarDataYMD_(new Date());
+      const hojeYMD = ESTADO ? ESTADO.hojeYMD : formatarDataYMD_(DIA_ESTUDO.agora());
       const feitos = decorebaFeitosHoje_();
       feitos.add(String(idCard));
       try { localStorage.setItem('GR_DEC_FEITOS_' + hojeYMD, JSON.stringify(Array.from(feitos))); } catch (e) { /* ignora */ }
     }
 
     function obterFilaInteligenteDecorebaHoje_() {
-      const hojeYMD = ESTADO ? ESTADO.hojeYMD : formatarDataYMD_(new Date());
+      const hojeYMD = ESTADO ? ESTADO.hojeYMD : formatarDataYMD_(DIA_ESTUDO.agora());
       const todosDecoreba = fcDecorebaElegiveisHoje_(); /* (2026-12-10) sem os cartões do aquecimento de hoje */
       const feitosHoje = decorebaFeitosHoje_();
       const vencidosOuHoje = todosDecoreba.filter(c => !feitosHoje.has(c.id));
@@ -10821,7 +10842,7 @@
     async function persistirEscalonamentoCardNoSupabase_(card, avaliacao) {
       if (!supabaseClient) return;
       try {
-        const hojeYMD = ESTADO ? ESTADO.hojeYMD : formatarDataYMD_(new Date());
+        const hojeYMD = ESTADO ? ESTADO.hojeYMD : formatarDataYMD_(DIA_ESTUDO.agora());
         const errosSessao = FC_SESSAO?.errosPorCard[card.id] || 0;
 
         const escalaDomStr = ESTADO?.config?.Escala_Cartoes_Dominados || '7,15,30,60,90';
@@ -11895,7 +11916,7 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
       }
 
       try {
-        const hojeYMD = ESTADO ? ESTADO.hojeYMD : formatarDataYMD_(new Date());
+        const hojeYMD = ESTADO ? ESTADO.hojeYMD : formatarDataYMD_(DIA_ESTUDO.agora());
         const baseTime = Date.now();
         const baseSeqOffset = FC_DECK.length;
 
@@ -12119,7 +12140,7 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
       }
 
       try {
-        const hojeYMD = ESTADO ? ESTADO.hojeYMD : formatarDataYMD_(new Date());
+        const hojeYMD = ESTADO ? ESTADO.hojeYMD : formatarDataYMD_(DIA_ESTUDO.agora());
         const numSeqGlobal = FC_DECK.length + 1;
         const tagSeq = `#SEQ_${String(numSeqGlobal).padStart(4, '0')}`;
         const tagsFinais = tags ? `${tagSeq}, ${tags}` : tagSeq;
@@ -12466,7 +12487,7 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
     }
 
     function carregarSeedLocalNaMemoria_() {
-      const hojeYMD = (typeof ESTADO !== 'undefined' && ESTADO && ESTADO.hojeYMD) ? ESTADO.hojeYMD : formatarDataYMD_(new Date());
+      const hojeYMD = (typeof ESTADO !== 'undefined' && ESTADO && ESTADO.hojeYMD) ? ESTADO.hojeYMD : formatarDataYMD_(DIA_ESTUDO.agora());
       CRON_METAS = CRONOGRAMA_50_SEMANAS_SEED.map((item, idx) => {
         const [semana, meta, materia, topico, paginas, partes, concluidas, leiSeca, sumulas, subtopicosSeed] = item;
         const isConc = concluidas >= partes;
@@ -12557,7 +12578,7 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
     async function recalcularDatasCronogramaDinamico(persistirNoBanco = false) {
       if (!CRON_METAS || CRON_METAS.length === 0) return;
 
-      const hojeYMD = (typeof ESTADO !== 'undefined' && ESTADO && ESTADO.hojeYMD) ? ESTADO.hojeYMD : formatarDataYMD_(new Date());
+      const hojeYMD = (typeof ESTADO !== 'undefined' && ESTADO && ESTADO.hojeYMD) ? ESTADO.hojeYMD : formatarDataYMD_(DIA_ESTUDO.agora());
       let cursorDiasAcumulados = 0;
       let contadorDiaSequencial = 1;
       const atualizacoesBanco = [];
@@ -12622,7 +12643,7 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
     function renderizarDashboardCronograma() {
       if (!CRON_METAS || CRON_METAS.length === 0) return;
 
-      const hojeYMD = (typeof ESTADO !== 'undefined' && ESTADO && ESTADO.hojeYMD) ? ESTADO.hojeYMD : formatarDataYMD_(new Date());
+      const hojeYMD = (typeof ESTADO !== 'undefined' && ESTADO && ESTADO.hojeYMD) ? ESTADO.hojeYMD : formatarDataYMD_(DIA_ESTUDO.agora());
       const totalMetas = CRON_METAS.length;
       const concluidas = CRON_METAS.filter(m => m.status === 'Concluído');
       const pendentes = CRON_METAS.filter(m => m.status !== 'Concluído');
@@ -13160,7 +13181,7 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
       const m = CRON_METAS.find(x => x.id === idMeta);
       if (!m || !m.detalhesPartes[idxParte]) return;
 
-      const hojeYMD = (typeof ESTADO !== 'undefined' && ESTADO && ESTADO.hojeYMD) ? ESTADO.hojeYMD : formatarDataYMD_(new Date());
+      const hojeYMD = (typeof ESTADO !== 'undefined' && ESTADO && ESTADO.hojeYMD) ? ESTADO.hojeYMD : formatarDataYMD_(DIA_ESTUDO.agora());
       m.detalhesPartes[idxParte].concluida = Boolean(marcado);
       m.detalhesPartes[idxParte].dataConclusaoParte = marcado ? hojeYMD : '';
 
@@ -13179,7 +13200,7 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
     /* Recalcula o status da meta: 100% somente com todas as partes e todos os PDFs concluídos.
        Retorna true quando a meta acabou de ser concluída. */
     function recalcularStatusMetaCronograma_(m) {
-      const hojeYMD = formatarDataYMD_(new Date());
+      const hojeYMD = formatarDataYMD_(DIA_ESTUDO.agora());
       const statusAnterior = m.status;
       m.partesConcluidas = m.detalhesPartes.filter(p => p.concluida).length;
       const pdfs = Array.isArray(m.subtopicos) ? m.subtopicos : [];
@@ -13212,7 +13233,7 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
       const st = m.subtopicos[idxPdf];
       if (!st) return;
 
-      const hojeYMD = formatarDataYMD_(new Date());
+      const hojeYMD = formatarDataYMD_(DIA_ESTUDO.agora());
       st.concluido = Boolean(marcado);
       st.dataConclusao = marcado ? hojeYMD : '';
       registrarHistoricoPdf_(st, marcado ? 'CONCLUIDO' : 'REABERTO', hojeYMD);
@@ -13240,7 +13261,7 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
     async function concluirMetaInteiraCronograma(idMeta) {
       const m = CRON_METAS.find(x => x.id === idMeta);
       if (!m) return;
-      const hojeYMD = (typeof ESTADO !== 'undefined' && ESTADO && ESTADO.hojeYMD) ? ESTADO.hojeYMD : formatarDataYMD_(new Date());
+      const hojeYMD = (typeof ESTADO !== 'undefined' && ESTADO && ESTADO.hojeYMD) ? ESTADO.hojeYMD : formatarDataYMD_(DIA_ESTUDO.agora());
 
       m.detalhesPartes.forEach(p => {
         p.concluida = true;
@@ -13274,7 +13295,7 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
       const m = CRON_METAS.find(x => x.id === idMeta);
       if (!m) return;
       m.detalhesPartes.forEach(p => { p.concluida = false; p.dataConclusaoParte = ''; });
-      const hojeReabertura = formatarDataYMD_(new Date());
+      const hojeReabertura = formatarDataYMD_(DIA_ESTUDO.agora());
       (m.subtopicos || []).forEach(st => {
         if (st.concluido) {
           st.concluido = false;
@@ -13565,7 +13586,7 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
           paginasLeiSeca,
           sumulas,
           status: 'Pendente',
-          dataPrevista: (typeof ESTADO !== 'undefined' && ESTADO) ? ESTADO.hojeYMD : formatarDataYMD_(new Date()),
+          dataPrevista: (typeof ESTADO !== 'undefined' && ESTADO) ? ESTADO.hojeYMD : formatarDataYMD_(DIA_ESTUDO.agora()),
           dataConclusao: '',
           integradoRevisao: false,
           ordemGlobal: (numeroSemana * 100) + numeroMeta
@@ -14253,7 +14274,7 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
     function ckSalvar_(chave, alterar) {
       const item = montarSituacaoCartoesPendentes_().find(i => i.chave === chave);
       if (!item) return;
-      const hoje = formatarDataYMD_(new Date());
+      const hoje = formatarDataYMD_(DIA_ESTUDO.agora());
       const atual = CP_REGISTRO.itens[chave] || { materia: item.materia, topico: item.topico, historico: [] };
       if (!Array.isArray(atual.historico)) atual.historico = [];
       const ck = ckEstado_(Object.assign({}, item, { registro: atual }));
@@ -14352,7 +14373,7 @@ DECOREBA;Quais são os prazos de conclusão do Inquérito Policial no CPP, na Ju
   'use strict';
 
   const $ = (id) => document.getElementById(id);
-  const hojeYMD = () => formatarDataYMD_(new Date());
+  const hojeYMD = () => formatarDataYMD_(DIA_ESTUDO.agora());
   const nn = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
   /* "X – PT.n": parte de uma matéria com subdivisões (cartões por parte; bateria de questões única por matéria) */
   function parteInfo(nome) {
@@ -18719,7 +18740,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
 </script>
 
 <!-- (22/12/2026) motor da Decoreba: diário de respostas, volta dos dominados e modos de entrega. Carrega antes do ciclo, que usa ele. -->
-<script src="cartoes/decoreba-motor.js?v=20261222c"></script>
+<script src="cartoes/decoreba-motor.js?v=20261229"></script>
 <script>
 /* ==========================================================================
  * CICLO INTELIGENTE UNIVERSAL DOS CARTÕES (2026-11-12)
@@ -18739,7 +18760,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
   const K_DEC_QTD = 'GR_DEC_QTD_BLOCOS';
   const $ = (id) => document.getElementById(id);
   const sessao = () => (typeof FC_SESSAO !== 'undefined' ? FC_SESSAO : null);
-  const hoje = () => ((typeof ESTADO !== 'undefined' && ESTADO && ESTADO.hojeYMD) ? ESTADO.hojeYMD : formatarDataYMD_(new Date()));
+  const hoje = () => ((typeof ESTADO !== 'undefined' && ESTADO && ESTADO.hojeYMD) ? ESTADO.hojeYMD : formatarDataYMD_(DIA_ESTUDO.agora()));
   const avisar = (m, erro) => { try { notificar(m, Boolean(erro)); } catch (e) { console.log(m); } };
 
   function envolver(nome, fn) {
@@ -19819,7 +19840,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
   const lerJ = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
   const gravarJ = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* sem espaço */ } };
   const ymdLocal = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-  const hoje = () => (typeof ESTADO !== 'undefined' && ESTADO && ESTADO.hojeYMD) || ymdLocal(new Date());
+  const hoje = () => (typeof ESTADO !== 'undefined' && ESTADO && ESTADO.hojeYMD) || ymdLocal(DIA_ESTUDO.agora());
   const addDias = (ymd, n) => { const [y, m, d] = ymd.split('-').map(Number); return ymdLocal(new Date(y, m - 1, d + n)); };
   const fmtBR = (ymd) => { const [y, m, d] = String(ymd).split('-'); return d + '/' + m; };
   const fmtDur = (s) => { s = Math.round(s || 0); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return h ? h + 'h ' + String(m).padStart(2, '0') + 'm' : (m ? m + 'min' : s + 's'); };
@@ -20132,7 +20153,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
     const n = b ? parseInt((b.textContent || '').replace(/\D+/g, ''), 10) : NaN;
     return isNaN(n) ? null : n;
   }
-  function dataHojeTxt() { const t = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }); return t.charAt(0).toUpperCase() + t.slice(1); }
+  function dataHojeTxt() { const t = DIA_ESTUDO.agora().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }); return t.charAt(0).toUpperCase() + t.slice(1); }
   function atividadesQuestoes() { try { return (ESTADO && ESTADO.painel && ESTADO.painel.atividadesHoje) || []; } catch (e) { return []; } }
   let ultimaAssinatura = '', ultimaAssQ = '';
   function assinaturaHoje() {
@@ -20247,7 +20268,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
   const $ = (id) => document.getElementById(id);
   const sessao = () => (typeof FC_SESSAO !== 'undefined' ? FC_SESSAO : null);
   const avisar = (m, erro) => { try { notificar(m, Boolean(erro)); } catch (e) { console.log(m); } };
-  const hoje = () => ((typeof ESTADO !== 'undefined' && ESTADO && ESTADO.hojeYMD) ? ESTADO.hojeYMD : formatarDataYMD_(new Date()));
+  const hoje = () => ((typeof ESTADO !== 'undefined' && ESTADO && ESTADO.hojeYMD) ? ESTADO.hojeYMD : formatarDataYMD_(DIA_ESTUDO.agora()));
 
   const LIMITE = 15;
   const JANELA_MS = 90000; /* tempo em que o progresso fica só no aparelho, para o desfazer ser exato */
@@ -20534,7 +20555,7 @@ SELECAO;Quais são os fundamentos da República Federativa do Brasil?;Opções: 
     if (typeof ESTADO === 'undefined' || !ESTADO) return null;
     /* garante datas fixas das partes e status derivado, como o próprio Lumen faz ao abrir o Hoje */
     try { if (typeof window.fcxPlanoDeHoje === 'function') window.fcxPlanoDeHoje(); } catch (e) { /* ignora */ }
-    var hoje = ESTADO.hojeYMD || ymd(new Date());
+    var hoje = ESTADO.hojeYMD || ymd(DIA_ESTUDO.agora());
     var ate = somar(hoje, DIAS_FRENTE), desde = somar(hoje, -DIAS_ATRAS);
     var itens = [];
 
@@ -21391,7 +21412,7 @@ O banco recusa qualquer cartão fora deste padrão.`;
   const ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   const est = () => { try { return typeof ESTADO !== 'undefined' ? ESTADO : null; } catch (e) { return null; } };
   const metas = () => { try { return typeof CRON_METAS !== 'undefined' ? (CRON_METAS || []) : []; } catch (e) { return []; } };
-  const hoje = () => { const E = est(); return (E && E.hojeYMD) || ymd(new Date()); };
+  const hoje = () => { const E = est(); return (E && E.hojeYMD) || ymd(DIA_ESTUDO.agora()); };
   const addDias = (s, n) => { const [y, m, d] = s.split('-').map(Number); return ymd(new Date(y, m - 1, d + n)); };
   const ddmm = (s) => { const p = String(s || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] : '—'; };
   const num = (n) => Number(n || 0).toLocaleString('pt-BR');
@@ -21550,7 +21571,7 @@ O banco recusa qualquer cartão fora deste padrão.`;
   /* ================= HOJE ================= */
   let freqMes = null, freqSel = null;
   function semanaAtualTxt(m) { return m ? 'Semana ' + String(m.numeroSemana).padStart(2, '0') + ' de 50' : ''; }
-  function dataLonga() { const t = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }); return 'Hoje, ' + t; }
+  function dataLonga() { const t = DIA_ESTUDO.agora().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }); return 'Hoje, ' + t; }
   /* (2026-12-03) frequência começa do zero: só conta a partir desta data (dias anteriores ficam em branco) */
   const FREQ_INICIO = (() => { try { return localStorage.getItem('L2_FREQ_INICIO') || '2026-12-04'; } catch (e) { return '2026-12-04'; } })();
   const desdeInicio = (o) => { const out = {}; Object.keys(o || {}).forEach((d) => { if (d >= FREQ_INICIO) out[d] = o[d]; }); return out; };
@@ -22145,7 +22166,7 @@ O banco recusa qualquer cartão fora deste padrão.`;
   const $ = (id) => document.getElementById(id);
   const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-  const hoje = () => { try { return (typeof ESTADO !== 'undefined' && ESTADO && ESTADO.hojeYMD) || ymd(new Date()); } catch (e) { return ymd(new Date()); } };
+  const hoje = () => { try { return (typeof ESTADO !== 'undefined' && ESTADO && ESTADO.hojeYMD) || ymd(DIA_ESTUDO.agora()); } catch (e) { return ymd(DIA_ESTUDO.agora()); } };
   const metas = () => { try { return typeof CRON_METAS !== 'undefined' ? (CRON_METAS || []) : []; } catch (e) { return []; } };
   const ddmm = (s) => { const p = String(s || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] : '—'; };
   const ddmmaa = (s) => { const p = String(s || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : '—'; };
@@ -22509,7 +22530,7 @@ O banco recusa qualquer cartão fora deste padrão.`;
   const TIPOS_REV = ['PDF_BASE', 'CADERNO_ERROS', 'LEI_SECA', 'OMISSAO', 'SELECAO', 'DECOREBA']; /* (2026-12-07) DECOREBA incluída: Pergunta matriz e Decoreba no padrão novo são gravadas como DECOREBA */
   const deck = () => { try { return typeof FC_DECK !== 'undefined' ? (FC_DECK || []) : []; } catch (e) { return []; } };
   const topicos = () => { try { return (ESTADO && ESTADO.topicos) || []; } catch (e) { return []; } };
-  const hoje = () => { try { return ESTADO.hojeYMD; } catch (e) { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); } };
+  const hoje = () => { try { return ESTADO.hojeYMD; } catch (e) { const d = DIA_ESTUDO.agora(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); } };
   const tel = () => { try { return JSON.parse(localStorage.getItem('GR_FC_TELEMETRIA_V2') || '{}') || {}; } catch (e) { return {}; } };
   const plural = (n, s, p) => n + ' ' + (n === 1 ? s : p);
   const pill = (pct, nunca) => nunca ? '<span class="l2k-pill nv">nunca feito</span>' : '<span class="l2k-pill ' + (pct >= 80 ? 'ok' : 'er') + '">' + pct + '%</span>';
@@ -23525,7 +23546,7 @@ html:not(.dark) .pl-mini { background: #FFFFFF; border-color: #e6e4dd; color: #1
   }
   const fmtDur = (min) => { const m = Math.max(0, Math.round(min)); return m < 60 ? m + ' min' : Math.floor(m / 60) + 'h' + (m % 60 ? String(m % 60).padStart(2, '0') : ''); };
   const hhmm = (s) => { const [h, m] = String(s).split(':').map(Number); return h * 60 + (m || 0); };
-  const paraHora = (m) => String(Math.floor(Math.min(1439, m) / 60)).padStart(2, '0') + ':' + String(Math.min(1439, m) % 60).padStart(2, '0');
+  const paraHora = (m) => { m = ((Math.round(m) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
   const DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
   const rotuloData = (s, h) => { if (!s) return 'sem data'; const [y, mo, d] = s.split('-').map(Number); const dt = new Date(y, mo - 1, d); const ontem = ymd(new Date(new Date(h + 'T12:00:00').getTime() - 864e5)); return s === ontem ? 'ontem' : DIAS[dt.getDay()] + ', ' + String(d).padStart(2, '0') + '/' + String(mo).padStart(2, '0'); };
   function ordenar(ts) {
@@ -23549,10 +23570,10 @@ html:not(.dark) .pl-mini { background: #FFFFFF; border-color: #e6e4dd; color: #1
   async function buscar() {
     const sb = cliente();
     if (!sb) throw new Error('Sem conexão com o banco ainda.');
-    const h = ymd(new Date());
+    const h = ymd(DIA_ESTUDO.agora());
     const cols = 'id,titulo,materia_nome,tipo,data_programada,horario,estimado_min,realizado_seg,prioridade,status,quantidade,unidade,detalhe,pomodoros_est,agenda_manual,modo_tempo,origem,leitura,subtarefas,ordem,concluida_em,dividida,na_bandeja';
     const [rt, rc, rm, rb] = await Promise.all([
-      sb.from('exec_tarefas').select(cols).eq('excluida', false).or('data_programada.eq.' + h + ',and(data_programada.lt.' + h + ',status.neq.concluida)').limit(800),
+      sb.from('exec_tarefas').select(cols).eq('excluida', false).or('data_programada.eq.' + h + ',and(data_programada.lt.' + h + ',status.neq.concluida),and(data_programada.eq.' + DIA_ESTUDO.amanha(h) + ',horario.lt."03:00")').limit(800),
       sb.from('exec_config').select('dados').maybeSingle(),
       sb.from('exec_tarefas').select('tipo,unidade,quantidade,realizado_seg').eq('excluida', false).eq('status', 'concluida').gt('quantidade', 0).gte('realizado_seg', 60).limit(3000),
       /* (09/12) bandeja do Paizão: o que chegou do Gestor e ainda não foi organizado, de qualquer data */
@@ -23560,7 +23581,7 @@ html:not(.dark) .pl-mini { background: #FFFFFF; border-color: #e6e4dd; color: #1
     ]);
     if (rt.error) throw new Error(rt.error.message);
     /* (09/12) como no Paizão: a tarefa original que foi dividida (manhã/tarde) some; quem aparece são as partes */
-    const tarefas = (rt.data || []).filter((t) => !(t.dividida && t.status !== 'concluida'));
+    const tarefas = (rt.data || []).filter((t) => !(t.dividida && t.status !== 'concluida')).map((t) => DIA_ESTUDO.bloco(t, h)).filter((t) => t.data_programada === h || (t.data_programada < h && t.status !== 'concluida'));
     const bandeja = ((rb && !rb.error && rb.data) || []).filter((t) => !(t.dividida && t.status !== 'concluida'));
     const ids = Array.from(new Set(tarefas.concat(bandeja).map((t) => t.id)));
     const rs = await sb.from('exec_sessoes').select('tarefa_id,data,concluida,fase,excluida,real_seg').eq('fase', 'foco').eq('excluida', false)
@@ -23583,7 +23604,7 @@ html:not(.dark) .pl-mini { background: #FFFFFF; border-color: #e6e4dd; color: #1
   }
   function carregar(forcar) {
     if (cache.carregando) return cache.carregando;
-    if (!forcar && cache.dados && Date.now() - cache.em < 45000 && cache.dados.h === ymd(new Date())) return Promise.resolve(cache.dados);
+    if (!forcar && cache.dados && Date.now() - cache.em < 45000 && cache.dados.h === ymd(DIA_ESTUDO.agora())) return Promise.resolve(cache.dados);
     cache.carregando = buscar().then((d) => { cache.dados = d; cache.erro = null; cache.em = Date.now(); return d; })
       .catch((e) => { cache.erro = e; throw e; })
       .finally(() => { cache.carregando = null; });
@@ -23616,7 +23637,7 @@ html:not(.dark) .pl-mini { background: #FFFFFF; border-color: #e6e4dd; color: #1
         ? '<button type="button" class="pl-pz-sel" data-pz-marcar="' + esc(t.id) + '" role="checkbox" aria-checked="' + marcado + '" aria-label="Selecionar para excluir">' + (marcado ? ICO_OK : '') + '</button>'
         : '<span class="pl-pz-chk" aria-label="' + (feita ? 'Concluída' : 'Pendente') + '">' + (feita ? ICO_OK : '') + '</span>') +
       '<div class="pl-pz-corpo"><div class="pl-pz-tt">' + esc(t.titulo) + '</div>' +
-      '<div class="pl-pz-l2">' + (t.horario ? '<span class="pl-pz-h' + (passou ? ' passou' : '') + '">' + esc(t.horario) + ' → ' + paraHora(fim) + '</span>' : '') +
+      '<div class="pl-pz-l2">' + (t.horario ? '<span class="pl-pz-h' + (passou ? ' passou' : '') + '">' + paraHora(ini) + ' → ' + paraHora(fim) + '</span>' : '') +
       '<span class="pl-pz-tom">' + tempoTxt + '</span><span class="pl-pz-dur">' + fmtDur(min) + '</span></div>' +
       '<div class="pl-pz-l3">' + (t.materia_nome ? '<span>' + esc(t.materia_nome) + '</span>' : '') +
       '<span class="tp"><i></i>' + tp[0] + '</span>' +
@@ -23656,7 +23677,7 @@ html:not(.dark) .pl-mini { background: #FFFFFF; border-color: #e6e4dd; color: #1
       todas.forEach((t) => { const e = Math.max(pomEst(t, c), d.feitosPorTarefa.get(t.id) || 0); planejados += e; if (t.status !== 'concluida') restantes += Math.max(0, e - (d.feitosPorTarefa.get(t.id) || 0)); });
       const pendentes = todas.filter((t) => t.status !== 'concluida').length;
       const meta = Number(c.metaPomodorosDia) || 0;
-      const agora = new Date(), agoraMin = agora.getHours() * 60 + agora.getMinutes();
+      const agoraMin = DIA_ESTUDO.minutos();
       corpo = '<div class="pl-pz-res"><div class="estudado"><b>' + fmtDur((d.estudadoSegHoje || 0) / 60) + '</b><span>Tempo estudado</span></div><div><b>' + d.feitosHoje + '/' + planejados + '</b><span>Pomodoros feitos</span></div><div><b>' + fmtDur(tempoPom(restantes, c)) + '</b><span>Tempo que falta</span></div><div><b>' + pendentes + '</b><span>Pendentes</span></div></div>' +
         (meta > 0 ? '<div class="pl-pz-meta"><span>Meta do dia: ' + meta + ' pomodoros</span><span class="t"><i style="width:' + Math.min(100, Math.round(d.feitosHoje * 100 / meta)) + '%"></i></span><b>' + d.feitosHoje + '/' + meta + '</b></div>' : '');
       let k = 0;
@@ -24275,7 +24296,7 @@ window.plAcordeao = function (btn) {
   const txt = (id) => { const e = $(id); return e ? String(e.textContent || '').replace(/\s+/g, ' ').trim() : ''; };
   const tentar = (fn) => { try { return fn(); } catch (e) { console.warn('[celular]', e); return undefined; } };
   const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
-  const hojeTxt = () => { const t = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }); return t.charAt(0).toUpperCase() + t.slice(1); };
+  const hojeTxt = () => { const t = DIA_ESTUDO.agora().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }); return t.charAt(0).toUpperCase() + t.slice(1); };
   const estado = () => { try { return (typeof ESTADO !== 'undefined' && ESTADO) || null; } catch (e) { return null; } };
   const deck = () => { try { return (typeof FC_DECK !== 'undefined' && Array.isArray(FC_DECK)) ? FC_DECK : []; } catch (e) { return []; } };
   const metas = () => { try { return (typeof CRON_METAS !== 'undefined' && Array.isArray(CRON_METAS)) ? CRON_METAS : []; } catch (e) { return []; } };
@@ -27509,7 +27530,7 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
   }
   function item(id) { return REG.itens[id] || (REG.itens[id] = { a: false, b: false, m: false, c: false, data: '', obs: '', em: 0 }); }
   function alterar(id, fn) { const it = item(id); fn(it); it.em = Date.now(); if (!it.data && completo(TOP.find((t) => t.id === id))) it.data = hojeISO(); gravar(); render(); atualizarBotao(); }
-  const hojeISO = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const hojeISO = () => { const d = DIA_ESTUDO.agora(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 
   /* ---------- pasta do computador (Chrome/Edge no PC) ---------- */
   const suportaPasta = () => typeof window.showDirectoryPicker === 'function';
@@ -27796,24 +27817,24 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
 </script>
 
 <!-- LEITOR DE PDF (07/12/2026): módulo próprio em leitor/leitor.js (pdf.js local em leitor/pdfjs) -->
-<script src="leitor/leitor.js?v=20261222b" defer></script>
+<script src="leitor/leitor.js?v=20261229" defer></script>
 <!-- APOSTILAS (07/12/2026): central de apostilas, leitura com retomada automática, tempo de leitura,
      pendências de materiais e análise contínua da pasta Dedicação Delta — módulo em apostilas/apostilas.js -->
-<script src="apostilas/apostilas.js?v=20261222" defer></script>
+<script src="apostilas/apostilas.js?v=20261229" defer></script>
 <!-- FOLHA EM BRANCO + BIZUÁRIO EM PONTOS (08/12/2026): módulo em folha/folha.js (tabelas folhas e bizuario_pontos) -->
 <script src="folha/rascunhos.js?v=20261222" defer></script>
-<script src="folha/folha.js?v=20261222" defer></script>
+<script src="folha/folha.js?v=20261229" defer></script>
 <!-- PAINEL DE IDEIAS (08/12/2026): folha em branco em mapa de ideias; desde 13/12/2026 sem IA interna (tabelas paineis e painel_fontes) -->
 <!-- AVALIAÇÃO EXTERNA (13/12/2026): exportar para qualquer IA, prompt editável, nota lançada à mão e acompanhamento (tabela folha_avaliacoes) -->
-<script src="folha/avaliacao.js?v=20261222" defer></script>
-<script src="folha/painel.js?v=20261222" defer></script>
+<script src="folha/avaliacao.js?v=20261229" defer></script>
+<script src="folha/painel.js?v=20261229" defer></script>
 <!-- CENTRAL DO DIA (08/12/2026): entrada da Folha em Branco (Matéria do dia, Revisões, Acompanhamento) -->
-<script src="folha/central.js?v=20261222" defer></script>
+<script src="folha/central.js?v=20261229" defer></script>
 <!-- LIMITE DE TEMPO POR CARTÃO (09/12/2026; alerta obrigatório 10/12/2026): 45 s por cartão; alerta −15 s aos 30 s, fixo no relógio do cabeçalho; no fim, vai para Repetir -->
 <script src="cartoes/limite.js?v=20261222c" defer></script>
-<script src="cartoes/decoreba-tela.js?v=20261222c" defer></script>
+<script src="cartoes/decoreba-tela.js?v=20261229" defer></script>
 <!-- CELULAR NOVO (11/12/2026): abas Matérias · Questões · PDFs · Revisões · Cartões, cada uma com painel próprio; só no celular -->
-<script src="celular/celular.js?v=20261228b" defer></script>
+<script src="celular/celular.js?v=20261229" defer></script>
 <!-- luz do giroflex, menu deslizante e fundo -->
 <link rel="stylesheet" href="/plantao/giroflex.css?v=20261222">
 <script src="plantao/giroflex.js?v=20261222b" defer></script>
@@ -27822,7 +27843,7 @@ html.rc-painel-aberto, html.rc-painel-aberto body { overflow: hidden !important;
 <!-- VISUAL NOVO (28/12/2026): menu no topo e uma tela por aba, com os mesmos dados; as telas completas continuam em "Mais" -->
 <link rel="stylesheet" href="/novo/gestor.css?v=20261228b">
 <script src="novo/preact.js?v=20261228b" defer></script>
-<script src="novo/dados.js?v=20261228b" defer></script>
+<script src="novo/dados.js?v=20261229" defer></script>
 <script src="novo/telas.js?v=20261228b" defer></script>
 <script src="novo/cartoes.js?v=20261228b" defer></script>
 <script src="novo/folha.js?v=20261228b" defer></script>

@@ -26,7 +26,7 @@
     ['SO_VENCIDOS', 'Só dominados no prazo', 'Só os dominados que chegaram à data de volta, para conferir se ficaram.']
   ];
 
-  const diaDe = (ts) => new Date(Number(ts) - 3 * 3600000).toISOString().slice(0, 10); /* dia em Brasília */
+  const diaDe = (ts) => new Date(Number(ts) - 6 * 3600000).toISOString().slice(0, 10); /* dia de estudo em Brasília: 3 h do fuso + 3 h, porque o dia só vira às 3h (29/12/2026) */
   const somar = (ymd, n) => { const d = new Date(ymd + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
   const entre = (a, b) => Math.round((new Date(b + 'T12:00:00Z') - new Date(a + 'T12:00:00Z')) / 86400000);
   const hoje = () => { try { if (ESTADO && ESTADO.hojeYMD) return ESTADO.hojeYMD; } catch (e) { /* ignora */ } return diaDe(Date.now()); };

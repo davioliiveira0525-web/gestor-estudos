@@ -26,7 +26,7 @@
   const deck = () => { try { return (typeof FC_DECK !== 'undefined' && Array.isArray(FC_DECK)) ? FC_DECK : []; } catch (e) { return []; } };
   const metas = () => { try { return (typeof CRON_METAS !== 'undefined' && Array.isArray(CRON_METAS)) ? CRON_METAS : []; } catch (e) { return []; } };
   const ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-  const hoje = () => { const E = EST(); return (E && E.hojeYMD) || ymd(new Date()); };
+  const hoje = () => { const E = EST(); return (E && E.hojeYMD) || ymd(DIA_ESTUDO.agora()); };
   const addDias = (s, n) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return ymd(d); };
   const ddmm = (s) => { const p = String(s || '').slice(0, 10).split('-'); return p.length === 3 ? p[2] + '/' + p[1] : ''; };
   const num = (n) => Number(n || 0).toLocaleString('pt-BR');
@@ -35,7 +35,7 @@
   const plural = (n, s, p) => num(n) + ' ' + (Number(n) === 1 ? s : p);
   const tel = () => { try { return JSON.parse(localStorage.getItem('GR_FC_TELEMETRIA_V2') || '{}') || {}; } catch (e) { return {}; } };
   const minutos = (seg) => { const t = Math.max(1, Math.round(seg / 60)); return '± ' + (t >= 60 ? Math.floor(t / 60) + 'h' + String(t % 60).padStart(2, '0') : t + ' min'); };
-  const dataCurta = () => { const d = new Date(); return ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'][d.getDay()] + ' · ' + d.getDate() + ' ' + ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][d.getMonth()]; };
+  const dataCurta = () => { const d = DIA_ESTUDO.agora(); return ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'][d.getDay()] + ' · ' + d.getDate() + ' ' + ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][d.getMonth()]; };
   const ehLeiSeca = (m) => tentar(() => (typeof ehMateriaLeiSeca_ === 'function' ? ehMateriaLeiSeca_(m) : /lei seca/i.test(m || '')), false);
 
   const ICO = {

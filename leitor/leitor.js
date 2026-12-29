@@ -35,7 +35,7 @@
   const slug = (s) => norm(s).replace(/\.pdf$/i, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 140);
   const agora = () => Date.now();
   const uid8 = () => Math.random().toString(36).slice(2, 10) + agora().toString(36).slice(-4);
-  const hojeISO = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const hojeISO = () => { const d = DIA_ESTUDO.agora(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const cli = () => { try { return typeof supabaseClient !== 'undefined' ? supabaseClient : null; } catch (e) { return null; } };
   function dispositivo() {

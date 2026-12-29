@@ -12,7 +12,7 @@
   const deck = GN.deck = () => { try { return (typeof FC_DECK !== 'undefined' && FC_DECK) || []; } catch (e) { return []; } };
   const cli = GN.cli = () => { try { return (typeof supabaseClient !== 'undefined' && supabaseClient) || null; } catch (e) { return null; } };
   const ymd = GN.ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-  const hoje = GN.hoje = () => (E() && E().hojeYMD) || ymd(new Date());
+  const hoje = GN.hoje = () => (E() && E().hojeYMD) || ymd(DIA_ESTUDO.agora());
   const addDias = GN.addDias = (s, n) => { const [y, m, d] = s.split('-').map(Number); return ymd(new Date(y, m - 1, d + n)); };
   GN.ddmm = (s) => { const p = String(s || '').slice(0, 10).split('-'); return p.length === 3 ? p[2] + '/' + p[1] : ''; };
   GN.entre = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5);
@@ -76,7 +76,7 @@
   /* acerto dos cartões por dia de estudo, tirado do diário da Decoreba */
   GN.cartoesPorDia = () => M('cpd', () => {
     const L = (lerJ('GR_DEC_LOG_V1', null) || {}).c || {}, o = {};
-    deck().forEach((c) => { const x = L[c.id]; if (!x) return; (x.e || []).forEach((t) => { const p = String(t).split('.'), ts = parseInt(p[0], 36), a = (p[1] || '').charAt(0); if (!ts || 'ETDF'.indexOf(a) < 0 || !a) return; const d = new Date(ts - 3 * 36e5).toISOString().slice(0, 10), T = o[c.idTopico] || (o[c.idTopico] = {}), y = T[d] || (T[d] = { n: 0, a: 0 }); y.n++; if (a === 'F') y.a++; }); });
+    deck().forEach((c) => { const x = L[c.id]; if (!x) return; (x.e || []).forEach((t) => { const p = String(t).split('.'), ts = parseInt(p[0], 36), a = (p[1] || '').charAt(0); if (!ts || 'ETDF'.indexOf(a) < 0 || !a) return; const d = new Date(ts - 6 * 36e5).toISOString().slice(0, 10), T = o[c.idTopico] || (o[c.idTopico] = {}), y = T[d] || (T[d] = { n: 0, a: 0 }); y.n++; if (a === 'F') y.a++; }); });
     return o;
   });
 
@@ -223,8 +223,8 @@
     const P = window.PLANTAO, d = P.dados(), c = d.cfg, min = (s) => { const [h, m] = String(s).split(':').map(Number); return h * 60 + (m || 0); }, txt = (m) => String(Math.floor(Math.min(1439, m) / 60)).padStart(2, '0') + ':' + String(Math.min(1439, m) % 60).padStart(2, '0');
     /* troca de ordem entre blocos com horário: começa na mesma hora e mantém os intervalos que estavam na agenda */
     const antes = fila.filter(agendada).map((t) => ({ i: min(t.horario), f: min(t.horario) + P.duracao(t, c, d.med) })).sort((a, b) => a.i - b.i), folga = antes.map((x, i) => (!i ? 0 : x.i < antes[i - 1].f ? c.pausaCurtaMin : x.i - antes[i - 1].f)); let v = 0, cur = antes.length ? antes[0].i : 0;
-    const muda = fila.map((t, i) => { const o = { ordem: -1000 + i }; if (agendada(t)) { const ini = cur + folga[v++]; o.horario = txt(ini); cur = ini + P.duracao(t, c, d.med); } return { t, o }; });
-    muda.forEach(({ t, o }) => Object.assign(t, o));
+    const muda = fila.map((t, i) => { const o = { ordem: -1000 + i }; if (agendada(t)) { const ini = Math.min(1619, cur + folga[v++]); o.horario = txt(ini); cur = ini + P.duracao(t, c, d.med); /* passou da meia-noite: no banco fica no dia do calendário */ if (ini >= 1440 || min(t.horario) >= 1440) { o.horario = txt(ini % 1440); o.data_programada = ini >= 1440 ? DIA_ESTUDO.amanha(d.h) : d.h; } } return { t, o }; });
+    muda.forEach(({ t, o }) => Object.assign(t, o.data_programada ? DIA_ESTUDO.bloco(Object.assign({}, t, o), d.h) : o));
     const sb = cli(), em = new Date().toISOString(); if (!sb) throw new Error('sem conexão');
     const r = await Promise.all(muda.map(({ t, o }) => sb.from('exec_tarefas').update(Object.assign({ atualizado_em: em }, o)).eq('id', t.id).select('id')));
     if (r.some((x) => x.error || !x.data || !x.data.length)) throw new Error('o Paizão não confirmou a nova ordem');
