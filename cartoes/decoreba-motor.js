@@ -188,8 +188,18 @@
     deck().forEach((c) => { const e = m.get(c.id); if (!e) return; const x = o[c.idMateria] || (o[c.idMateria] = [0, 0]); x[0] += e.r + e.t; x[1] += e.v; });
     return (id) => (o[id] && o[id][1] ? o[id][0] / o[id][1] : 0);
   }
+  /* PROVA DA VEZ (02/01/2027): enquanto houver prova marcada, a entrega só traz o que cai nela, e a ordem é
+     frequência de erro x índice de cobrança (cartoes/prova-vez.js). Sem prova marcada, vale a ordem geral abaixo. */
+  const PV = () => window.PROVA_VEZ, foco = () => { try { return (PV() && PV().atual()) || null; } catch (e) { return null; } };
+  const naProva = (cards) => (foco() ? cards.filter((c) => PV().cai(c)) : cards);
+  const chaveEntrega = () => { const p = foco(); return modo() + (p ? '|' + p.sg : ''); };
   /* escolhe os cartões das vagas de hoje conforme o modo; "desempate" é a ordem antiga da Decoreba */
   function escolher(cards, vagas, desempate) {
+    if (foco()) {
+      const L = naProva(cards), ord = (x, n) => PV().ordenar(x, deck().filter((c) => estados().has(c.id)), estado, n);
+      if (modo() !== 'INEDITOS_ERROS') return ord(L.filter(cabeNoModo), vagas);
+      const novos = ord(L.filter((c) => situacao(c) === 'INEDITO'), vagas); return novos.concat(ord(L.filter((c) => situacao(c) === 'ERRO'), vagas - novos.length));
+    }
     const g = separar(cards), m = modo(), taxa = taxaPorMateria();
     const pontos = (c) => (window.fcDecHistoricoCartao_ ? window.fcDecHistoricoCartao_(c).score : 0); /* erro 2 · dificuldade 1 · acerto −1 */
     g.ERRO.sort((a, b) => (pontos(b) - pontos(a)) || (taxa(b.idMateria) - taxa(a.idMateria)) || desempate(a, b));
@@ -208,6 +218,7 @@
   }
   function cabeNoModo(c) {
     const s = situacao(c), m = modo();
+    if (foco() && !PV().cai(c)) return false;
     if (m === 'SO_ERROS') return s === 'ERRO';
     if (m === 'SO_INEDITOS') return s === 'INEDITO';
     if (m === 'SO_VENCIDOS') return s === 'VENCIDO';
@@ -247,5 +258,5 @@
     return { etapas, por, depois };
   }
 
-  window.DEC_MOTOR = { META, MODOS, INICIO_DIARIO, hoje, somar, entre, escala, estados, estado, situacao, separar, registrar, agenda, modo, definirModo, escolher, cabeNoModo, resumir, retorno, fatorMateria, fatorCartao, voltasMateria, taxaErro, cartoes: () => deck().filter((c) => fcEhDecoreba_(c)) };
+  window.DEC_MOTOR = { META, MODOS, INICIO_DIARIO, hoje, somar, entre, escala, estados, estado, situacao, separar, registrar, agenda, modo, definirModo, foco, naProva, chaveEntrega, escolher, cabeNoModo, resumir, retorno, fatorMateria, fatorCartao, voltasMateria, taxaErro, cartoes: () => deck().filter((c) => fcEhDecoreba_(c)) };
 })();

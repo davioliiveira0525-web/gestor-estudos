@@ -26,12 +26,12 @@
 
   function entrega(cards, op) {
     const R = (window.fcDecResumoDia_ && window.fcDecResumoDia_()) || { total: 0, dominados: 0, fila: 0, pendentes: [] };
-    const eleg = window.fcDecorebaElegiveisHoje_ ? window.fcDecorebaElegiveisHoje_() : cards;
+    const eleg0 = window.fcDecorebaElegiveisHoje_ ? window.fcDecorebaElegiveisHoje_() : cards, eleg = M.naProva(eleg0), prova = M.foco();
     const g = M.separar(eleg), modo = M.modo(), def = M.MODOS.find((m) => m[0] === modo);
     const qtd = { INTELIGENTE: g.ERRO.length + g.VENCIDO.length + g.INEDITO.length, INEDITOS_ERROS: g.INEDITO.length + g.ERRO.length, SO_ERROS: g.ERRO.length, SO_INEDITOS: g.INEDITO.length, SO_VENCIDOS: g.VENCIDO.length };
     const p = M.separar(R.pendentes), extra = p.GUARDADO.length;
     const partes = [[p.ERRO.length, 'erro', 'erros'], [p.VENCIDO.length + extra, 'dominado no prazo', 'dominados no prazo'], [p.INEDITO.length, 'inédito', 'inéditos']].filter((x) => x[0]).map((x) => pl(x[0], x[1], x[2]));
-    const fora = cards.length - eleg.length;
+    const fora = cards.length - eleg0.length, guardados = eleg0.length - eleg.length;
     let lim = 999; try { lim = DEC_LIMITE_DIARIO; } catch (e) { /* ignora */ }
     const ops = [10, 20, 30, 50, 80, 999]; if (ops.indexOf(lim) < 0) ops.splice(ops.length - 1, 0, lim);
     const pct = R.total ? Math.round(R.dominados * 100 / R.total) : 0;
@@ -41,7 +41,7 @@
       '<button type="button" class="dk-pri" data-dk="estudar"' + (R.total ? '' : ' disabled') + '>' + (R.fila ? 'Estudar ' + pl(R.fila, 'cartão', 'cartões') : 'Revisão extra') + '</button></div></div>' +
       '<div class="dk-prog"><span class="dk-tr"><i style="width:' + pct + '%"></i></span><span>' + num(R.dominados) + ' de ' + num(R.total) + ' dominados hoje</span></div>' +
       '<div class="dk-modos" role="group" aria-label="Modo de entrega">' + M.MODOS.map((m) => '<button type="button" data-dkmodo="' + m[0] + '" aria-pressed="' + (m[0] === modo) + '">' + m[1] + ' <small>' + num(qtd[m[0]]) + '</small></button>').join('') + '</div>' +
-      '<p class="dk-nota">' + def[2] + espera + (fora > 0 ? ' ' + pl(fora, 'cartão está', 'cartões estão') + ' no aquecimento de hoje e não ' + (fora === 1 ? 'entra' : 'entram') + ' aqui.' : '') + '</p></section>';
+      '<p class="dk-nota">' + (prova ? 'Foco na prova: ' + esc(window.PROVA_VEZ.nome()) + ', ' + ddmm(prova.d) + '. Vem primeiro o que você mais erra e o que mais cai nela.' + (guardados ? ' ' + pl(guardados, 'cartão não cai', 'cartões não caem') + ' nessa prova e ' + (guardados === 1 ? 'espera' : 'esperam') + ' fora da entrega.' : '') : def[2]) + espera + (fora > 0 ? ' ' + pl(fora, 'cartão está', 'cartões estão') + ' no aquecimento de hoje e não ' + (fora === 1 ? 'entra' : 'entram') + ' aqui.' : '') + '</p></section>';
   }
 
   function baralho(r) {
